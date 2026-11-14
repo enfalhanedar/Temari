@@ -50,6 +50,8 @@ public static class TemariInput
 
     public static bool PausePressed => Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
 
+    public static bool ConfirmPressed => Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame;
+
 #else
 
     /// <summary>W A S D: x = sağ/sol, y = ileri/geri.</summary>
@@ -75,6 +77,8 @@ public static class TemariInput
     public static bool ThrowPressed => Input.GetMouseButtonDown(0);
 
     public static bool PausePressed => Input.GetKeyDown(KeyCode.Escape);
+
+    public static bool ConfirmPressed => Input.GetKeyDown(KeyCode.Return);
 
 #endif
 }
