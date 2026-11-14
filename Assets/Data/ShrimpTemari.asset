@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7839726092671b54d8c64456ea0716fd, type: 3}
+  m_Name: ShrimpTemari
+  m_EditorClassIdentifier: 
+  dishName: Shrimp Temari
+  timeLimit: 60
+  ingredients:
+  - ingredient: {fileID: 11400000, guid: 6fb6d7df347a91147bebf9a8c0d1e793, type: 2}
+    count: 1
+  - ingredient: {fileID: 11400000, guid: a96a14f1785a4b64689b90df0b5a8adb, type: 2}
+    count: 1
+  - ingredient: {fileID: 11400000, guid: fd79544ae4edef346a9784fd062542a1, type: 2}
+    count: 1

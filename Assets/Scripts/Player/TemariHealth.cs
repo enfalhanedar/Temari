@@ -1,0 +1,97 @@
+using System;
+using UnityEngine;
+
+/// <summary>
+/// Kalpler, hasar, düşme ve respawn (GDD slayt 8).
+/// - 5 kalp. Düşmek: -1 kalp ve level başına dönüş. Süre akmaya devam eder.
+/// - Hasar aldıktan sonra kısa süre hasar almaz (Wasabi için, hafta 5'te kullanılacak).
+/// Temari objesine eklenir.
+/// </summary>
+[RequireComponent(typeof(TemariController))]
+public class TemariHealth : MonoBehaviour
+{
+    [Tooltip("GDD: 5")]
+    [SerializeField] int maxHearts = 5;
+    [Tooltip("Hasardan sonra hasar almama süresi (s). GDD 'brief' diyor, 1 s varsayım.")]
+    [SerializeField] float invulnerableSeconds = 1f;
+    [Tooltip("Top bu yüksekliğin altına inerse düşmüş sayılır.")]
+    [SerializeField] float fallY = -10f;
+    [Tooltip("Boş bırakılırsa topun sahnedeki başlangıç konumu kullanılır.")]
+    [SerializeField] Transform spawnPoint;
+    [Tooltip("GEÇİCİ: oyun durumu yöneticisi gelene kadar, kalp bitince kalpleri doldurup başa döndürür.")]
+    [SerializeField] bool temporaryReviveOnDeath = true;
+
+    public int Hearts { get; private set; }
+    public int MaxHearts => maxHearts;
+    public bool IsInvulnerable => invulnerableTimer > 0f;
+    public bool IsDead { get; private set; }
+
+    /// <summary>Kalan kalp sayısı ile çağrılır (HUD için).</summary>
+    public event Action<int> HeartsChanged;
+    /// <summary>Düşüp başa dönünce çağrılır.</summary>
+    public event Action Respawned;
+    /// <summary>Kalpler 0 olunca çağrılır (kaybetme koşulu).</summary>
+    public event Action Died;
+
+    TemariController controller;
+    Vector3 startPosition;
+    float invulnerableTimer;
+
+    void Awake()
+    {
+        controller = GetComponent<TemariController>();
+        startPosition = transform.position;
+        Hearts = maxHearts;
+    }
+
+    void Update()
+    {
+        if (invulnerableTimer > 0f) invulnerableTimer -= Time.deltaTime;
+        if (!IsDead && transform.position.y < fallY) FallOut();
+    }
+
+    /// <summary>
+    /// Düşman ve tehlikeler bunu çağırır. Hasar verildiyse true döner;
+    /// hasar almama süresindeyse hiçbir şey olmaz ve false döner.
+    /// </summary>
+    public bool TakeDamage(int amount = 1)
+    {
+        if (IsDead || IsInvulnerable) return false;
+        LoseHearts(amount);
+        if (!IsDead) invulnerableTimer = invulnerableSeconds;
+        return true;
+    }
+
+    /// <summary>Topu level başına taşır. Toplanan malzemelere dokunmaz.</summary>
+    public void Respawn()
+    {
+        controller.Teleport(spawnPoint != null ? spawnPoint.position : startPosition);
+        Respawned?.Invoke();
+    }
+
+    void FallOut()
+    {
+        // Düşmek, hasar almama süresinde olsa bile kalp götürür.
+        LoseHearts(1);
+        if (!IsDead) Respawn();
+    }
+
+    void LoseHearts(int amount)
+    {
+        Hearts = Mathf.Max(0, Hearts - amount);
+        HeartsChanged?.Invoke(Hearts);
+        if (Hearts > 0) return;
+
+        IsDead = true;
+        Died?.Invoke();
+
+        if (temporaryReviveOnDeath)
+        {
+            Debug.Log("Kalpler bitti: KAYBETTIN. (Gecici: kalpler dolduruldu, basa donuldu.)");
+            IsDead = false;
+            Hearts = maxHearts;
+            HeartsChanged?.Invoke(Hearts);
+            Respawn();
+        }
+    }
+}

@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 500041c102bef9446945d4011336789b, type: 3}
+  m_Name: TemariSettings
+  m_EditorClassIdentifier: 
+  maxSpeed: 5
+  acceleration: 20
+  braking: 8
+  airControl: 0.5
+  jumpHeight: 1
+  jumpForgiveness: 0.1
+  boostSpeed: 8
+  boostAcceleration: 30
+  staminaSeconds: 3
+  staminaRegenDelay: 1
+  staminaRefillSeconds: 3
+  dashDistance: 2
+  dashDuration: 0.15
+  dashCooldown: 2

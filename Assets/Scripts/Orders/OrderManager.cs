@@ -1,0 +1,88 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// GDD slayt 15'teki "Order Manager": sipariş fişini tutar, toplananları sayar,
+/// tarif bitince tabağı aktifleştiren olayı yayınlar.
+/// Sahnede boş bir objeye eklenir (her sahnede bir tane).
+/// </summary>
+public class OrderManager : MonoBehaviour
+{
+    public static OrderManager Instance { get; private set; }
+
+    [SerializeField] Recipe recipe;
+
+    public Recipe Recipe => recipe;
+    /// <summary>Tüm malzemeler toplandı mı?</summary>
+    public bool IsComplete { get; private set; }
+    /// <summary>Sipariş tabağa teslim edildi mi?</summary>
+    public bool IsDelivered { get; private set; }
+
+    /// <summary>Tarife sayılan bir malzeme toplandığında çağrılır.</summary>
+    public event Action<Ingredient> IngredientCollected;
+    /// <summary>Tarif tamamlandığında çağrılır (tabak aktifleşir).</summary>
+    public event Action OrderCompleted;
+    /// <summary>Top aktif tabağa girdiğinde çağrılır (kazanma).</summary>
+    public event Action OrderDelivered;
+
+    readonly Dictionary<Ingredient, int> collected = new Dictionary<Ingredient, int>();
+
+    void Awake()
+    {
+        Instance = this;
+        if (recipe == null) Debug.LogError("OrderManager: Recipe alanı boş.", this);
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
+    public int Required(Ingredient ingredient) => recipe == null ? 0 : recipe.Required(ingredient);
+
+    public int Collected(Ingredient ingredient) =>
+        collected.TryGetValue(ingredient, out int n) ? n : 0;
+
+    /// <summary>
+    /// Malzeme tarifte gerekiyorsa sayar ve true döner.
+    /// Tarifte yoksa ya da yeterince toplandıysa hiçbir şey yapmaz, false döner (GDD slayt 8).
+    /// </summary>
+    public bool TryCollect(Ingredient ingredient)
+    {
+        if (recipe == null || ingredient == null || IsDelivered) return false;
+
+        int need = Required(ingredient);
+        int have = Collected(ingredient);
+        if (have >= need) return false;
+
+        collected[ingredient] = have + 1;
+        IngredientCollected?.Invoke(ingredient);
+
+        if (!IsComplete && CheckComplete())
+        {
+            IsComplete = true;
+            OrderCompleted?.Invoke();
+        }
+        return true;
+    }
+
+    /// <summary>Tabak çağırır. Tarif tamamsa siparişi teslim eder ve true döner.</summary>
+    public bool TryDeliver()
+    {
+        if (!IsComplete || IsDelivered) return false;
+        IsDelivered = true;
+        OrderDelivered?.Invoke();
+        return true;
+    }
+
+    bool CheckComplete()
+    {
+        foreach (Recipe.Entry e in recipe.ingredients)
+        {
+            if (e == null || e.ingredient == null) continue;
+            if (Collected(e.ingredient) < Required(e.ingredient)) return false;
+        }
+        return true;
+    }
+}
