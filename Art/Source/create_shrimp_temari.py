@@ -10,7 +10,7 @@ Olusturduklari ("Dish" koleksiyonunda, dort ayri obje):
     Top_Nori     alt yarida nori kusagi
 
 Kurallar:
-    - Birim metre. Pirinc yaricapi 0.46 m; hicbir parca 0.5 m'yi (Unity SphereCollider) asmaz.
+    - Birim metre. Pirinc yaricapi 0.46 m. Unity SphereCollider 0.5 m; karides bunu bilerek biraz asar.
     - Dort objenin de origin'i pirinc topunun merkezidir (dunya merkezi).
     - Location (0,0,0), Rotation (0,0,0), Scale (1,1,1); konum bilgisi mesh'in icindedir.
     - Collider, fizik, animasyon yok. Mesh'ler birlestirilmez.
@@ -29,7 +29,8 @@ from mathutils import Vector, noise
 # ============================================================================ AYARLAR
 
 RICE_RADIUS = 0.46          # pirinc topunun yaricapi (m)
-MAX_RADIUS = 0.50           # Unity'deki SphereCollider yaricapi; hicbir sey bunu asmamali
+COLLIDER_RADIUS = 0.50      # Unity'deki SphereCollider yaricapi. Pirinc, avokado ve nori bunun icindedir;
+                            # karides bilerek biraz tasar (yuvarlanirken zemine o kadar gomulur).
 EMBED = 0.012               # malzemelerin pirincin icine gomulen kismi (m)
 
 # Pirinc: koyu krem bir cekirdek kurenin ustunu tamamen kaplayan, ust uste binen dolgun taneler.
@@ -60,23 +61,27 @@ COLOR_AVOCADO_EDGE = (0.42, 0.62, 0.22)         # disa bakan biraz koyu kenar
 COLOR_NORI = (0.04, 0.10, 0.06)
 
 # Karides (tepede, uzun ekseni X boyunca)
-SHRIMP_LENGTH = 0.44        # govde uzunlugu (m, yuzey uzerinde)
-SHRIMP_CURVE_RADIUS = 0.30  # kivrimin yaricapi; kuculdukce daha kivrik
+SHRIMP_LENGTH = 0.58        # govde uzunlugu (m, yuzey uzerinde)
+SHRIMP_CURVE_RADIUS = 0.36  # kivrimin yaricapi; kuculdukce daha kivrik
 SHRIMP_SEGMENTS = 6         # govdedeki bogum sayisi
-SHRIMP_HALF_WIDTH = 0.085   # bas tarafindaki yari genislik (m)
-SHRIMP_HEIGHT = 0.028       # govdenin pirincten yuksekligi (m)
+SHRIMP_HALF_WIDTH = 0.125   # bas tarafindaki yari genislik (m)
+SHRIMP_TAPER = 0.50         # kuyruga dogru incelme (0 = hic, 1 = sivri)
+SHRIMP_EDGE_HEIGHT = 0.025  # govde kenarinin pirincten yuksekligi (m); avokadonun en yuksek noktasindan buyuk olmali
+SHRIMP_HEIGHT = 0.050       # govdenin kenardan tepeye kabarikligi (m); dolgunluk
+SHRIMP_RIDGE = 0.82         # bogum aralarindaki cukurluk (1 = duz, kucuk = derin bogum)
+SHRIMP_TAIL_LENGTH = 0.12   # kuyruk yapraklarinin boyu (m)
 
 # Avokado: karidesin ALTINDA, yelpaze gibi acilmis ince dilimler (hepsi tek obje: Top_Avocado).
 # Dilimler karidese dik uzanir (Y boyunca); yelpaze on tarafta (-Y) birlesir.
 AVOCADO_SLICE_COUNT = 3
-AVOCADO_SLICE_LENGTH = 0.44 # bir dilimin boyu (m)
-AVOCADO_SLICE_WIDTH = 0.120 # bir dilimin eni (m)
-AVOCADO_SLICE_BEND = 0.012  # dilimin hilal kivrimi (m)
-AVOCADO_FAN_STEP_DEG = 11.0 # dilimler arasindaki aci; buyudukce yelpaze acilir
-AVOCADO_FAN_DISTANCE = 0.40 # yelpazenin birlesme noktasinin uzakligi (m)
+AVOCADO_SLICE_LENGTH = 0.56 # bir dilimin boyu (m)
+AVOCADO_SLICE_WIDTH = 0.170 # bir dilimin eni (m)
+AVOCADO_SLICE_BEND = 0.016  # dilimin hilal kivrimi (m)
+AVOCADO_FAN_STEP_DEG = 14.0 # dilimler arasindaki aci; buyudukce yelpaze acilir
+AVOCADO_FAN_DISTANCE = 0.42 # yelpazenin birlesme noktasinin uzakligi (m)
 AVOCADO_BASE_HEIGHT = 0.005 # en alttaki dilimin kenar yuksekligi (m); pirinc tanelerinin hemen ustu
-AVOCADO_LAYER_STEP = 0.003  # her dilim bir oncekinden bu kadar yuksekte durur (m)
-AVOCADO_SLICE_DOME = 0.002  # dilimin ortasindaki kabariklik (m); kucuk = ince dilim
+AVOCADO_LAYER_STEP = 0.006  # her dilim bir oncekinden bu kadar yuksekte durur (m)
+AVOCADO_SLICE_DOME = 0.007  # dilimin ortasindaki kabariklik (m); buyuk = dolgun dilim
 
 # Nori kusagi (tepeden olculen acilar)
 NORI_TOP_DEG = 82.0
@@ -286,21 +291,23 @@ def build_rice(collection, materials):
 def build_shrimp(collection, materials):
     bm = bmesh.new()
     frame = make_frame(UP)
-    widths = (-1.0, -0.5, 0.0, 0.5, 1.0)
+    widths = (-1.0, -0.8, -0.45, 0.0, 0.45, 0.8, 1.0)
 
-    # Govde: bastan kuyruga daralan, bogumlu, kivrik serit.
+    # Govde: bastan kuyruga daralan, bogumlu, kivrik ve dolgun.
+    # Kenari SHRIMP_EDGE_HEIGHT kadar yuksektir: avokado dilimlerinin ustunde durur, onlari delmez.
     rows = SHRIMP_SEGMENTS * 2 + 1
     grid = []
     for i in range(rows):
         s = i / (rows - 1)
         (px, py), _, (nx, ny) = shrimp_centerline(s)
-        half = SHRIMP_HALF_WIDTH * (1.0 - 0.55 * s)
+        half = SHRIMP_HALF_WIDTH * (1.0 - SHRIMP_TAPER * s)
         half *= math.sqrt(min(1.0, (s + 0.02) / 0.15))      # yuvarlak bas
-        ridge = 1.0 if i % 2 == 1 else 0.72                 # bogum aralarinda cukur
+        ridge = 1.0 if i % 2 == 1 else SHRIMP_RIDGE         # bogum aralarinda hafif cukur
         row = []
         for w in widths:
-            dome = math.sqrt(max(0.0, 1.0 - w * w))
-            row.append((px + nx * w * half, py + ny * w * half, 0.010 + SHRIMP_HEIGHT * dome * ridge))
+            dome = max(0.0, 1.0 - w * w) ** 0.45            # dolgun, yuvarlak kesit
+            row.append((px + nx * w * half, py + ny * w * half,
+                        SHRIMP_EDGE_HEIGHT + SHRIMP_HEIGHT * dome * ridge))
         grid.append(row)
     add_patch(bm, frame, grid, material_of=lambda i, j: (i // 2) % 2)   # pembe / turuncu cizgiler
 
@@ -312,10 +319,11 @@ def build_shrimp(collection, materials):
         dy = tx * math.sin(angle) + ty * math.cos(angle)
         lobe = []
         for q in (0.0, 0.5, 1.0):
-            cx = px - tx * 0.012 + dx * q * 0.085
-            cy = py - ty * 0.012 + dy * q * 0.085
-            half = 0.016 + 0.030 * q - (0.008 if q == 1.0 else 0.0)
-            lobe.append([(cx - dy * w * half, cy + dx * w * half, 0.013) for w in (-1.0, 0.0, 1.0)])
+            cx = px - tx * 0.02 + dx * q * SHRIMP_TAIL_LENGTH
+            cy = py - ty * 0.02 + dy * q * SHRIMP_TAIL_LENGTH
+            half = SHRIMP_TAIL_LENGTH * (0.20 + 0.36 * q - (0.10 if q == 1.0 else 0.0))
+            height = SHRIMP_EDGE_HEIGHT * (1.0 - 0.35 * q)
+            lobe.append([(cx - dy * w * half, cy + dx * w * half, height) for w in (-1.0, 0.0, 1.0)])
         add_patch(bm, frame, lobe, material_of=lambda i, j: 2)
 
     return finish_object("Top_Shrimp", bm, materials, collection)
@@ -456,7 +464,8 @@ def main():
         tris = triangle_count(obj)
         total += tris
         reach = max_radius_of(obj)
-        note = "" if reach <= MAX_RADIUS + 1e-6 else "   UYARI: %.2f m sinirini asiyor!" % MAX_RADIUS
+        over = reach - COLLIDER_RADIUS
+        note = "" if over <= 1e-6 else "   (carpisma kuresini %.1f cm asiyor)" % (over * 100.0)
         print("  %-12s %5d ucgen   en uzak nokta %.3f m   konum %s%s"
               % (obj.name, tris, reach, tuple(round(x, 3) for x in obj.location), note))
     print("  Toplam       %5d ucgen" % total)
