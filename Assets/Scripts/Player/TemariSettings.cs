@@ -19,6 +19,12 @@ public class TemariSettings : ScriptableObject
     [Tooltip("Havadayken kontrol oranı (0 = hiç, 1 = yerdeki kadar).")]
     [Range(0f, 1f)] public float airControl = 0.5f;
 
+    [Header("Dönüş")]
+    [Tooltip("Top dururken kalan dönüşün sönme hızı (rad/s²). Büyüdükçe daha çabuk durur.")]
+    public float spinBraking = 30f;
+    [Tooltip("Top bu hızın altındaysa duruyor sayılır (m/s).")]
+    public float restSpeed = 0.1f;
+
     [Header("Zıplama")]
     [Tooltip("Zıplama yüksekliği (m). GDD: 1")]
     public float jumpHeight = 1f;

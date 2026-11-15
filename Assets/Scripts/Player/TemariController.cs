@@ -82,6 +82,7 @@ public class TemariController : MonoBehaviour, ISlowable
         UpdateDash(dt, moveDir);
         UpdateStamina(dt, moveDir);
         if (!IsDashing) ApplyMovement(moveDir);
+        SettleSpin(dt, moveDir);
         UpdateJump(dt);
     }
 
@@ -128,6 +129,30 @@ public class TemariController : MonoBehaviour, ISlowable
                 Velocity = new Vector3(v.x, Velocity.y, v.z);
             }
         }
+    }
+
+    // ------------------------------------------------------------------ dönüş
+
+    /// <summary>
+    /// Top dururken dönmeye devam etmesin. Yalnızca açısal hıza dokunur; ilerleme hızı değişmez.
+    /// Fren doğrusal hızı sıfırlar ama dönüşü sıfırlamaz; ayrıca kürenin zemine değdiği tek nokta
+    /// dikey eksendeki (topaç gibi) dönüşü sürtünmeyle durduramaz.
+    /// </summary>
+    void SettleSpin(float dt, Vector3 moveDir)
+    {
+        if (!IsGrounded) return;
+
+        Vector3 spin = rb.angularVelocity;
+        float step = settings.spinBraking * dt;
+
+        // Dikey eksendeki dönüş yuvarlanmaya katkı yapmaz; yerdeyken her zaman söndürülür.
+        spin.y = Mathf.MoveTowards(spin.y, 0f, step);
+
+        // Top duruyorsa ve yön tuşu basılı değilse kalan dönüş de söndürülür.
+        if (moveDir == Vector3.zero && Speed < settings.restSpeed)
+            spin = Vector3.MoveTowards(spin, Vector3.zero, step);
+
+        rb.angularVelocity = spin;
     }
 
     // ------------------------------------------------------------------ zıplama
