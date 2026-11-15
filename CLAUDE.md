@@ -1,64 +1,89 @@
 # Temari
 
-İki kişilik öğrenci takımının (Team Sushi) Unity oyunu. Hem Digital Game Development dersi projesi hem mezuniyet projesi.
+Team Sushi tarafından geliştirilen, Unity tabanlı 3D platform oyunu. Oyuncu bir pirinç topunu (Temari) yöneterek sipariş fişindeki malzemeleri toplar ve süre dolmadan servis tabağına ulaşır.
 
-## Nasıl çalışıyoruz
+## Çalışma şekli
 
-- **Değişiklikleri kullanıcı kendisi yapar.** Ne yapılacağını adım adım Türkçe anlat; açıkça istenmedikçe dosyaları düzenleme, sahne (.unity) ve .meta dosyalarına hiç dokunma.
-- Unity Editor'deki adımları menü yoluyla tarif et (ör. Add Component → Capsule Collider). Kullanıcı Unity'de yeni; kısa ve somut ol.
-- Sorun ayıklarken önce sahne dosyasını ve ilgili script'i oku, tahmin yürütme.
-- Her çalışan adımdan sonra commit + push hatırlat ve commit mesajını öner.
+- **Değişiklikleri kullanıcı uygular.** Yapılacakları adım adım Türkçe anlat. Açıkça istenmedikçe dosya düzenleme; sahne (`.unity`) ve `.meta` dosyalarına hiçbir koşulda dokunma.
+- Unity Editor adımlarını menü yoluyla tarif et (ör. Add Component → Capsule Collider). Anlatım kısa ve somut olsun.
+- Hata ayıklarken önce sahne dosyasını ve ilgili script'i oku; varsayımla ilerleme.
+- Çalışan her adımın sonunda commit + push hatırlat ve commit mesajı öner.
+- **Bu dosya ilerleme takibi tutmaz.** Mevcut durumu `Assets/Scripts` altındaki script'lerden, sahne dosyasından ve commit geçmişinden (`.git/logs/HEAD`) belirle; sıradaki işi yol haritasıyla karşılaştırarak bul. Bu dosyada değişikliği yalnızca bir kural ya da tasarım kararı değiştiğinde öner.
 
-## Git ve commit'ler
+## Sürüm kontrolü
 
-- Commit ve push **GitHub Desktop** ile yapılır (komut satırında git kurulu değil). Commit'i kullanıcı atar.
-- Mesajlar İngilizce ve Conventional Commits formatında: `type(scope): description`
-  - Tipler: `feat`, `fix`, `refactor`, `chore`, `docs`, `balance` (playtest ayar değerleri).
-  - Açıklama küçük harfle başlar, emir kipinde (`add`, `fix`, `remove`), sonunda nokta yok, en fazla ~60 karakter.
-  - Scope isteğe bağlı: modül (`input`, `health`, `orders`, `game`, `ui`) ya da sahne (`level01`).
+- Commit ve push **GitHub Desktop** üzerinden yapılır; komut satırında git yoktur. Commit'leri kullanıcı atar.
+- Commit mesajları İngilizce ve Conventional Commits formatındadır: `type(scope): description`
+  - Tipler: `feat`, `fix`, `refactor`, `chore`, `docs`, `balance` (denge ve ayar değerleri).
+  - Açıklama küçük harfle başlar, emir kipindedir (`add`, `fix`, `remove`), nokta ile bitmez ve yaklaşık 60 karakteri geçmez.
+  - Scope isteğe bağlıdır: modül (`input`, `health`, `orders`, `game`, `ui`) ya da sahne (`level01`).
   - Örnek: `feat(game): add GameManager with timer and win/lose states`
-- Mesaj Summary kutusuna yazılır; Description yalnızca "neden" açıklaması gerekiyorsa doldurulur.
-- Bir commit = çalışan tek bir şey. Yeni script'lerin `.meta` dosyaları da aynı commit'e girer.
-- Başlamadan önce Fetch/Pull. İki kişi aynı sahne dosyasını aynı anda düzenlemesin; sahneye dokunan commit'te scope olarak sahne adı yazılır.
+- Mesaj Summary alanına yazılır. Description yalnızca gerekçe açıklamak gerektiğinde doldurulur.
+- Her commit tek ve çalışır durumda bir değişiklik içerir. Yeni dosyaların `.meta` dosyaları aynı commit'e dahil edilir.
+- Çalışmaya başlamadan önce Fetch/Pull yapılır. Aynı sahne dosyası aynı anda iki kişi tarafından düzenlenmez; sahneyi değiştiren commit'lerde scope olarak sahne adı kullanılır.
 
-## Teknik
+## Teknik esaslar
 
-- Unity **2022.3.49f1** (dersin sürümü, değiştirme), 3D URP, C#, hedef Windows PC.
-- Giriş: eski Input Manager. Tüm tuş okumaları `TemariInput` içinde; başka script doğrudan `Input` kullanmasın.
-- Ayar değerleri ScriptableObject'lerde (`TemariSettings`, `Ingredient`, `Recipe`); koda sabit sayı gömme. Level süresi `Recipe.timeLimit`'ten gelir.
-- Modüller C# event'leriyle haberleşir (ör. `OrderManager.IngredientCollected`, `TemariHealth.HeartsChanged`, `GameManager.StateChanged`). UI ve ses bu olayları dinler.
-- Oyun durumu `GameManager`'da: `Ready`, `Playing`, `Won`, `Lost`. Oynanmıyorken `Time.timeScale = 0`. Retry sahneyi yeniden yükler; her level sahnesi Build Settings listesinde olmalı.
-- Topun üstündeki malzemeler topun çocuğu değildir; dönmeyen ayrı bir anchor'a eklenir (`TemariToppings`).
-- Klasörler: `Assets/Scripts/Player`, `Assets/Scripts/Orders`, `Assets/Scripts/Game`, veri asset'leri `Assets/Data`, ayarlar `Assets/Settings`, sahneler `Assets/Scenes`.
+- **Platform:** Unity 2022.3.49f1 (sabit sürüm, yükseltilmez), 3D URP, C#, hedef Windows PC.
+- **Giriş:** Eski Input Manager. Tüm tuş ve fare okumaları `TemariInput` üzerinden yapılır; başka hiçbir script doğrudan `Input` çağırmaz.
+- **Ayarlar:** Sayısal değerler ScriptableObject'lerde tutulur, koda sabit olarak gömülmez. Yeni bir sistemin ayarları mevcut bir ayar asset'ine ya da kendi ScriptableObject'ine eklenir.
+- **Haberleşme:** Modüller C# event'leriyle haberleşir (ör. `OrderManager.IngredientCollected`, `TemariHealth.HeartsChanged`, `GameManager.StateChanged`). UI ve ses yalnızca bu event'leri dinler.
+- **Oyun durumu:** `GameManager` yönetir: `Ready`, `Playing`, `Won`, `Lost`. Oyun `Playing` dışında `Time.timeScale = 0` ile durur. Retry sahneyi yeniden yükler; her level sahnesi Build Settings listesinde bulunmalıdır.
+- **Malzemeler:** Topun üzerindeki malzemeler topun alt objesi değildir; dönmeyen ayrı bir anchor'a bağlanır (`TemariToppings`).
+- **Yer tutucular:** Nihai modeller eklenene kadar objeler temel şekiller ve renklerle temsil edilir. Prefab ve model alanları isteğe bağlı bırakılır.
+- **Klasör yapısı:** Script'ler `Assets/Scripts/<Modül>`, veri asset'leri `Assets/Data`, ayarlar `Assets/Settings`, sahneler `Assets/Scenes`.
+- **Geçici kod:** Adında `Debug` geçen ya da açıklamasında "geçici" olarak işaretlenen script'ler, M3'te nihai HUD ve menüler eklendiğinde kaldırılır.
 
-## Oyun (GDD özeti)
+## Oyun tasarımı (GDD özeti)
 
-Oyuncu bir pirinç topu (Temari). Her level bir sipariş fişiyle başlar: fişteki malzemeleri topla, süre bitmeden aktifleşen tabağa gir.
+Her level bir sipariş fişiyle başlar. Oyuncu fişteki malzemeleri toplar; tarif tamamlandığında servis tabağı aktifleşir ve süre dolmadan tabağa girilmesi gerekir.
 
-- Kontroller: WASD yuvarlan, Space zıpla, Shift boost, Ctrl/sağ tık dash, sol tık pirinç at, Esc pause, Enter başlat/tekrar dene.
-- Başlangıç değerleri (playtest ile ayarlanacak): hız 5 m/s, boost 8 m/s ve 3 s stamina, dash 2 m ve 2 s bekleme, zıplama 1 m, 5 kalp, Level 1 süresi 60 s, karides 6 m/s, pirinç atışı 3 s bekleme ve 2 s %50 yavaşlatma.
-- Kazanma: tarif tamam + süre bitmeden tabağa giriş. Kaybetme: süre 0 ya da kalp 0.
-- Wasabi teması: -1 kalp, savrulma, 2 s %50 yavaşlama, kısa koruma. Düşme: -1 kalp, level başına dönüş, toplananlar kalır, süre akar. Çubuklar: sadece savurur.
-- Fazladan malzeme sayılmaz. Tabak yalnızca tarif tamamlanınca aktifleşir.
-- Ayarlar menüsünde yalnızca ses ve kamera hassasiyeti var.
+**Kontroller**
 
-## Durum
+| Girdi | Eylem |
+|---|---|
+| WASD | Yuvarlanma |
+| Space | Zıplama |
+| Shift | Boost |
+| Ctrl / sağ tık | Dash |
+| Sol tık | Pirinç atışı |
+| Enter | Başlat / tekrar dene |
+| Esc | Pause |
 
-**Bitti (M1):**
-- Yuvarlanma, zıplama, boost, dash, takip kamerası (`TemariController`, `TemariCamera`)
-- Kalpler, düşme, respawn (`TemariHealth`)
-- Sipariş döngüsü: malzeme toplama, topun üstünde malzeme, tabak (`OrderManager`, `IngredientPickup`, `TemariToppings`, `ServingPlate`)
-- Oyun durumu: süre sayacı, kazan/kaybet, Enter ile Start ve Retry (`GameManager`)
-- Geçici yazı ekranları (`TemariDebugHUD`, `GameStateTextUI`; gerçek HUD gelince silinecek)
+**Başlangıç değerleri** (denge çalışmasıyla ayarlanır; güncel değerler asset'lerdedir)
 
-**Sıradaki (M2, 1. hafta):** kaçan karides + pirinç atışı.
+| Parametre | Değer |
+|---|---|
+| Hız | 5 m/s |
+| Boost | 8 m/s, 3 s stamina |
+| Dash | 2 m, 2 s bekleme |
+| Zıplama yüksekliği | 1 m |
+| Kalp | 5 |
+| Level 1 süresi | 60 s |
+| Karides hızı | 6 m/s |
+| Pirinç atışı | 3 s bekleme; hedefi 2 s boyunca %50 yavaşlatır |
 
-**Sonra:**
-- M2 devamı, haftada bir özellik: Wasabi + dönen çubuklar → konveyör + itilebilir kutular
-- M3: ikonlu HUD, menüler ve level haritası, yıldızlar, sesler, GDD'deki 5 test
+**Kurallar**
 
-## Bilinen notlar
+- Kazanma: tarif tamamlanır ve süre dolmadan tabağa girilir.
+- Kaybetme: süre ya da kalpler sıfırlanır.
+- Tarifte olmayan ya da fazladan toplanan malzeme sayılmaz.
+- Düşme: -1 kalp ve level başlangıcına dönüş. Toplanan malzemeler korunur, süre akmaya devam eder.
+- Wasabi teması: -1 kalp, savrulma, 2 s boyunca %50 yavaşlama ve kısa süreli hasar koruması.
+- Dönen çubuklar: yalnızca savurur, hasar vermez.
+- Ayarlar menüsü yalnızca ses ve kamera hassasiyetini içerir.
 
-- 49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir; oyun yayınlanacaksa yamalı bir 2022.3 sürümüyle (62f2+) build alınmalı. Önce hocaya sorulacak.
-- Esc pause henüz yok (`TemariInput.PausePressed` hazır, kullanan script yok); M3 menüleriyle gelecek.
-- `ServingPlate` içindeki "Kazanma ekrani 5. adimda gelecek" log'u artık gereksiz; silinebilir.
+## Yol haritası
+
+Aşamalar sırayla tamamlanır.
+
+- **M1 — Temel döngü:** hareket ve kamera, kalpler ve respawn, sipariş döngüsü ve servis tabağı, oyun durumu (süre, kazanma/kaybetme, başlat/tekrar dene).
+- **M2 — Mekanikler:**
+  1. Kaçan karides ve pirinç atışı
+  2. Wasabi ve dönen çubuklar
+  3. Konveyör ve itilebilir kutular
+- **M3 — Cila:** ikonlu HUD, menüler (pause dahil) ve level haritası, yıldız sistemi, sesler, GDD'de tanımlı 5 test.
+
+## Yayın notu
+
+Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuya açık biçimde dağıtılacaksa build, yamalı bir 2022.3 sürümüyle (62f2 veya üzeri) alınmalıdır.
