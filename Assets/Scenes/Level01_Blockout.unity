@@ -508,6 +508,7 @@ GameObject:
   - component: {fileID: 806071024}
   - component: {fileID: 806071023}
   - component: {fileID: 806071022}
+  - component: {fileID: 806071027}
   m_Layer: 0
   m_Name: Pickup_Shrimp
   m_TagString: Untagged
@@ -531,6 +532,7 @@ MonoBehaviour:
   spinSpeed: 90
   bobHeight: 0.15
   bobSpeed: 2
+  bobInPlace: 0
 --- !u!135 &806071023
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -617,6 +619,23 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &806071027
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 806071021}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3536f4db5ac404145bcb057864abf500, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  settings: {fileID: 11400000, guid: e46f94760dc06ab41b501a1216d483e9, type: 2}
+  temari: {fileID: 0}
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
 --- !u!1 &920026404
 GameObject:
   m_ObjectHideFlags: 0
@@ -1061,6 +1080,7 @@ MonoBehaviour:
   spinSpeed: 90
   bobHeight: 0.15
   bobSpeed: 2
+  bobInPlace: 1
 --- !u!135 &1254714919
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -1536,6 +1556,7 @@ MonoBehaviour:
   spinSpeed: 90
   bobHeight: 0.15
   bobSpeed: 2
+  bobInPlace: 1
 --- !u!135 &1815429767
 SphereCollider:
   m_ObjectHideFlags: 0

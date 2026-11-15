@@ -12,6 +12,8 @@ public class IngredientPickup : MonoBehaviour
     [SerializeField] float spinSpeed = 90f;
     [SerializeField] float bobHeight = 0.15f;
     [SerializeField] float bobSpeed = 2f;
+    [Tooltip("Kapalıysa obje yerinde süzülmez; konumunu başka bir script yönetir (ör. FleeingShrimp).")]
+    [SerializeField] bool bobInPlace = true;
 
     Vector3 basePosition;
 
@@ -28,7 +30,8 @@ public class IngredientPickup : MonoBehaviour
     void Update()
     {
         transform.Rotate(0f, spinSpeed * Time.deltaTime, 0f, Space.World);
-        transform.position = basePosition + Vector3.up * (Mathf.Sin(Time.time * bobSpeed) * bobHeight);
+        if (bobInPlace) 
+            transform.position = basePosition + Vector3.up * (Mathf.Sin(Time.time * bobSpeed) * bobHeight);
     }
 
     void OnTriggerEnter(Collider other)
