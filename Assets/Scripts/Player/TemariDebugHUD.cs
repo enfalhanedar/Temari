@@ -35,6 +35,7 @@ public class TemariDebugHUD : MonoBehaviour
 
         sb.Append("Hiz: ").Append(temari.Speed.ToString("0.0")).Append(" m/s");
         if (temari.IsBoosting) sb.Append("  (BOOST)");
+        if (temari.IsSlowed) sb.Append("  (YAVAS)");
         sb.Append('\n'); lines++;
 
         sb.Append("Stamina: ").Append((temari.Stamina01 * 100f).ToString("0")).Append("%\n"); lines++;

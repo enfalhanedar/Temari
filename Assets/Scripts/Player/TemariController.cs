@@ -6,7 +6,7 @@ using UnityEngine;
 /// Temari objesine eklenir (Sphere + Rigidbody + SphereCollider).
 /// </summary>
 [RequireComponent(typeof(Rigidbody), typeof(SphereCollider))]
-public class TemariController : MonoBehaviour
+public class TemariController : MonoBehaviour, ISlowable
 {
     [SerializeField] TemariSettings settings;
     [Tooltip("Boş bırakılırsa Main Camera kullanılır.")]
@@ -24,6 +24,7 @@ public class TemariController : MonoBehaviour
     public bool IsDashing => dashTimer > 0f;
     /// <summary>Yatay hız (m/s).</summary>
     public float Speed => Horizontal(Velocity).magnitude;
+    public bool IsSlowed => slowTimer > 0f;
 
     // ---- Ses ve efektlerin dinleyeceği olaylar ----
     public event Action Jumped;
@@ -41,6 +42,8 @@ public class TemariController : MonoBehaviour
     float coyoteTimer;          // zeminden ayrıldıktan sonra hâlâ zıplanabilen süre
     float groundIgnoreTimer;    // zıpladıktan hemen sonra zemini tekrar algılamamak için
     bool dashQueued;
+    float slowTimer;
+    float slowMultiplier = 1f;
 
     void Awake()
     {
@@ -71,6 +74,7 @@ public class TemariController : MonoBehaviour
     {
         if (settings == null) return;
         float dt = Time.fixedDeltaTime;
+        if (slowTimer > 0f) slowTimer -= dt;
 
         UpdateGrounded(dt);
         Vector3 moveDir = CameraRelativeDirection(TemariInput.Move);
@@ -97,6 +101,7 @@ public class TemariController : MonoBehaviour
     void ApplyMovement(Vector3 moveDir)
     {
         float cap = IsBoosting ? settings.boostSpeed : settings.maxSpeed;
+        if (IsSlowed) cap *= slowMultiplier;
         float accel = IsBoosting ? settings.boostAcceleration : settings.acceleration;
         if (!IsGrounded) accel *= settings.airControl;
 
@@ -213,6 +218,20 @@ public class TemariController : MonoBehaviour
         rb.position = position;
         transform.position = position;
         dashTimer = 0f;
+    }
+
+    /// <summary>Tehlikeler çağırır: topun hızını verilen hızla değiştirir, dash'i keser.</summary>
+    public void Knockback(Vector3 velocity)
+    {
+        Velocity = velocity;
+        dashTimer = 0f;
+    }
+
+    /// <summary>En yüksek hızı bir süreliğine çarpanla düşürür (0.5 = yarı hız).</summary>
+    public void ApplySlow(float multiplier, float seconds)
+    {
+        slowMultiplier = multiplier;
+        slowTimer = seconds;
     }
 
     // ------------------------------------------------------------------ yardımcılar
