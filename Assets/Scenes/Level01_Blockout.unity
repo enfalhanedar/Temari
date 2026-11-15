@@ -712,6 +712,7 @@ MonoBehaviour:
   bobHeight: 0.15
   bobSpeed: 2
   bobInPlace: 0
+  tintPlaceholder: 1
 --- !u!135 &806071023
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -1014,6 +1015,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ringTilt: 50
   pieceScale: {x: 0.45, y: 0.12, z: 0.45}
+  placeholderBallRenderer: {fileID: 0}
 --- !u!114 &920026415
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1276,6 +1278,7 @@ MonoBehaviour:
   bobHeight: 0.15
   bobSpeed: 2
   bobInPlace: 1
+  tintPlaceholder: 1
 --- !u!135 &1254714919
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -1752,6 +1755,7 @@ MonoBehaviour:
   bobHeight: 0.15
   bobSpeed: 2
   bobInPlace: 1
+  tintPlaceholder: 1
 --- !u!135 &1815429767
 SphereCollider:
   m_ObjectHideFlags: 0

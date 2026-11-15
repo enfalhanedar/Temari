@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dishName: Shrimp Temari
   timeLimit: 60
+  dishPrefab: {fileID: 1859217904252295234, guid: fcb9ce64560bd9849a3e3b0cc3faf6da, type: 3}
   ingredients:
   - ingredient: {fileID: 11400000, guid: 6fb6d7df347a91147bebf9a8c0d1e793, type: 2}
     count: 1
