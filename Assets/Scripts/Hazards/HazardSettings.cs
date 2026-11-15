@@ -21,9 +21,6 @@ public class HazardSettings : ScriptableObject
 
     [Header("Dönen çubuklar")]
     [Tooltip("Dönüþ hýzý (derece/s). Eksi deðer ters yöne döndürür.")]
-    public float chopstickSpinSpeed = 90f;
-    [Tooltip("Yatay savurma hýzý (m/s).")]
-    public float chopstickKnockback = 9f;
-    [Tooltip("Yukarý savurma hýzý (m/s).")]
-    public float chopstickKnockbackUp = 4f;
+    public float chopstickSpinSpeed = 180f;
+    
 }
