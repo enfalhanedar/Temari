@@ -9,8 +9,7 @@ public class Ingredient : ScriptableObject
 {
     [Tooltip("HUD'da ve sipariş fişinde görünen ad.")]
     public string displayName = "Ingredient";
-    [Tooltip("Model gelene kadar sahnedeki ve topun üstündeki parçanın rengi.")]
+    [Tooltip("Model gelene kadar sahnedeki ve topun üstündeki yer tutucu parçanın rengi.")]
     public Color color = Color.white;
-    [Tooltip("İsteğe bağlı: topun üstünde belirecek model. Boşsa renkli basit bir parça kullanılır.")]
-    public GameObject toppingPrefab;
+    // Topun üstündeki model burada tutulmaz: yerleşim yemeğe aittir (Recipe.dishPrefab + ToppingPart).
 }

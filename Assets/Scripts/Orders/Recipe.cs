@@ -13,6 +13,9 @@ public class Recipe : ScriptableObject
     public string dishName = "Shrimp Temari";
     [Tooltip("Süre sınırı (s). GDD: Level 1 için 60")]
     public float timeLimit = 60f;
+    [Tooltip("İsteğe bağlı: bu yemeğin tam modeli (pirinç + ToppingPart işaretli malzeme parçaları). " +
+             "Boşsa topun üstünde renkli yer tutucular kullanılır.")]
+    public GameObject dishPrefab;
     public List<Entry> ingredients = new List<Entry>();
 
     [Serializable]

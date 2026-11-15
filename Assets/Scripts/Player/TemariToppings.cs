@@ -1,22 +1,29 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// "You are the dish": toplanan malzemeler pirinç topunun yüzeyine yapışır.
-/// Malzemeler, topun çocuğu olan "ToppingAnchor" objesine eklenir; top yuvarlandıkça
-/// onunla birlikte döner ve zaman zaman topun altına geçer (bilinçli tasarım).
-/// Parçaların collider'ı ve Rigidbody'si olmaz; topun fiziğini etkilemezler.
+/// "You are the dish": toplanan malzemeler pirinç topunun yüzeyinde belirir.
+/// Bütün parçalar level başında, topun çocuğu olan "ToppingAnchor" altında GİZLİ olarak kurulur;
+/// malzeme toplanınca yalnızca ilgili parça gösterilir. Yerleşim baştan sabit olduğu için
+/// toplanma sırasından bağımsızdır. Parçalar topla birlikte döner, kendi dönüşleri yoktur.
+/// - Tarifte dishPrefab varsa: o prefab kullanılır, parçalar ToppingPart ile eşleştirilir.
+/// - Yoksa: renkli yer tutucular kullanılır, yerleri tarifteki sıraya göre belirlenir.
+/// Parçalarda collider ve Rigidbody olmaz; topun fiziğini etkilemezler.
 /// Temari objesine eklenir.
 /// </summary>
 public class TemariToppings : MonoBehaviour
 {
-    [Tooltip("İlk parçadan sonrakilerin tepeden ne kadar yana yatacağı (derece).")]
+    [Tooltip("Yer tutucu: ilk parçadan sonrakilerin tepeden ne kadar yana yatacağı (derece).")]
     [SerializeField] float ringTilt = 50f;
-    [Tooltip("Basit parçanın boyutu (top çapına oranla).")]
+    [Tooltip("Yer tutucu parçanın boyutu (top çapına oranla).")]
     [SerializeField] Vector3 pieceScale = new Vector3(0.45f, 0.12f, 0.45f);
+    [Tooltip("Tarifte dishPrefab varsa kapatılacak eski top görseli. Boşsa bu objedeki MeshRenderer kullanılır.")]
+    [SerializeField] Renderer placeholderBallRenderer;
 
     Transform anchor;
     float radius = 0.5f;
-    int placed;
+    // Her malzeme için henüz gösterilmemiş parçalar.
+    readonly Dictionary<Ingredient, Queue<GameObject>> hiddenParts = new Dictionary<Ingredient, Queue<GameObject>>();
 
     void Start()
     {
@@ -31,40 +38,108 @@ public class TemariToppings : MonoBehaviour
         SphereCollider col = GetComponent<SphereCollider>();
         if (col != null) radius = col.radius * Mathf.Max(s.x, s.y, s.z);
 
-        if (OrderManager.Instance != null)
-            OrderManager.Instance.IngredientCollected += AddTopping;
+        OrderManager order = OrderManager.Instance;
+        if (order == null) return;
+
+        if (order.Recipe != null)
+        {
+            if (order.Recipe.dishPrefab != null) BuildFromDishPrefab(order.Recipe);
+            else BuildPlaceholders(order.Recipe);
+        }
+        order.IngredientCollected += ShowTopping;
     }
 
     void OnDestroy()
     {
         if (OrderManager.Instance != null)
-            OrderManager.Instance.IngredientCollected -= AddTopping;
+            OrderManager.Instance.IngredientCollected -= ShowTopping;
     }
 
-    void AddTopping(Ingredient ingredient)
+    // ------------------------------------------------------------------ kurulum
+
+    /// <summary>Tam yemek modelini topa ekler; malzeme parçalarını gizler, pirinci görünür bırakır.</summary>
+    void BuildFromDishPrefab(Recipe recipe)
     {
-        Vector3 direction = SlotDirection(placed);
-        placed++;
+        GameObject dish = Instantiate(recipe.dishPrefab, anchor);
+        dish.name = "Dish_" + recipe.dishName;
+        dish.transform.localPosition = Vector3.zero;
+        dish.transform.localRotation = Quaternion.identity;
+        StripPhysics(dish);
 
-        GameObject piece;
-        if (ingredient.toppingPrefab != null)
+        foreach (ToppingPart part in dish.GetComponentsInChildren<ToppingPart>(true))
         {
-            piece = Instantiate(ingredient.toppingPrefab, anchor);
+            if (part.Ingredient == null)
+            {
+                Debug.LogWarning("TemariToppings: '" + part.name + "' parçasının Ingredient alanı boş.", part);
+                continue;
+            }
+            Register(part.Ingredient, part.gameObject);
         }
-        else
+
+        foreach (Recipe.Entry e in recipe.ingredients)
         {
-            piece = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            piece.transform.SetParent(anchor, false);
-            piece.transform.localScale = pieceScale * (radius * 2f);
-            piece.GetComponent<Renderer>().material.color = ingredient.color;
+            if (e == null || e.ingredient == null) continue;
+            int have = hiddenParts.TryGetValue(e.ingredient, out Queue<GameObject> q) ? q.Count : 0;
+            if (have < recipe.Required(e.ingredient))
+                Debug.LogWarning("TemariToppings: '" + recipe.dishPrefab.name + "' prefab'ında '" +
+                                 e.ingredient.displayName + "' için yeterli ToppingPart yok.", this);
         }
 
-        StripPhysics(piece);
-
-        piece.name = "Topping_" + ingredient.displayName;
-        piece.transform.localPosition = direction * (radius + 0.03f);
-        piece.transform.localRotation = Quaternion.FromToRotation(Vector3.up, direction);
+        // Yalnızca eski görsel kapatılır; obje, Rigidbody ve SphereCollider olduğu gibi kalır.
+        Renderer old = placeholderBallRenderer != null ? placeholderBallRenderer : GetComponent<MeshRenderer>();
+        if (old != null) old.enabled = false;
     }
+
+    /// <summary>Model yokken: tarifteki her parça için renkli bir yer tutucu kurar.</summary>
+    void BuildPlaceholders(Recipe recipe)
+    {
+        int total = recipe.TotalCount;
+        int slot = 0;
+
+        // Yer, tarifteki sıraya göre verilir; toplanma sırası hiçbir şeyi değiştirmez.
+        foreach (Recipe.Entry e in recipe.ingredients)
+        {
+            if (e == null || e.ingredient == null) continue;
+
+            for (int i = 0; i < Mathf.Max(1, e.count); i++)
+            {
+                Vector3 direction = SlotDirection(slot, total);
+                slot++;
+
+                GameObject piece = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                StripPhysics(piece);
+                piece.name = "Topping_" + e.ingredient.displayName;
+                piece.transform.SetParent(anchor, false);
+                piece.transform.localScale = pieceScale * (radius * 2f);
+                piece.transform.localPosition = direction * (radius + 0.03f);
+                piece.transform.localRotation = Quaternion.FromToRotation(Vector3.up, direction);
+                piece.GetComponent<Renderer>().material.color = e.ingredient.color;
+
+                Register(e.ingredient, piece);
+            }
+        }
+    }
+
+    void Register(Ingredient ingredient, GameObject part)
+    {
+        if (!hiddenParts.TryGetValue(ingredient, out Queue<GameObject> queue))
+        {
+            queue = new Queue<GameObject>();
+            hiddenParts[ingredient] = queue;
+        }
+        queue.Enqueue(part);
+        part.SetActive(false);
+    }
+
+    // ------------------------------------------------------------------ toplama
+
+    void ShowTopping(Ingredient ingredient)
+    {
+        if (hiddenParts.TryGetValue(ingredient, out Queue<GameObject> queue) && queue.Count > 0)
+            queue.Dequeue().SetActive(true);
+    }
+
+    // ------------------------------------------------------------------ yardımcılar
 
     /// <summary>
     /// Parça yalnızca görseldir: üzerindeki collider ve Rigidbody'ler kaldırılır.
@@ -85,13 +160,10 @@ public class TemariToppings : MonoBehaviour
     /// Topun kendi eksenlerine göre yön: ilk parça topun "tepesine",
     /// sonrakiler onun etrafındaki halkaya dizilir.
     /// </summary>
-    Vector3 SlotDirection(int index)
+    Vector3 SlotDirection(int index, int total)
     {
         if (index == 0) return Vector3.up;
 
-        int total = OrderManager.Instance != null && OrderManager.Instance.Recipe != null
-            ? OrderManager.Instance.Recipe.TotalCount
-            : 4;
         int ringCount = Mathf.Max(1, total - 1);
         float angle = (index - 1) * (360f / ringCount);
 

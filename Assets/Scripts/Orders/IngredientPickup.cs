@@ -14,6 +14,8 @@ public class IngredientPickup : MonoBehaviour
     [SerializeField] float bobSpeed = 2f;
     [Tooltip("Kapalıysa obje yerinde süzülmez; konumunu başka bir script yönetir (ör. FleeingShrimp).")]
     [SerializeField] bool bobInPlace = true;
+    [Tooltip("Açıksa obje malzemenin rengine boyanır (yer tutucu için). Gerçek model kullanan pickup'ta kapatılır.")]
+    [SerializeField] bool tintPlaceholder = true;
 
     Vector3 basePosition;
 
@@ -23,8 +25,11 @@ public class IngredientPickup : MonoBehaviour
         basePosition = transform.position;
 
         // Model gelene kadar objeyi malzemenin rengine boya.
-        Renderer r = GetComponentInChildren<Renderer>();
-        if (r != null && ingredient != null) r.material.color = ingredient.color;
+        if (tintPlaceholder && ingredient != null)
+        {
+            Renderer r = GetComponentInChildren<Renderer>();
+            if (r != null) r.material.color = ingredient.color;
+        }
     }
 
     void Update()

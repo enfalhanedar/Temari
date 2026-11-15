@@ -29,8 +29,10 @@ Team Sushi tarafından geliştirilen, Unity tabanlı 3D platform oyunu. Oyuncu b
 - **Ayarlar:** Sayısal değerler ScriptableObject'lerde tutulur, koda sabit olarak gömülmez. Yeni bir sistemin ayarları mevcut bir ayar asset'ine ya da kendi ScriptableObject'ine eklenir.
 - **Haberleşme:** Modüller C# event'leriyle haberleşir (ör. `OrderManager.IngredientCollected`, `TemariHealth.HeartsChanged`, `GameManager.StateChanged`). UI ve ses yalnızca bu event'leri dinler.
 - **Oyun durumu:** `GameManager` yönetir: `Ready`, `Playing`, `Won`, `Lost`. Oyun `Playing` dışında `Time.timeScale = 0` ile durur. Retry sahneyi yeniden yükler; her level sahnesi Build Settings listesinde bulunmalıdır.
-- **Malzemeler:** Toplanan malzemeler topun alt objesi olan `ToppingAnchor`'a bağlanır ve topla birlikte döner (`TemariToppings`). Malzeme parçalarında collider ve Rigidbody bulunmaz.
-- **Yer tutucular:** Nihai modeller eklenene kadar objeler temel şekiller ve renklerle temsil edilir. Prefab ve model alanları isteğe bağlı bırakılır.
+- **Malzemeler:** Topun üzerindeki malzeme parçaları level başında, topun alt objesi olan `ToppingAnchor` altında gizli olarak kurulur; malzeme toplanınca ilgili parça gösterilir (`TemariToppings`). Yerleşim toplanma sırasından bağımsızdır: hangi sırayla toplanırsa toplansın tamamlanan yemek aynıdır. Parçalar topla birlikte döner, kendi dönüşleri yoktur; üzerlerinde collider ve Rigidbody bulunmaz.
+- **Yemek modeli:** Yerleşim malzemeye değil yemeğe aittir. Her tarifin tam modeli `Recipe.dishPrefab` alanına bağlanır; prefab içindeki malzeme parçaları `ToppingPart` bileşeniyle bir `Ingredient`'a eşlenir ve konumlarını prefab'dan alır (Blender'da parça origin'leri pirinç topunun merkezindedir). `dishPrefab` atandığında yalnızca eski top görseli (MeshRenderer) kapatılır; Temari objesi, Rigidbody ve SphereCollider değişmez.
+- **Toplanabilir malzemeler:** Topun üzerindeki parçalardan ayrı modellerdir (origin kendi merkezlerinde). Kökte `IngredientPickup` ve trigger collider, model alt objede bulunur.
+- **Yer tutucular:** Nihai modeller eklenene kadar objeler temel şekiller ve renklerle temsil edilir. Prefab ve model alanları isteğe bağlı bırakılır; boş bırakıldıklarında yer tutucular çalışmaya devam eder.
 - **Klasör yapısı:** Script'ler `Assets/Scripts/<Modül>`, veri asset'leri `Assets/Data`, ayarlar `Assets/Settings`, sahneler `Assets/Scenes`.
 - **Geçici kod:** Adında `Debug` geçen ya da açıklamasında "geçici" olarak işaretlenen script'ler, M3'te nihai HUD ve menüler eklendiğinde kaldırılır.
 
