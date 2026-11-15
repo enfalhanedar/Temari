@@ -653,6 +653,7 @@ GameObject:
   - component: {fileID: 920026412}
   - component: {fileID: 920026413}
   - component: {fileID: 920026414}
+  - component: {fileID: 920026415}
   m_Layer: 0
   m_Name: Temari
   m_TagString: Untagged
@@ -834,6 +835,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ringTilt: 50
   pieceScale: {x: 0.45, y: 0.12, z: 0.45}
+--- !u!114 &920026415
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 920026404}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 65aa234a9a7ef6f4b9d6afc1e8b4ae8d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  settings: {fileID: 11400000, guid: ec3cfb067adfd2146b32b88a092d2a4c, type: 2}
+  cameraTransform: {fileID: 0}
+  ricePrefab: {fileID: 0}
 --- !u!1 &1008272760
 GameObject:
   m_ObjectHideFlags: 0
