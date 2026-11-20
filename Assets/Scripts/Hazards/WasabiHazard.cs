@@ -2,9 +2,9 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// Wasabi: dokunan Temari'den kalp götürür, savurur ve yavaşlatır.
-/// Hasar sonrası kısa korumayı TemariHealth yönetir.
-/// Collider'ı olan bir objeye eklenir (ör. Sphere); collider trigger OLMAMALI.
+/// Wasabi: dokunan Temari'den kalp gÃ¶tÃ¼rÃ¼r, savurur ve yavaÅŸlatÄ±r.
+/// Hasar sonrasÄ± kÄ±sa korumayÄ± TemariHealth yÃ¶netir.
+/// Collider'Ä± olan bir objeye eklenir (Ã¶r. Sphere); collider trigger OLMAMALI.
 /// </summary>
 [RequireComponent(typeof(Collider))]
 public class WasabiHazard : MonoBehaviour
@@ -12,15 +12,17 @@ public class WasabiHazard : MonoBehaviour
     [SerializeField] HazardSettings settings;
     [Tooltip("Model gelene kadar objenin rengi.")]
     [SerializeField] Color color = new Color(0.55f, 0.75f, 0.25f);
+    [Tooltip("AÃ§Ä±ksa obje yukarÄ±daki renge boyanÄ±r (yer tutucu iÃ§in). GerÃ§ek model kullanan wasabi'de kapatÄ±lÄ±r.")]
+    [SerializeField] bool tintPlaceholder = true;
 
-    /// <summary>Temari hasar aldığında çağrılır (ses ve efekt için).</summary>
+    /// <summary>Temari hasar aldÄ±ÄŸÄ±nda Ã§aÄŸrÄ±lÄ±r (ses ve efekt iÃ§in).</summary>
     public event Action TemariHit;
 
     void Awake()
     {
-        Renderer r = GetComponentInChildren<Renderer>();
+        Renderer r = tintPlaceholder ? GetComponentInChildren<Renderer>() : null;
         if (r != null) r.material.color = color;
-        if (settings == null) Debug.LogError("WasabiHazard: Settings alanı boş.", this);
+        if (settings == null) Debug.LogError("WasabiHazard: Settings alanÄ± boÅŸ.", this);
     }
 
     void OnCollisionEnter(Collision collision) => TryHit(collision);
@@ -31,7 +33,7 @@ public class WasabiHazard : MonoBehaviour
         if (settings == null) return;
 
         TemariHealth health = collision.collider.GetComponentInParent<TemariHealth>();
-        // Koruma süresindeyse TakeDamage false döner; o zaman savurma da olmaz.
+        // Koruma sÃ¼resindeyse TakeDamage false dÃ¶ner; o zaman savurma da olmaz.
         if (health == null || !health.TakeDamage(settings.wasabiDamage)) return;
 
         TemariController controller = health.GetComponent<TemariController>();
