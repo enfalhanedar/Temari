@@ -19,6 +19,14 @@ public class TemariSettings : ScriptableObject
     [Tooltip("Havadayken kontrol oranı (0 = hiç, 1 = yerdeki kadar).")]
     [Range(0f, 1f)] public float airControl = 0.5f;
 
+    [Header("Eğim ve momentum")]
+    [Tooltip("Hız sınırının üstündeyken (iniş, savrulma) yerdeki yavaşlama (m/s²). Küçüldükçe momentum daha uzun korunur.")]
+    public float overSpeedBraking = 2.5f;
+    [Tooltip("Tuş bırakılınca uygulanan fren bu eğimde (derece) tamamen kalkar; top yokuştan kendiliğinden yuvarlanır. Düzde fren tam uygulanır.")]
+    public float coastSlopeAngle = 12f;
+    [Tooltip("Savrulduktan sonra hiç fren uygulanmayan süre (s). Büyüdükçe savrulma daha uzun sürer.")]
+    public float knockbackGrace = 0.6f;
+
     [Header("Dönüş")]
     [Tooltip("Top dururken kalan dönüşün sönme hızı (rad/s²). Büyüdükçe daha çabuk durur.")]
     public float spinBraking = 30f;

@@ -44,6 +44,19 @@ public class TemariController : MonoBehaviour, ISlowable
     bool dashQueued;
     float slowTimer;
     float slowMultiplier = 1f;
+    Vector3 groundNormal = Vector3.up;  // altındaki yüzeyin yönü; eğimde yukarı-dışarı bakar
+    float knockbackTimer;               // savrulduktan sonra fren uygulanmayan süre
+
+    /// <summary>
+    /// Bu fizik adımında çarpışmalar çözülmeden önceki hız. Çarpışma olayları (OnCollisionEnter)
+    /// çözümden sonra çalıştığı için göreceli çarpma hızını bununla hesaplar.
+    /// </summary>
+    public Vector3 PreStepVelocity { get; private set; }
+    /// <summary>Şu anki hız (m/s).</summary>
+    public Vector3 CurrentVelocity => Velocity;
+
+    /// <summary>Altındaki yüzeyin eğimi (derece). Havadayken 0.</summary>
+    public float SlopeAngle => Vector3.Angle(groundNormal, Vector3.up);
 
     void Awake()
     {
@@ -84,6 +97,9 @@ public class TemariController : MonoBehaviour, ISlowable
         if (!IsDashing) ApplyMovement(moveDir);
         SettleSpin(dt, moveDir);
         UpdateJump(dt);
+
+        // Fizik adımından hemen önceki hız: çarpışma çözülünce değişeceği için burada saklanır.
+        PreStepVelocity = Velocity;
     }
 
     // ------------------------------------------------------------------ zemin
@@ -91,9 +107,11 @@ public class TemariController : MonoBehaviour, ISlowable
     void UpdateGrounded(float dt)
     {
         groundIgnoreTimer -= dt;
-        bool hit = Physics.SphereCast(transform.position, radius * 0.9f, Vector3.down, out _,
+        if (knockbackTimer > 0f) knockbackTimer -= dt;
+        bool hit = Physics.SphereCast(transform.position, radius * 0.9f, Vector3.down, out RaycastHit groundHit,
                                       radius * 0.1f + 0.08f, groundMask, QueryTriggerInteraction.Ignore);
         IsGrounded = hit && groundIgnoreTimer <= 0f;
+        groundNormal = IsGrounded ? groundHit.normal : Vector3.up;
         coyoteTimer = IsGrounded ? settings.jumpForgiveness : coyoteTimer - dt;
     }
 
@@ -106,29 +124,45 @@ public class TemariController : MonoBehaviour, ISlowable
         float accel = IsBoosting ? settings.boostAcceleration : settings.acceleration;
         if (!IsGrounded) accel *= settings.airControl;
 
-        Vector3 horizontal = Horizontal(Velocity);
+        // Yerdeyken itme ve hız yüzey boyunca ölçülür. Böylece eğimde top yönünü kaybetmez
+        // ve fren yokuş aşağı kazanılan hızı yanlış eksende kesmez. Havadayken yüzey = yatay düzlem.
+        Vector3 up = IsGrounded ? groundNormal : Vector3.up;
+        Vector3 surfaceVelocity = Vector3.ProjectOnPlane(Velocity, up);
 
         if (moveDir != Vector3.zero)
         {
+            Vector3 pushDir = Vector3.ProjectOnPlane(moveDir, up).normalized * moveDir.magnitude;
             // Sadece istenen yöndeki hız sınırın altındaysa it.
-            // Böylece ileride knockback ve konveyör topu sınırın üstüne çıkarabilir.
-            if (Vector3.Dot(horizontal, moveDir) < cap)
-                rb.AddForce(moveDir * accel, ForceMode.Acceleration);
+            // Böylece iniş, knockback ve konveyör topu sınırın üstüne çıkarabilir.
+            if (Vector3.Dot(surfaceVelocity, pushDir) < cap)
+                rb.AddForce(pushDir * accel, ForceMode.Acceleration);
         }
 
-        if (IsGrounded)
+        // Savrulduktan hemen sonra fren yok: savrulma kısa kesilmesin.
+        if (!IsGrounded || knockbackTimer > 0f) return;
+
+        float speed = surfaceVelocity.magnitude;
+        if (speed < 0.01f) return;
+
+        float brake = 0f;
+        float target = 0f;
+        if (speed > cap)
         {
-            float speed = horizontal.magnitude;
-            bool coasting = moveDir == Vector3.zero;
-            bool overCap = speed > cap;
-            if ((coasting || overCap) && speed > 0.01f)
-            {
-                float target = coasting ? 0f : cap;
-                float newSpeed = Mathf.MoveTowards(speed, target, settings.braking * Time.fixedDeltaTime);
-                Vector3 v = horizontal / speed * newSpeed;
-                Velocity = new Vector3(v.x, Velocity.y, v.z);
-            }
+            // Sınırın üstündeki hız (iniş, savrulma, boost sonrası) yavaş yavaş söner: momentum korunur.
+            brake = settings.overSpeedBraking;
+            target = cap;
         }
+        else if (moveDir == Vector3.zero)
+        {
+            // Tuş bırakılınca düzde durur; eğim arttıkça fren azalır ve top kaseden kendiliğinden yuvarlanır.
+            float flatness = 1f - Mathf.Clamp01(SlopeAngle / Mathf.Max(0.01f, settings.coastSlopeAngle));
+            brake = settings.braking * flatness;
+        }
+        if (brake <= 0f) return;
+
+        float newSpeed = Mathf.MoveTowards(speed, target, brake * Time.fixedDeltaTime);
+        // Yalnızca yüzey boyunca olan hız değişir; yüzeye dik bileşen (yerçekimi, temas) korunur.
+        Velocity = Velocity - surfaceVelocity + surfaceVelocity / speed * newSpeed;
     }
 
     // ------------------------------------------------------------------ dönüş
@@ -245,11 +279,26 @@ public class TemariController : MonoBehaviour, ISlowable
         dashTimer = 0f;
     }
 
-    /// <summary>Tehlikeler çağırır: topun hızını verilen hızla değiştirir, dash'i keser.</summary>
+    /// <summary>
+    /// Tehlikeler çağırır: topun hızını verilen hızla değiştirir, dash'i keser.
+    /// Ardından knockbackGrace süresince fren uygulanmaz.
+    /// </summary>
     public void Knockback(Vector3 velocity)
     {
         Velocity = velocity;
         dashTimer = 0f;
+        knockbackTimer = settings != null ? settings.knockbackGrace : 0f;
+    }
+
+    /// <summary>
+    /// Çarpışmadan gelen ek hız: mevcut hıza eklenir (üzerine yazmaz), dash'i keser.
+    /// brakeFreeSeconds boyunca fren uygulanmaz; böylece kazanılan momentum hemen sönmez.
+    /// </summary>
+    public void ApplyImpact(Vector3 deltaVelocity, float brakeFreeSeconds)
+    {
+        Velocity += deltaVelocity;
+        dashTimer = 0f;
+        knockbackTimer = Mathf.Max(knockbackTimer, brakeFreeSeconds);
     }
 
     /// <summary>En yüksek hızı bir süreliğine çarpanla düşürür (0.5 = yarı hız).</summary>

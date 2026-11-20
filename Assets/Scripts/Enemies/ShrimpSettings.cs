@@ -1,44 +1,46 @@
 using UnityEngine;
 
 /// <summary>
-/// Kaçan karidesin ayarları.
-/// Oluşturmak için: Project'te sağ tık > Create > Temari > Shrimp Settings
+/// KaÃ§an karidesin ayarlarÄ±.
+/// OluÅŸturmak iÃ§in: Project'te saÄŸ tÄ±k > Create > Temari > Shrimp Settings
 /// </summary>
 [CreateAssetMenu(fileName = "ShrimpSettings", menuName = "Temari/Shrimp Settings")]
 public class ShrimpSettings : ScriptableObject
 {
-    [Header("Kaçış")]
-    [Tooltip("Ortalama kaçış hızı (m/s). GDD: 6")]
+    [Header("KaÃ§Ä±ÅŸ")]
+    [Tooltip("Ortalama kaÃ§Ä±ÅŸ hÄ±zÄ± (m/s). GDD: 6")]
     public float moveSpeed = 6f;
-    [Tooltip("Temari bu mesafeden yakına gelince kaçmaya başlar (m).")]
+    [Tooltip("Temari bu mesafeden yakÄ±na gelince kaÃ§maya baÅŸlar (m).")]
     public float fleeRadius = 6f;
-    [Tooltip("Zemin aramak için aşağı doğru bakılan mesafe (m).")]
+    [Tooltip("Zemin aramak iÃ§in aÅŸaÄŸÄ± doÄŸru bakÄ±lan mesafe (m).")]
     public float groundCheckDepth = 1.5f;
+    [Tooltip("Karidesin inebileceÄŸi en dik yÃ¼zey (derece). Daha dik yokuÅŸlara zÄ±plamaz.")]
+    public float maxSlope = 35f;
 
-    [Header("Zıplama")]
-    [Tooltip("Zıplamadan önce yerde kıvrılma süresi (s).")]
+    [Header("ZÄ±plama")]
+    [Tooltip("ZÄ±plamadan Ã¶nce yerde kÄ±vrÄ±lma sÃ¼resi (s).")]
     public float curlSeconds = 0.10f;
-    [Tooltip("Havada kalma süresi (s).")]
+    [Tooltip("Havada kalma sÃ¼resi (s).")]
     public float hopSeconds = 0.24f;
-    [Tooltip("Zıplamanın en yüksek noktası (m).")]
+    [Tooltip("ZÄ±plamanÄ±n en yÃ¼ksek noktasÄ± (m).")]
     public float hopHeight = 0.30f;
-    [Tooltip("Kaçış yönüne dönme hızı (derece/s).")]
+    [Tooltip("KaÃ§Ä±ÅŸ yÃ¶nÃ¼ne dÃ¶nme hÄ±zÄ± (derece/s).")]
     public float turnDegreesPerSecond = 720f;
 
-    [Header("Zıplama animasyonu (derece; eksi = içe kıvrıl)")]
-    [Tooltip("Beklerken burnun aşağı eğimi.")]
+    [Header("ZÄ±plama animasyonu (derece; eksi = iÃ§e kÄ±vrÄ±l)")]
+    [Tooltip("Beklerken burnun aÅŸaÄŸÄ± eÄŸimi.")]
     public float idlePitchDegrees = 15f;
-    [Tooltip("Kıvrılırken her menteşenin dönüşü.")]
+    [Tooltip("KÄ±vrÄ±lÄ±rken her menteÅŸenin dÃ¶nÃ¼ÅŸÃ¼.")]
     public float curlJointDegrees = -8f;
     public float curlTailDegrees = -6f;
     public float curlPitchDegrees = 24f;
-    [Tooltip("Kıvrılırken gövdenin yere çökmesi (m).")]
+    [Tooltip("KÄ±vrÄ±lÄ±rken gÃ¶vdenin yere Ã§Ã¶kmesi (m).")]
     public float curlSink = 0.05f;
-    [Tooltip("Sıçrarken her menteşenin açılması.")]
+    [Tooltip("SÄ±Ã§rarken her menteÅŸenin aÃ§Ä±lmasÄ±.")]
     public float stretchJointDegrees = 15f;
     public float stretchTailDegrees = 24f;
-    [Tooltip("Sıçrarken burnun eğimi (eksi = yukarı).")]
+    [Tooltip("SÄ±Ã§rarken burnun eÄŸimi (eksi = yukarÄ±).")]
     public float stretchPitchDegrees = -22f;
-    [Tooltip("Havadayken antenlerin geriye yatması.")]
+    [Tooltip("Havadayken antenlerin geriye yatmasÄ±.")]
     public float antennaSwingDegrees = 14f;
 }

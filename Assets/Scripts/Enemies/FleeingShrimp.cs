@@ -4,39 +4,42 @@ using UnityEngine;
 public enum ShrimpHopState { Idle, Curling, Airborne }
 
 /// <summary>
-/// Temari yaklaşınca zıplayarak kaçan karides (GDD: ortalama 6 m/s).
-/// Döngü: kıvrıl (yerinde) -> sıçra (ileri) -> in. Platformdan düşmez: zıplamanın ineceği
-/// yerde zemin yoksa ya da arada duvar varsa başka bir yön dener.
-/// Bu script yalnızca kök objeyi yerde ilerletir; gövdenin bükülmesi ve zıplama yayı
-/// ShrimpHopAnimator'dadır.
+/// Temari yaklaÅŸÄ±nca zÄ±playarak kaÃ§an karides (GDD: ortalama 6 m/s).
+/// DÃ¶ngÃ¼: kÄ±vrÄ±l (yerinde) -> sÄ±Ã§ra (ileri) -> in. Platformdan dÃ¼ÅŸmez: zÄ±plamanÄ±n ineceÄŸi
+/// yerde zemin yoksa ya da arada duvar varsa baÅŸka bir yÃ¶n dener.
+/// EÄŸimli zeminde iniÅŸ noktasÄ± zemine oturtulur; yokuÅŸ yukarÄ± ve aÅŸaÄŸÄ± zÄ±playabilir,
+/// ama groundCheckDepth'ten bÃ¼yÃ¼k yÃ¼kseklik farkÄ±na ya da maxSlope'tan dik yÃ¼zeye zÄ±plamaz.
+/// Bu script yalnÄ±zca kÃ¶k objeyi yerde ilerletir; gÃ¶vdenin bÃ¼kÃ¼lmesi ve zÄ±plama yayÄ±
+/// ShrimpHopAnimator'dadÄ±r.
 /// </summary>
 [RequireComponent(typeof(IngredientPickup))]
 public class FleeingShrimp : MonoBehaviour, ISlowable
 {
     [SerializeField] ShrimpSettings settings;
-    [Tooltip("Boş bırakılırsa sahnedeki Temari bulunur.")]
+    [Tooltip("BoÅŸ bÄ±rakÄ±lÄ±rsa sahnedeki Temari bulunur.")]
     [SerializeField] Transform temari;
-    [Tooltip("Hangi katmanlar zemin ve duvar sayılır.")]
+    [Tooltip("Hangi katmanlar zemin ve duvar sayÄ±lÄ±r.")]
     [SerializeField] LayerMask groundMask = ~0;
 
     public ShrimpHopState State { get; private set; }
-    /// <summary>Bulunulan durumun ilerlemesi: 0 = yeni başladı, 1 = bitti.</summary>
+    /// <summary>Bulunulan durumun ilerlemesi: 0 = yeni baÅŸladÄ±, 1 = bitti.</summary>
     public float Phase01 { get; private set; }
     public bool IsFleeing => State != ShrimpHopState.Idle;
     public bool IsSlowed => slowTimer > 0f;
 
-    /// <summary>Yerden ayrıldığında çağrılır (ses ve efekt için).</summary>
+    /// <summary>Yerden ayrÄ±ldÄ±ÄŸÄ±nda Ã§aÄŸrÄ±lÄ±r (ses ve efekt iÃ§in).</summary>
     public event Action Hopped;
-    /// <summary>Yere indiğinde çağrılır.</summary>
+    /// <summary>Yere indiÄŸinde Ã§aÄŸrÄ±lÄ±r.</summary>
     public event Action Landed;
 
-    // Önce tam ters yön denenir, olmuyorsa sırayla yanlara kırılır.
+    // Ã–nce tam ters yÃ¶n denenir, olmuyorsa sÄ±rayla yanlara kÄ±rÄ±lÄ±r.
     static readonly float[] Angles = { 0f, 35f, -35f, 70f, -70f, 110f, -110f, 150f, -150f };
 
     float slowTimer;
     float slowMultiplier = 1f;
     Vector3 hopStart;
     Vector3 hopEnd;
+    float footOffset;   // kÃ¶k objenin zeminden yÃ¼ksekliÄŸi; iniÅŸte korunur
 
     void Start()
     {
@@ -45,7 +48,10 @@ public class FleeingShrimp : MonoBehaviour, ISlowable
             TemariController controller = FindObjectOfType<TemariController>();
             if (controller != null) temari = controller.transform;
         }
-        if (settings == null) Debug.LogError("FleeingShrimp: Settings alanı boş.", this);
+        if (settings == null) { Debug.LogError("FleeingShrimp: Settings alanÄ± boÅŸ.", this); return; }
+
+        if (FindGround(transform.position, out RaycastHit ground))
+            footOffset = Mathf.Max(0f, transform.position.y - ground.point.y);
     }
 
     void Update()
@@ -53,7 +59,7 @@ public class FleeingShrimp : MonoBehaviour, ISlowable
         if (settings == null || temari == null) return;
         if (slowTimer > 0f) slowTimer -= Time.deltaTime;
 
-        // Yavaşlatılınca bütün döngü ağırlaşır: animasyon da ortalama hız da düşer.
+        // YavaÅŸlatÄ±lÄ±nca bÃ¼tÃ¼n dÃ¶ngÃ¼ aÄŸÄ±rlaÅŸÄ±r: animasyon da ortalama hÄ±z da dÃ¼ÅŸer.
         float dt = Time.deltaTime * (IsSlowed ? slowMultiplier : 1f);
 
         switch (State)
@@ -95,28 +101,28 @@ public class FleeingShrimp : MonoBehaviour, ISlowable
 
     void StartHop()
     {
-        // Bir zıplamanın mesafesi: ortalama hız, kıvrılma süresi dahil moveSpeed olsun.
+        // Bir zÄ±plamanÄ±n mesafesi: ortalama hÄ±z, kÄ±vrÄ±lma sÃ¼resi dahil moveSpeed olsun.
         float distance = settings.moveSpeed * (settings.curlSeconds + settings.hopSeconds);
         Vector3 away = AwayFromTemari();
 
-        // Önce tam mesafe, sığmıyorsa yarım zıplama denenir.
+        // Ã–nce tam mesafe, sÄ±ÄŸmÄ±yorsa yarÄ±m zÄ±plama denenir.
         for (int attempt = 0; attempt < 2; attempt++)
         {
             float d = attempt == 0 ? distance : distance * 0.5f;
             foreach (float angle in Angles)
             {
                 Vector3 dir = Quaternion.Euler(0f, angle, 0f) * away;
-                if (!CanHop(dir, d)) continue;
+                if (!CanHop(dir, d, out Vector3 landing)) continue;
 
                 hopStart = transform.position;
-                hopEnd = hopStart + dir * d;
+                hopEnd = landing;
                 Enter(ShrimpHopState.Airborne);
                 Hopped?.Invoke();
                 return;
             }
         }
 
-        // Gidecek yer yok: yerinde yeniden kıvrıl.
+        // Gidecek yer yok: yerinde yeniden kÄ±vrÄ±l.
         Enter(ShrimpHopState.Curling);
     }
 
@@ -143,14 +149,39 @@ public class FleeingShrimp : MonoBehaviour, ISlowable
                                                       settings.turnDegreesPerSecond * Time.deltaTime);
     }
 
-    bool CanHop(Vector3 dir, float distance)
+    /// <summary>
+    /// Bu yÃ¶ne zÄ±planabilir mi? ZÄ±planabiliyorsa landing = zemine oturtulmuÅŸ iniÅŸ noktasÄ±.
+    /// </summary>
+    bool CanHop(Vector3 dir, float distance, out Vector3 landing)
     {
+        landing = Vector3.zero;
         Vector3 origin = transform.position;
-        // Yolda duvar var mı?
-        if (Physics.Raycast(origin, dir, distance, groundMask, QueryTriggerInteraction.Ignore)) return false;
-        // Yolun ortasında ve ineceği yerde zemin var mı?
         float depth = settings.groundCheckDepth;
-        return Physics.Raycast(origin + dir * (distance * 0.5f), Vector3.down, depth, groundMask, QueryTriggerInteraction.Ignore)
-            && Physics.Raycast(origin + dir * distance, Vector3.down, depth, groundMask, QueryTriggerInteraction.Ignore);
+
+        // Yolda duvar var mÄ±? ZÄ±plama yayÄ± yÃ¼ksekliÄŸinden bakÄ±lÄ±r: hafif yokuÅŸlar duvar sayÄ±lmaz,
+        // platform duvarlarÄ± ve engeller sayÄ±lÄ±r.
+        Vector3 raised = origin + Vector3.up * depth;
+        if (Physics.Raycast(raised, dir, distance, groundMask, QueryTriggerInteraction.Ignore)) return false;
+
+        // Yolun ortasÄ±nda ve ineceÄŸi yerde, en fazla depth kadar yukarÄ±da ya da aÅŸaÄŸÄ±da zemin var mÄ±?
+        if (!FindGround(origin + dir * (distance * 0.5f), out _)) return false;
+        if (!FindGround(origin + dir * distance, out RaycastHit ground)) return false;
+        if (Vector3.Angle(ground.normal, Vector3.up) > settings.maxSlope) return false;
+
+        landing = ground.point + Vector3.up * footOffset;
+        return true;
+    }
+
+    /// <summary>
+    /// NoktanÄ±n groundCheckDepth kadar Ã¼stÃ¼nden aÅŸaÄŸÄ± bakar; o kadar altÄ±na kadar zemin arar.
+    /// Temari'ye denk gelirse zemin sayÄ±lmaz.
+    /// </summary>
+    bool FindGround(Vector3 point, out RaycastHit hit)
+    {
+        float depth = settings.groundCheckDepth;
+        if (!Physics.Raycast(point + Vector3.up * depth, Vector3.down, out hit, depth * 2f, groundMask,
+                             QueryTriggerInteraction.Ignore))
+            return false;
+        return hit.collider.GetComponentInParent<TemariController>() == null;
     }
 }

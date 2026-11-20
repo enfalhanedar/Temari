@@ -29,8 +29,18 @@ public class TemariCamera : MonoBehaviour
     [SerializeField] float collisionRadius = 0.25f;
     [SerializeField] float minDistance = 1f;
 
+    [Header("Yumuşatma")]
+    [Tooltip("Takip gecikmesi (s). Savrulma ve sert inişlerde kamera sarsılmasın. 0 = doğrudan takip.")]
+    [SerializeField] float followSmoothTime = 0.06f;
+    [Tooltip("Engelden kurtulunca kameranın normal uzaklığa dönme hızı (m/s). Yaklaşma her zaman anlıktır.")]
+    [SerializeField] float distanceRecoverSpeed = 6f;
+
     float yaw;
     float pitch;
+    Vector3 smoothPivot;
+    Vector3 pivotVelocity;
+    float currentDistance;
+    bool initialized;
     readonly RaycastHit[] hits = new RaycastHit[8];
 
     void Start()
@@ -57,7 +67,20 @@ public class TemariCamera : MonoBehaviour
             pitch = Mathf.Clamp(pitch - look.y * sensitivity, minPitch, maxPitch);
         }
 
-        Vector3 pivot = target.position + Vector3.up * pivotHeight;
+        Vector3 targetPivot = target.position + Vector3.up * pivotHeight;
+        if (!initialized)
+        {
+            smoothPivot = targetPivot;
+            currentDistance = distance;
+            initialized = true;
+        }
+        // Respawn gibi büyük sıçramalarda yumuşatma yapılmaz.
+        if ((targetPivot - smoothPivot).sqrMagnitude > 100f) smoothPivot = targetPivot;
+        smoothPivot = followSmoothTime > 0f
+            ? Vector3.SmoothDamp(smoothPivot, targetPivot, ref pivotVelocity, followSmoothTime)
+            : targetPivot;
+        Vector3 pivot = smoothPivot;
+
         Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
         Vector3 backward = rotation * Vector3.back;
 
@@ -72,7 +95,12 @@ public class TemariCamera : MonoBehaviour
         }
         d = Mathf.Max(d, minDistance);
 
-        transform.SetPositionAndRotation(pivot + backward * d, rotation);
+        // Engel varsa hemen yaklaş (duvarın içine girmesin); engel kalkınca yavaşça geri çekil (sıçramasın).
+        currentDistance = d < currentDistance
+            ? d
+            : Mathf.MoveTowards(currentDistance, d, distanceRecoverSpeed * Time.unscaledDeltaTime);
+
+        transform.SetPositionAndRotation(pivot + backward * currentDistance, rotation);
     }
 
     static void SetCursorLocked(bool locked)

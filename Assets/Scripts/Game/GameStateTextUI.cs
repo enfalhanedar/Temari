@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Geçici yazý ekraný: süre, Start, kazandýn/kaybettin. Gerçek HUD gelince silinir.
+/// GeÃ§ici yazÄ± ekranÄ±: sÃ¼re, Start, kazandÄ±n/kaybettin. GerÃ§ek HUD gelince silinir.
 /// GameManager objesine eklenir.
 /// </summary>
 public class GameStateTextUI : MonoBehaviour
@@ -23,11 +23,24 @@ public class GameStateTextUI : MonoBehaviour
 
         string message = null;
         if (game.State == GameState.Ready) message = "Baslamak icin ENTER";
-        else if (game.State == GameState.Won) message = "ORDER SERVED!\nTekrar icin ENTER";
+        else if (game.State == GameState.Won) message = WonMessage(game.Outcome);
         else if (game.State == GameState.Lost)
             message = (game.TimeLeft <= 0f ? "Sure bitti!" : "Kalpler bitti!") + "\nTekrar icin ENTER";
 
         if (message != null)
             GUI.Label(new Rect(0, 0, Screen.width, Screen.height), message, style);
+    }
+
+    static string WonMessage(LevelOutcome outcome)
+    {
+        switch (outcome)
+        {
+            case LevelOutcome.NextLevel:
+                return "ORDER SERVED!\nSiradaki level yukleniyor...";
+            case LevelOutcome.NextLevelNotReady:
+                return "ORDER SERVED!\nLevel tamamlandi. Siradaki level yakinda!\nTekrar icin ENTER";
+            default:
+                return "DEMO COMPLETED!\nOynadigin icin tesekkurler\nBastan baslamak icin ENTER";
+        }
     }
 }
