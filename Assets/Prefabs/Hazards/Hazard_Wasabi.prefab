@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: 4692356181861782511}
   - component: {fileID: 2250977040781665605}
   - component: {fileID: 2857138979163714053}
+  - component: {fileID: 254167398511698067}
   m_Layer: 0
   m_Name: Hazard_Wasabi
   m_TagString: Untagged
@@ -159,6 +160,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   settings: {fileID: 11400000, guid: 5ba9f868ec41e9d4a9d0e0fabea31c11, type: 2}
+--- !u!114 &254167398511698067
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6784646770922391087}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a9ee00518bf6c304c9278638d9d03f51, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1001 &6675824749502512695
 PrefabInstance:
   m_ObjectHideFlags: 0

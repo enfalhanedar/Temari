@@ -1,0 +1,186 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 92bb4a3d8d0c5ea48a29d48ca354629c, type: 3}
+  m_Name: FeedbackSettings
+  m_EditorClassIdentifier: 
+  sfxVolume: 1
+  musicVolume: 0.7
+  voices: 16
+  spatialDistance: {x: 3, y: 35}
+  jump:
+    clips: []
+    volume: 0.8
+    pitch: {x: 0.95, y: 1.05}
+    spatial: 1
+    minInterval: 0.05
+    effect: {fileID: 0}
+    effectLifetime: 3
+  dash:
+    clips: []
+    volume: 0.8
+    pitch: {x: 0.95, y: 1.05}
+    spatial: 1
+    minInterval: 0.05
+    effect: {fileID: 0}
+    effectLifetime: 3
+  boost:
+    clips: []
+    volume: 0.8
+    pitch: {x: 0.95, y: 1.05}
+    spatial: 1
+    minInterval: 0.05
+    effect: {fileID: 0}
+    effectLifetime: 3
+  land:
+    clips: []
+    volume: 0.8
+    pitch: {x: 0.95, y: 1.05}
+    spatial: 1
+    minInterval: 0.05
+    effect: {fileID: 7328826837180406467, guid: 34c44f1666419fe45b478bc6b35bd7da, type: 3}
+    effectLifetime: 1.5
+  landMinSpeed: 3.5
+  landFullSpeed: 10
+  riceThrow:
+    clips: []
+    volume: 0.8
+    pitch: {x: 0.95, y: 1.05}
+    spatial: 1
+    minInterval: 0.05
+    effect: {fileID: 0}
+    effectLifetime: 3
+  riceHit:
+    clips: []
+    volume: 0.8
+    pitch: {x: 0.95, y: 1.05}
+    spatial: 1
+    minInterval: 0.05
+    effect: {fileID: 8233956668859834016, guid: 58b3d66624d678649910d6300b3c3549, type: 3}
+    effectLifetime: 1
+  damage:
+    clips: []
+    volume: 0.8
+    pitch: {x: 0.95, y: 1.05}
+    spatial: 0
+    minInterval: 0.05
+    effect: {fileID: 0}
+    effectLifetime: 3
+  respawn:
+    clips: []
+    volume: 0.8
+    pitch: {x: 0.95, y: 1.05}
+    spatial: 0
+    minInterval: 0.05
+    effect: {fileID: 0}
+    effectLifetime: 3
+  roll:
+    clip: {fileID: 0}
+    volume: {x: 0, y: 0.6}
+    pitch: {x: 0.8, y: 1.3}
+    fullSpeed: 8
+  chopstickHit:
+    clips: []
+    volume: 0.8
+    pitch: {x: 0.95, y: 1.05}
+    spatial: 1
+    minInterval: 0.05
+    effect: {fileID: 4631738797178349880, guid: dd81130281f8803498fb1d2cb9daee33, type: 3}
+    effectLifetime: 1
+  wasabiNotice:
+    clips: []
+    volume: 0.8
+    pitch: {x: 0.95, y: 1.05}
+    spatial: 1
+    minInterval: 0.05
+    effect: {fileID: 0}
+    effectLifetime: 3
+  wasabiChase:
+    clips: []
+    volume: 0.8
+    pitch: {x: 0.95, y: 1.05}
+    spatial: 1
+    minInterval: 0.05
+    effect: {fileID: 0}
+    effectLifetime: 3
+  wasabiHit:
+    clips: []
+    volume: 0.8
+    pitch: {x: 0.95, y: 1.05}
+    spatial: 1
+    minInterval: 0.05
+    effect: {fileID: 7768303315032081677, guid: 49b5594281b8fe94e8e50551025c01dc, type: 3}
+    effectLifetime: 1.5
+  shrimpHop:
+    clips: []
+    volume: 0.4
+    pitch: {x: 0.95, y: 1.05}
+    spatial: 1
+    minInterval: 0.05
+    effect: {fileID: 0}
+    effectLifetime: 3
+  shrimpLand:
+    clips: []
+    volume: 0.4
+    pitch: {x: 0.95, y: 1.05}
+    spatial: 1
+    minInterval: 0.05
+    effect: {fileID: 0}
+    effectLifetime: 3
+  ingredientCollected:
+    clips: []
+    volume: 0.8
+    pitch: {x: 0.95, y: 1.05}
+    spatial: 1
+    minInterval: 0.05
+    effect: {fileID: 7706602135733233825, guid: 14cad949043828f419785a8bcfe7c471, type: 3}
+    effectLifetime: 2
+  orderCompleted:
+    clips: []
+    volume: 0.8
+    pitch: {x: 0.95, y: 1.05}
+    spatial: 0
+    minInterval: 0.05
+    effect: {fileID: 0}
+    effectLifetime: 3
+  delivered:
+    clips: []
+    volume: 0.8
+    pitch: {x: 0.95, y: 1.05}
+    spatial: 1
+    minInterval: 0.05
+    effect: {fileID: 4482748895334407322, guid: 23152604837bab14c80302dc3c6d7c02, type: 3}
+    effectLifetime: 4
+  won:
+    clips: []
+    volume: 0.8
+    pitch: {x: 0.95, y: 1.05}
+    spatial: 0
+    minInterval: 0.05
+    effect: {fileID: 0}
+    effectLifetime: 3
+  lost:
+    clips: []
+    volume: 0.8
+    pitch: {x: 0.95, y: 1.05}
+    spatial: 0
+    minInterval: 0.05
+    effect: {fileID: 0}
+    effectLifetime: 3
+  timerTick:
+    clips: []
+    volume: 0.8
+    pitch: {x: 0.95, y: 1.05}
+    spatial: 0
+    minInterval: 0.5
+    effect: {fileID: 0}
+    effectLifetime: 3
+  timerWarningSeconds: 10

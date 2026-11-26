@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 2955710752542115883}
   - component: {fileID: 5646138564973896945}
   - component: {fileID: 3654274046415524495}
+  - component: {fileID: 6448096551880405449}
   m_Layer: 0
   m_Name: Hazard_ChopstickPair
   m_TagString: Untagged
@@ -76,6 +77,18 @@ MonoBehaviour:
   settings: {fileID: 11400000, guid: ff914450e73a1ba4ba48dea70039a011, type: 2}
   speedMultiplier: 1
   logImpacts: 0
+--- !u!114 &6448096551880405449
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5160628199523428169}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a9ee00518bf6c304c9278638d9d03f51, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1001 &7206332060409590409
 PrefabInstance:
   m_ObjectHideFlags: 0
