@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 /// <summary>
 /// Blender'dan gelen FBX'leri (Assets/Art/Blender altı) her import'ta aynı biçimde hazırlar:
-/// - Animasyon, kamera ve ışık alınmaz; ölçek metre olarak kalır.
+/// - Animasyon, kamera ve ışık alınmaz; ölçek metre olarak kalır; mesh'ler okunabilir (yol ağı için).
 /// - Adı "_COL" ile biten mesh'ler görünmez MeshCollider olur (dönen engellerde konveks).
 /// - Materyallere BlenderImportSettings'teki parlaklık, metaliklik, saydamlık ve ışıma uygulanır.
 /// Blender'da tekrar export edip Unity'ye dönünce hepsi kendiliğinden yeniden uygulanır.
@@ -17,6 +17,9 @@ public class BlenderModelPostprocessor : AssetPostprocessor
 
     bool InModelFolder => assetPath.Replace('\\', '/').StartsWith(Settings.modelFolder);
 
+    /// <summary>Kurallar değişince artırılır: Unity Blender modellerini kendiliğinden yeniden içe aktarır.</summary>
+    public override uint GetVersion() => 2;
+
     void OnPreprocessModel()
     {
         settings = null; // ayarlar değişmiş olabilir: her import'ta yeniden oku
@@ -28,6 +31,9 @@ public class BlenderModelPostprocessor : AssetPostprocessor
         importer.useFileScale = true;
         importer.globalScale = 1f;
         importer.addCollider = false;
+        // Wasabi'nin yol ağı (LevelNavMesh) oyun sırasında collider mesh'lerinden üretilir; build'de bunun için
+        // mesh'lerin CPU'dan okunabilir olması gerekir (Editor'da okunamasa da çalışır, build'de çalışmaz).
+        importer.isReadable = true;
         importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
         importer.materialLocation = ModelImporterMaterialLocation.InPrefab;
     }
