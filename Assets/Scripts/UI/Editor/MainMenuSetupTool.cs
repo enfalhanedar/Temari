@@ -202,6 +202,7 @@ public static class MainMenuSetupTool
         var scenes = EditorBuildSettings.scenes.Where(s => s.path != ScenePath).ToList();
         scenes.Insert(0, new EditorBuildSettingsScene(ScenePath, true));
         EditorBuildSettings.scenes = scenes.ToArray();
+        AssetDatabase.SaveAssets();          // ProjectSettings/EditorBuildSettings.asset diske hemen yazılsın
         if (levelList != null && levelList.mainMenuScene != "MainMenu")
             Debug.LogWarning($"Level List'teki ana menü adı '{levelList.mainMenuScene}'; sahnenin adı MainMenu.");
     }
