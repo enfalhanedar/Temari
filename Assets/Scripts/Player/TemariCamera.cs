@@ -21,7 +21,7 @@ public class TemariCamera : MonoBehaviour
     [SerializeField] float maxPitch = 65f;
 
     [Header("Fare")]
-    [Tooltip("İleride Settings menüsündeki 'camera sensitivity' bu değeri değiştirecek.")]
+    [Tooltip("Temel hassasiyet. Ayarlar menüsündeki Camera Sensitivity bunun çarpanıdır (GameSettings).")]
     public float sensitivity = 2f;
 
     [Header("Çarpışma")]
@@ -52,8 +52,10 @@ public class TemariCamera : MonoBehaviour
 
     void Update()
     {
-        // Pause menüsü gelene kadar geçici: Esc fareyi serbest bırakır / tekrar kilitler.
-        if (TemariInput.PausePressed) SetCursorLocked(Cursor.lockState != CursorLockMode.Locked);
+        // Fare yalnızca oynanırken kilitli: pause, sonuç ve hazır ekranlarında menüler için serbest kalır.
+        GameManager game = GameManager.Instance;
+        bool shouldLock = game == null || (game.State == GameState.Playing && !game.IsPaused);
+        if (shouldLock != (Cursor.lockState == CursorLockMode.Locked)) SetCursorLocked(shouldLock);
     }
 
     void LateUpdate()
@@ -63,8 +65,9 @@ public class TemariCamera : MonoBehaviour
         if (Cursor.lockState == CursorLockMode.Locked)
         {
             Vector2 look = TemariInput.Look;
-            yaw += look.x * sensitivity;
-            pitch = Mathf.Clamp(pitch - look.y * sensitivity, minPitch, maxPitch);
+            float s = sensitivity * GameSettings.CameraSensitivity;      // ayarlar menüsündeki çarpan
+            yaw += look.x * s;
+            pitch = Mathf.Clamp(pitch - look.y * s, minPitch, maxPitch);
         }
 
         Vector3 targetPivot = target.position + Vector3.up * pivotHeight;

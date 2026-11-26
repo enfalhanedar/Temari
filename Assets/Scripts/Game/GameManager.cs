@@ -31,6 +31,16 @@ public class GameManager : MonoBehaviour
     /// <summary>Durum her değiştiğinde çağrılır (UI ve ses için).</summary>
     public event Action<GameState> StateChanged;
 
+    /// <summary>Oyun duraklatıldı mı (Esc)? Yalnızca Playing sırasında olabilir; durum değişmez, oyun donar.</summary>
+    public bool IsPaused { get; private set; }
+    /// <summary>Duraklatılınca ya da devam edilince çağrılır (pause menüsü için).</summary>
+    public event Action<bool> PauseChanged;
+    /// <summary>Kazanınca sıradaki level'e geçişe kalan süre (s); sonuç ekranı geri sayım için okur.</summary>
+    public float NextLevelCountdown => levelList != null ? Mathf.Max(0f, levelList.nextLevelDelay - wonTimer) : 0f;
+    /// <summary>Ana menü sahnesi Build Settings'te var mı?</summary>
+    public bool HasMainMenu => levelList != null && !string.IsNullOrEmpty(levelList.mainMenuScene) &&
+                               Application.CanStreamedLevelBeLoaded(levelList.mainMenuScene);
+
     float wonTimer;
 
     void Awake()
@@ -57,11 +67,15 @@ public class GameManager : MonoBehaviour
         if (OrderManager.Instance != null) OrderManager.Instance.OrderDelivered -= OnDelivered;
         if (temariHealth != null) temariHealth.Died -= OnDied;
         Time.timeScale = 1f;
+        AudioListener.pause = false;
         if (Instance == this) Instance = null;
     }
 
     void Update()
     {
+        if (State == GameState.Playing && TemariInput.PausePressed) SetPaused(!IsPaused);
+        if (IsPaused) return;
+
         if (State == GameState.Playing)
         {
             TimeLeft -= Time.deltaTime;
@@ -76,7 +90,7 @@ public class GameManager : MonoBehaviour
             // Oyun donuk olduğu için ölçeksiz zaman sayılır. Enter beklemeyi kısaltır.
             wonTimer += Time.unscaledDeltaTime;
             if (wonTimer >= levelList.nextLevelDelay || TemariInput.ConfirmPressed)
-                SceneManager.LoadScene(NextLevelName);
+                LoadNextLevel();
         }
         else if (TemariInput.ConfirmPressed)
         {
@@ -112,20 +126,57 @@ public class GameManager : MonoBehaviour
         else Outcome = LevelOutcome.NextLevelNotReady;
     }
 
-    void ReloadLevel()
+    // ------------------------------------------------------------------ menülerin çağırdığı eylemler
+
+    /// <summary>Oyunu duraklatır ya da devam ettirir (pause menüsü). Yalnızca oynanırken duraklatılabilir.</summary>
+    public void SetPaused(bool paused)
     {
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        if (State != GameState.Playing) paused = false;
+        if (IsPaused == paused) return;
+        IsPaused = paused;
+        Time.timeScale = paused ? 0f : 1f;
+        AudioListener.pause = paused;
+        PauseChanged?.Invoke(paused);
     }
 
-    void LoadFirstLevel()
+    /// <summary>Ready ekranından oyunu başlatır.</summary>
+    public void StartLevel()
+    {
+        if (State == GameState.Ready) SetState(GameState.Playing);
+    }
+
+    /// <summary>Bu level'i baştan oynat (Retry).</summary>
+    public void ReloadLevel() => SceneFader.Load(SceneManager.GetActiveScene().buildIndex);
+
+    /// <summary>Sıradaki level'e geç; yoksa bu level'i yeniden yükle.</summary>
+    public void LoadNextLevel()
+    {
+        if (!string.IsNullOrEmpty(NextLevelName) && Application.CanStreamedLevelBeLoaded(NextLevelName)) SceneFader.Load(NextLevelName);
+        else ReloadLevel();
+    }
+
+    /// <summary>İlk level'den başla (demo bitince).</summary>
+    public void LoadFirstLevel()
     {
         string first = levelList != null ? levelList.First : null;
-        if (first != null && Application.CanStreamedLevelBeLoaded(first)) SceneManager.LoadScene(first);
+        if (first != null && Application.CanStreamedLevelBeLoaded(first)) SceneFader.Load(first);
         else ReloadLevel();
+    }
+
+    /// <summary>Ana menüye dön (sahne yoksa hiçbir şey yapmaz).</summary>
+    public void LoadMainMenu()
+    {
+        if (HasMainMenu) SceneFader.Load(levelList.mainMenuScene);
     }
 
     void SetState(GameState newState)
     {
+        if (newState != GameState.Playing && IsPaused)
+        {
+            IsPaused = false;
+            AudioListener.pause = false;
+            PauseChanged?.Invoke(false);
+        }
         State = newState;
         // Oynanmıyorken oyun donar; top ve süre durur.
         Time.timeScale = newState == GameState.Playing ? 1f : 0f;

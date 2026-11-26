@@ -15,6 +15,8 @@ public class LevelList : ScriptableObject
     public List<string> scenes = new List<string>();
     [Tooltip("Kazandıktan kaç saniye sonra sıradaki level yüklenir.")]
     [Min(0f)] public float nextLevelDelay = 2.5f;
+    [Tooltip("Ana menü sahnesinin adı. Sahne Build Settings'te yoksa menülerdeki 'Main Menu' butonu gizlenir.")]
+    public string mainMenuScene = "MainMenu";
 
     /// <summary>İlk level'in adı; liste boşsa null.</summary>
     public string First => scenes.Count > 0 ? scenes[0] : null;
