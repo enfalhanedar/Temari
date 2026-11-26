@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff4fa691c1678db47948d31351e9cda4, type: 3}
+  m_Name: WasabiSettings
+  m_EditorClassIdentifier: 
+  detectRadius: 6
+  loseRadius: 9
+  maxHeightDifference: 3.5
+  eyeHeight: 0.3
+  sightBlockers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  noticeSeconds: 0.4
+  chaseSpeed: 5
+  forgetSeconds: 5
+  recoverSeconds: 1.5
+  wanderSpeed: 1.2
+  wanderTurnInterval: 1.5
+  roamRadius: 12
+  acceleration: 10
+  maxSlope: 45
+  edgeProbeDistance: 0.8
+  maxStepDown: 1.2
+  stuckSeconds: 1.5
+  mass: 4
+  respawnDepth: 15
+  navAgentHeight: 0.9
+  navStepHeight: 0.35
+  repathInterval: 0.4
+  waypointReachDistance: 0.6
+  groundAlign: 0.85
+  hopHeight: 0.08
+  hopsPerSecond: 3
+  squash: 0.15
+  leanDegrees: 10
+  turnDegreesPerSecond: 540
+  modelYawOffset: 0

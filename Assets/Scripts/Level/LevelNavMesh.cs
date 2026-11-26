@@ -1,0 +1,101 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.SceneManagement;
+
+/// <summary>
+/// Açık sahnenin yürünebilir yüzey ağını (NavMesh) çalışma anında, sahnedeki collider'lardan üretir.
+/// Haritaya özel hiçbir ayar yoktur: Blender'dan yeni bir harita gelse de, başka bir level sahnesi açılsa da
+/// ilk ihtiyaç duyulduğunda kendiliğinden kurulur. Sahneye bir şey eklemek ya da elle bake etmek gerekmez.
+/// - Trigger'lar ve Rigidbody'ye bağlı (hareket eden) collider'lar sayılmaz: Temari, düşmanlar, malzemeler,
+///   dönen chopstick'ler yüzey değildir.
+/// - Ajan ölçüsü (yarıçap, boy, en dik eğim, basamak) çağıran düşmanın ayarlarından gelir.
+/// </summary>
+public static class LevelNavMesh
+{
+    /// <summary>Yürüyen bir düşmanın ölçüleri.</summary>
+    public struct AgentProfile
+    {
+        public float radius, height, maxSlope, stepHeight;
+    }
+
+    static NavMeshDataInstance instance;
+    static int builtSceneHandle = -1;
+
+    public static bool IsReady => instance.valid;
+
+    /// <summary>Bu sahne için NavMesh henüz yoksa üretir. Üretilemezse (zemin collider'ı yoksa) false.</summary>
+    public static bool EnsureBuilt(AgentProfile agent)
+    {
+        int scene = SceneManager.GetActiveScene().handle;
+        if (instance.valid && builtSceneHandle == scene) return true;
+        return Build(agent);
+    }
+
+    /// <summary>NavMesh'i baştan üretir (Editor'deki test aracı da kullanır).</summary>
+    public static bool Build(AgentProfile agent)
+    {
+        Clear();
+        if (!SceneBounds(out Bounds bounds)) return false;
+
+        var sources = new List<NavMeshBuildSource>();
+        NavMeshBuilder.CollectSources(bounds, ~0, NavMeshCollectGeometry.PhysicsColliders, 0,
+                                      new List<NavMeshBuildMarkup>(), sources);
+        sources.RemoveAll(s => !IsWalkableSource(s.component as Collider));
+        if (sources.Count == 0) return false;
+
+        NavMeshBuildSettings settings = NavMesh.GetSettingsByID(0);
+        settings.agentRadius = agent.radius;
+        settings.agentHeight = agent.height;
+        settings.agentSlope = agent.maxSlope;
+        settings.agentClimb = agent.stepHeight;
+        settings.overrideVoxelSize = true;
+        settings.voxelSize = Mathf.Max(0.05f, agent.radius / 3f);
+        settings.minRegionArea = 1f;
+
+        NavMeshData data = NavMeshBuilder.BuildNavMeshData(settings, sources, bounds, Vector3.zero, Quaternion.identity);
+        if (data == null) return false;
+        instance = NavMesh.AddNavMeshData(data);
+        builtSceneHandle = SceneManager.GetActiveScene().handle;
+        return instance.valid;
+    }
+
+    public static void Clear()
+    {
+        if (instance.valid) instance.Remove();
+        instance = default;
+        builtSceneHandle = -1;
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetOnPlay()
+    {
+        instance = default;
+        builtSceneHandle = -1;
+        SceneManager.sceneUnloaded -= OnSceneUnloaded;
+        SceneManager.sceneUnloaded += OnSceneUnloaded;
+    }
+
+    static void OnSceneUnloaded(Scene scene)
+    {
+        if (scene.handle == builtSceneHandle) Clear();
+    }
+
+    /// <summary>Yüzey sayılan collider: sahnede sabit duran, trigger olmayan, etkin.</summary>
+    static bool IsWalkableSource(Collider c) =>
+        c != null && c.enabled && c.gameObject.activeInHierarchy && !c.isTrigger && c.attachedRigidbody == null;
+
+    static bool SceneBounds(out Bounds bounds)
+    {
+        bounds = default;
+        bool any = false;
+        foreach (Collider c in Object.FindObjectsOfType<Collider>())
+        {
+            if (!IsWalkableSource(c)) continue;
+            if (!any) { bounds = c.bounds; any = true; }
+            else bounds.Encapsulate(c.bounds);
+        }
+        if (any) bounds.Expand(2f);
+        return any;
+    }
+}
