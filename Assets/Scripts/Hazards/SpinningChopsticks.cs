@@ -12,7 +12,8 @@ using UnityEngine;
 ///    sıyıran ya da yavaş temaslar neredeyse hiç itmez, uçtan hızlı ve dik çarpmalar güçlü savurur.
 ///    Duran çubuk ek itme vermez; sürekli temasta itme birikmez.
 /// Ayarlar HazardSettings'teki "Çubuk çarpışması" bölümündedir.
-/// Görsel model ve collider'lar ChopstickModel'dedir. Obje eğimli yüzeye yatırılabilir.
+/// Görsel model "Visual" alt objesindeki Blender FBX'idir; collider'lar _COL mesh'lerinden gelir.
+/// Obje eğimli yüzeye yatırılabilir.
 /// </summary>
 [RequireComponent(typeof(Rigidbody))]
 public class SpinningChopsticks : MonoBehaviour
