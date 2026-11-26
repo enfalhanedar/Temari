@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c494f52328b62c4e8061c5531ae0e42, type: 3}
+  m_Name: UiTheme
+  m_EditorClassIdentifier: 
+  ink: {r: 0.17, g: 0.14, b: 0.12, a: 1}
+  inkFaded: {r: 0.17, g: 0.14, b: 0.12, a: 0.45}
+  paper: {r: 0.95, g: 0.91, b: 0.82, a: 1}
+  wood: {r: 0.63, g: 0.44, b: 0.29, a: 1}
+  sakura: {r: 0.85, g: 0.55, b: 0.6, a: 1}
+  vermilion: {r: 0.72, g: 0.24, b: 0.17, a: 1}
+  moss: {r: 0.43, g: 0.5, b: 0.29, a: 1}
+  headingFont: {fileID: 11400000, guid: 238af77159a2c564abff9713c6d97523, type: 2}
+  bodyFont: {fileID: 11400000, guid: 029afc6642da8c648a1ba791444da6e0, type: 2}
+  textDilate: 0.08
+  textShadow: 0.3
+  paperPanel: {fileID: 21300000, guid: ef67f4e869dfec047999cde7a7f57117, type: 3}
+  seal: {fileID: 21300000, guid: 52d14ded92189494ea97f052999dd91b, type: 3}
+  petalFull: {fileID: 21300000, guid: b17cbc821b3d9ad4181c9eaf7eccb160, type: 3}
+  petalEmpty: {fileID: 21300000, guid: 6ec27499e550c75429ae166da7479d81, type: 3}
+  badge: {fileID: 21300000, guid: 3941cb651c620c3468170a41d8150a84, type: 3}
+  brushStroke: {fileID: 21300000, guid: 8dd4d8e221da92a458042273022e73b1, type: 3}
+  tick: {fileID: 21300000, guid: 73dc85f02a41faa4ca21cc468f6f03cd, type: 3}
+  softCircle: {fileID: 21300000, guid: 9296a057a397e254a93c21a40b5cdd14, type: 3}
+  punchScale: 1.25
+  punchSeconds: 0.25
+  stampSeconds: 0.3
+  timerWarningSeconds: 10

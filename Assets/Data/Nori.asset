@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 680e07c3907522048aba93465e535652, type: 3}
   m_Name: Nori
   m_EditorClassIdentifier: 
-  displayName: Ingredient
+  displayName: Nori
   color: {r: 0, g: 0.16981131, b: 0.038525913, a: 1}
-  toppingPrefab: {fileID: 0}
+  icon: {fileID: 21300000, guid: 3cc3e875a9690ef41b932616ad4b9f35, type: 3}

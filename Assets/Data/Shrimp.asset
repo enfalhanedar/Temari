@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 680e07c3907522048aba93465e535652, type: 3}
   m_Name: Shrimp
   m_EditorClassIdentifier: 
-  displayName: Ingredient
+  displayName: Shrimp
   color: {r: 0.9622642, g: 0.48952627, b: 0, a: 1}
-  toppingPrefab: {fileID: 0}
+  icon: {fileID: 21300000, guid: 7fc1271158f360e45b4cadf01648a5cb, type: 3}

@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 680e07c3907522048aba93465e535652, type: 3}
   m_Name: Avocado
   m_EditorClassIdentifier: 
-  displayName: Ingredient
+  displayName: Avocado
   color: {r: 0.36346716, g: 0.5943396, b: 0, a: 1}
-  toppingPrefab: {fileID: 0}
+  icon: {fileID: 21300000, guid: a5056b03b61b30c42a215e7dd6ef15ae, type: 3}
