@@ -18,5 +18,4 @@ MonoBehaviour:
   wasabiSlowMultiplier: 0.5
   wasabiSlowSeconds: 2
   chopstickSpinSpeed: 90
-  chopstickKnockback: 9
-  chopstickKnockbackUp: 4
+  chopstickMaterial: {fileID: 13400000, guid: f2e330a5e4598c241b3892ff98ef6378, type: 2}

@@ -25,6 +25,9 @@ public class HazardSettings : ScriptableObject
     public float chopstickSpinSpeed = 120f;
 
     [Header("Çubuk çarpışması (fiziksel momentum aktarımı)")]
+    [Tooltip("Çubuk collider'larına uygulanan fizik materyali: sürtünmesiz ve sekmesiz olmalı. Sürtünme olursa " +
+             "yuvarlanan top çubuğa tırmanıp yukarı fırlar; sekmeyi aşağıdaki esneklik ayarı yönetir.")]
+    public PhysicMaterial chopstickMaterial;
     [Tooltip("Esneklik. Temel itmeyi fizik motoru yapar (sekmesiz); bu değer kadar ek sekme eklenir. " +
              "0 = top yalnızca çubuğun hızıyla itilir, 1 = tam esnek sekme.")]
     [Range(0f, 1.5f)] public float chopstickRestitution = 0.6f;
@@ -36,8 +39,6 @@ public class HazardSettings : ScriptableObject
     [Min(0f)] public float chopstickMinStickSpeed = 0.3f;
     [Tooltip("Göreceli çarpma hızı bunun altındaysa ek itme yok (m/s). Sıyıran temaslar yalnızca fizikle itilir.")]
     [Min(0f)] public float chopstickMinImpactSpeed = 0.5f;
-    [Tooltip("Ek itmenin bu oranı yukarı yönde eklenir: savrulma yerde sürtünmek yerine hafifçe havalanır.")]
-    [Range(0f, 1f)] public float chopstickLift = 0.2f;
     [Tooltip("Tek bir çarpmanın ekleyebileceği en büyük hız (m/s).")]
     [Min(0f)] public float chopstickMaxExtraSpeed = 9f;
     [Tooltip("En güçlü çarpmadan sonra frensiz geçen süre (s). Zayıf çarpmalarda orantılı olarak kısalır.")]

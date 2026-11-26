@@ -42,7 +42,18 @@ public class SpinningChopsticks : MonoBehaviour
         rb.isKinematic = true;
         rb.useGravity = false;
         rb.interpolation = RigidbodyInterpolation.Interpolate;
-        if (settings == null) Debug.LogError("SpinningChopsticks: Settings alanı boş.", this);
+        // Discrete: temas, top çubuğa gerçekten değdiğinde başlar. Speculative mod (Temari > Test Chopstick
+        // Collisions ile ölçüldü) topu 4-17 cm uzaktan itip görünür boşluk bırakıyor; Discrete'te boşluk ~0.2 cm
+        // ve oyundaki hızlarda top çubuğun içinden geçmiyor.
+        rb.collisionDetectionMode = CollisionDetectionMode.Discrete;
+        if (settings == null) { Debug.LogError("SpinningChopsticks: Settings alanı boş.", this); return; }
+
+        // Collider'lar FBX'ten gelir ve her import'ta yeniden oluşur: materyal burada, tek kaynaktan atanır.
+        if (settings.chopstickMaterial != null)
+            foreach (Collider c in GetComponentsInChildren<Collider>(true)) c.sharedMaterial = settings.chopstickMaterial;
+        else
+            Debug.LogWarning("SpinningChopsticks: HazardSettings'te Chopstick Material boş; collider'lar varsayılan " +
+                             "sürtünmeyle çalışır ve top çubuğa tırmanabilir.", this);
     }
 
     void FixedUpdate()
@@ -99,7 +110,8 @@ public class SpinningChopsticks : MonoBehaviour
         float extra = Mathf.Clamp(targetSpeed - current, 0f, settings.chopstickMaxExtraSpeed);
         if (extra < 0.05f) return;
 
-        Vector3 delta = normal * extra + Vector3.up * (extra * settings.chopstickLift);
+        // Yalnızca temas yönünde (yatay) itilir; yukarı fırlatma yok.
+        Vector3 delta = normal * extra;
         float strength01 = settings.chopstickMaxExtraSpeed > 0f ? extra / settings.chopstickMaxExtraSpeed : 0f;
         temari.ApplyImpact(delta, settings.chopstickMaxBrakeFree * strength01);
         lastImpactTime = Time.time;
