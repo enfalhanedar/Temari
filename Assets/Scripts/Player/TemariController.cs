@@ -29,6 +29,10 @@ public class TemariController : MonoBehaviour, ISlowable
     // ---- Ses ve efektlerin dinleyeceği olaylar ----
     public event Action Jumped;
     public event Action Dashed;
+    /// <summary>Boost başladığında çağrılır.</summary>
+    public event Action BoostStarted;
+    /// <summary>Havadan yere inince çağrılır; değer, inişten hemen önceki düşüş hızıdır (m/s).</summary>
+    public event Action<float> Landed;
 
     Rigidbody rb;
     float radius;
@@ -46,6 +50,7 @@ public class TemariController : MonoBehaviour, ISlowable
     float slowMultiplier = 1f;
     Vector3 groundNormal = Vector3.up;  // altındaki yüzeyin yönü; eğimde yukarı-dışarı bakar
     float knockbackTimer;               // savrulduktan sonra fren uygulanmayan süre
+    float fallSpeed;                    // havadayken ulaşılan en yüksek düşüş hızı (iniş olayı için)
 
     /// <summary>
     /// Bu fizik adımında çarpışmalar çözülmeden önceki hız. Çarpışma olayları (OnCollisionEnter)
@@ -110,8 +115,17 @@ public class TemariController : MonoBehaviour, ISlowable
         if (knockbackTimer > 0f) knockbackTimer -= dt;
         bool hit = Physics.SphereCast(transform.position, radius * 0.9f, Vector3.down, out RaycastHit groundHit,
                                       radius * 0.1f + 0.08f, groundMask, QueryTriggerInteraction.Ignore);
+        bool wasGrounded = IsGrounded;
         IsGrounded = hit && groundIgnoreTimer <= 0f;
         groundNormal = IsGrounded ? groundHit.normal : Vector3.up;
+
+        // İniş: havadayken en yüksek düşüş hızı izlenir, yere değince bir kez bildirilir.
+        if (!IsGrounded) fallSpeed = Mathf.Max(fallSpeed, -Velocity.y);
+        else if (!wasGrounded)
+        {
+            if (fallSpeed > 0f) Landed?.Invoke(fallSpeed);
+            fallSpeed = 0f;
+        }
         coyoteTimer = IsGrounded ? settings.jumpForgiveness : coyoteTimer - dt;
     }
 
@@ -214,7 +228,9 @@ public class TemariController : MonoBehaviour, ISlowable
     void UpdateStamina(float dt, Vector3 moveDir)
     {
         bool held = TemariInput.BoostHeld;
+        bool wasBoosting = IsBoosting;
         IsBoosting = held && moveDir != Vector3.zero && stamina > 0f && !IsDashing;
+        if (IsBoosting && !wasBoosting) BoostStarted?.Invoke();
 
         if (IsBoosting) stamina = Mathf.Max(0f, stamina - dt);
 

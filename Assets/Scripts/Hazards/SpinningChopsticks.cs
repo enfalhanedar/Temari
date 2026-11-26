@@ -34,7 +34,9 @@ public class SpinningChopsticks : MonoBehaviour
     float lastImpactTime = -999f;
 
     /// <summary>Dönüş hızı (derece/s), yönüyle birlikte.</summary>
-    public float SpinSpeed => settings == null ? 0f : settings.chopstickSpinSpeed * speedMultiplier;
+    public HazardSettings Settings => settings;
+
+    public float SpinSpeed =>settings == null ? 0f : settings.chopstickSpinSpeed * speedMultiplier;
 
     void Awake()
     {
