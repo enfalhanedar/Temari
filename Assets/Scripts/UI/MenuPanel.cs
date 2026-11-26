@@ -16,6 +16,7 @@ public class MenuPanel : MonoBehaviour
     CanvasGroup group;
     Coroutine running;
     bool initialized;
+    Vector2 contentBase;      // içeriğin prefab'daki yeri; kayma animasyonu buna göre yapılır
 
     public bool IsOpen { get; private set; }
 
@@ -30,6 +31,7 @@ public class MenuPanel : MonoBehaviour
         if (initialized) return;
         initialized = true;
         group = GetComponent<CanvasGroup>();
+        if (content != null) contentBase = content.anchoredPosition;
         group.alpha = 0f;
         group.interactable = false;
         group.blocksRaycasts = false;
@@ -68,11 +70,11 @@ public class MenuPanel : MonoBehaviour
         {
             float k = Mathf.SmoothStep(0f, 1f, t / seconds);
             group.alpha = Mathf.Lerp(from, to, k);
-            if (content != null) content.anchoredPosition = new Vector2(0f, Mathf.Lerp(-24f, 0f, group.alpha));
+            if (content != null) content.anchoredPosition = contentBase + new Vector2(0f, Mathf.Lerp(-24f, 0f, group.alpha));
             yield return null;
         }
         group.alpha = to;
-        if (content != null) content.anchoredPosition = Vector2.zero;
+        if (content != null) content.anchoredPosition = contentBase;
         if (to <= 0f) gameObject.SetActive(false);
     }
 }
