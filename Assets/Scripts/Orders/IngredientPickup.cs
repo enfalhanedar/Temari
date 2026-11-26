@@ -19,6 +19,9 @@ public class IngredientPickup : MonoBehaviour
 
     Vector3 basePosition;
 
+    /// <summary>Bu objenin temsil ettiği malzeme (renk ve işaret için).</summary>
+    public Ingredient Ingredient => ingredient;
+
     void Awake()
     {
         GetComponent<Collider>().isTrigger = true;

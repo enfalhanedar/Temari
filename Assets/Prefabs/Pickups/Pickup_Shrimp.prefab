@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 4494565887337138611}
   - component: {fileID: 562197974217363678}
   - component: {fileID: 4034381939098494141}
+  - component: {fileID: 777055366257486057}
   m_Layer: 0
   m_Name: Pickup_Shrimp
   m_TagString: Untagged
@@ -108,6 +109,21 @@ MonoBehaviour:
   model: {fileID: 0}
   invertBend: 0
   sharpness: 28
+--- !u!114 &777055366257486057
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 376683989048174482}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c7a8dd7353833064690c9a32db24bf19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  settings: {fileID: 11400000, guid: ba8ad28a432702f4bb920c6a2a39a6cf, type: 2}
+  glowMaterial: {fileID: 2100000, guid: f5cc0c8f1ace0274f81263802f805fd5, type: 2}
+  scaleModel: 0
 --- !u!1001 &894685410375953687
 PrefabInstance:
   m_ObjectHideFlags: 0

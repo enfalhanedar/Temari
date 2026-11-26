@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 807249740724419385}
   - component: {fileID: 7698352919058952498}
   - component: {fileID: 3194426940508318368}
+  - component: {fileID: 2158909158438261617}
   m_Layer: 0
   m_Name: Pickup_Nori
   m_TagString: Untagged
@@ -73,6 +74,21 @@ MonoBehaviour:
   bobSpeed: 2
   bobInPlace: 1
   tintPlaceholder: 0
+--- !u!114 &2158909158438261617
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6683839170526229107}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c7a8dd7353833064690c9a32db24bf19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  settings: {fileID: 11400000, guid: ba8ad28a432702f4bb920c6a2a39a6cf, type: 2}
+  glowMaterial: {fileID: 2100000, guid: f5cc0c8f1ace0274f81263802f805fd5, type: 2}
+  scaleModel: 1
 --- !u!1001 &7450110916450888666
 PrefabInstance:
   m_ObjectHideFlags: 0
