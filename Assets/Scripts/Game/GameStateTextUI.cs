@@ -19,8 +19,7 @@ public class GameStateTextUI : MonoBehaviour
             style.normal.textColor = Color.white;
         }
 
-        GUI.Label(new Rect(0, 10, Screen.width, 40), "Sure: " + Mathf.CeilToInt(game.TimeLeft), style);
-
+        // Süreyi artık HUD (TimerView) gösteriyor.
         string message = null;
         if (game.State == GameState.Ready) message = "Baslamak icin ENTER";
         else if (game.State == GameState.Won) message = WonMessage(game.Outcome);

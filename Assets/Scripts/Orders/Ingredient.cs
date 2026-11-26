@@ -11,5 +11,7 @@ public class Ingredient : ScriptableObject
     public string displayName = "Ingredient";
     [Tooltip("Model gelene kadar sahnedeki ve topun üstündeki yer tutucu parçanın rengi.")]
     public Color color = Color.white;
+    [Tooltip("Sipariş fişindeki ikon. Temari > Setup HUD malzemenin modelinden üretir; boşsa renkli daire görünür.")]
+    public Sprite icon;
     // Topun üstündeki model burada tutulmaz: yerleşim yemeğe aittir (Recipe.dishPrefab + ToppingPart).
 }
