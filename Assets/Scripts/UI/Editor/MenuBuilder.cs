@@ -53,7 +53,7 @@ static class MenuBuilder
                ("settings", settingsButton), ("mainMenu", mainMenu), ("settingsView", settings));
     }
 
-    static SettingsView BuildSettings(Transform root)
+    internal static SettingsView BuildSettings(Transform root)
     {
         MenuPanel panel = Panel("Settings", root, out RectTransform card);
         Text("Title", card, "Settings", 52, theme.ink, FontStyles.Normal, TextAlignmentOptions.Center);
@@ -120,7 +120,7 @@ static class MenuBuilder
         return menu;
     }
 
-    static void Divider(Transform card)
+    internal static void Divider(Transform card)
     {
         RectTransform divider = Rect("Divider", card, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
         Image line = divider.gameObject.AddComponent<Image>(); line.sprite = theme.brushStroke;
@@ -129,7 +129,7 @@ static class MenuBuilder
     }
 
     /// <summary>Mürekkep altı çizili buton: üzerine gelince çizgi fırçayla çekilir.</summary>
-    static InkButton Button(Transform card, string label)
+    internal static InkButton Button(Transform card, string label)
     {
         RectTransform rt = Rect(label.Replace(" ", "") + "Button", card, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
         rt.gameObject.AddComponent<LayoutElement>().preferredHeight = 58f;
