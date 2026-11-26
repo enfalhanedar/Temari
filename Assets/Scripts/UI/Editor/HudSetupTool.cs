@@ -18,7 +18,9 @@ using UnityEngine.UI;
 ///    yazılar Zen Maru Gothic.
 /// 5. Assets/Prefabs/UI/HUD.prefab'ı her çalıştırmada koddan yeniden kurar (aynı dosyanın üstüne; sahnedeki
 ///    bağlantı kopmaz). Görünümü değiştirmek için prefab'ı değil UiTheme'i ya da bu kodu düzenle.
-/// 6. Açık sahneye HUD'u ekler; script'i silinmiş (kopuk) bileşenleri temizler; sahneyi kaydetmeyi sorar.
+/// 6. Assets/Prefabs/UI/GameMenus.prefab: pause, ayarlar ve hazır/kazanma/kaybetme ekranları (MenuBuilder).
+/// 7. Açık sahneye HUD, menüler ve EventSystem ekler; geçici GameStateTextUI ile script'i silinmiş (kopuk)
+///    bileşenleri temizler; sahneyi kaydetmeyi sorar.
 /// </summary>
 public static class HudSetupTool
 {
@@ -57,10 +59,13 @@ public static class HudSetupTool
         AssetDatabase.SaveAssets();
 
         GameObject hud = HudBuilder.Build(theme, HudPath);
-        AddToScene(hud);
+        GameObject menus = MenuBuilder.Build(theme, MenusPath);
+        AddToScene(hud, menus);
         Selection.activeObject = theme;
-        Debug.Log("HUD kuruldu. Renkler, fontlar ve süreler: " + ThemePath, theme);
+        Debug.Log("HUD ve menüler kuruldu. Renkler, fontlar ve süreler: " + ThemePath, theme);
     }
+
+    const string MenusPath = PrefabFolder + "/GameMenus.prefab";
 
     // ------------------------------------------------------------------ fontlar
 
@@ -125,7 +130,7 @@ public static class HudSetupTool
 
     // ------------------------------------------------------------------ sahne
 
-    static void AddToScene(GameObject hudPrefab)
+    static void AddToScene(GameObject hudPrefab, GameObject menusPrefab)
     {
         Scene scene = SceneManager.GetActiveScene();
         if (Object.FindObjectOfType<OrderSlipView>(true) == null)
@@ -133,6 +138,21 @@ public static class HudSetupTool
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(hudPrefab, scene);
             Undo.RegisterCreatedObjectUndo(instance, "Setup HUD");
         }
+        if (Object.FindObjectOfType<PauseMenuView>(true) == null)
+        {
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(menusPrefab, scene);
+            Undo.RegisterCreatedObjectUndo(instance, "Setup HUD");
+        }
+        // Menü butonları için EventSystem (proje eski Input Manager'ı kullanıyor).
+        if (Object.FindObjectOfType<UnityEngine.EventSystems.EventSystem>(true) == null)
+        {
+            var es = new GameObject("EventSystem", typeof(UnityEngine.EventSystems.EventSystem),
+                                    typeof(UnityEngine.EventSystems.StandaloneInputModule));
+            Undo.RegisterCreatedObjectUndo(es, "Setup HUD");
+        }
+        // Geçici yazı ekranının yerini menüler aldı. Adıyla aranır: script silindikten sonra da derlenir.
+        foreach (MonoBehaviour b in Object.FindObjectsOfType<MonoBehaviour>(true))
+            if (b != null && b.GetType().Name == "GameStateTextUI") Undo.DestroyObjectImmediate(b);
         // Script'i silinmiş bileşenler (ör. geçici TemariDebugHUD) "Missing Script" uyarısı verir: temizlenir.
         int removed = 0;
         foreach (GameObject root in scene.GetRootGameObjects())
@@ -147,7 +167,7 @@ public static class HudSetupTool
 
         // HUD sahneye eklendi ama sahne dosyası kaydedilmedikçe kalıcı değil: unutulmasın diye sorulur.
         if (!Application.isBatchMode &&
-            EditorUtility.DisplayDialog("Setup HUD", "HUD sahneye eklendi. Sahne şimdi kaydedilsin mi?", "Kaydet", "Sonra"))
+            EditorUtility.DisplayDialog("Setup HUD", "HUD ve menüler sahneye eklendi. Sahne şimdi kaydedilsin mi?", "Kaydet", "Sonra"))
             EditorSceneManager.SaveScene(scene);
     }
 
@@ -457,7 +477,7 @@ static class IngredientIcons
 /// <summary>HUD prefab'ını kurar: sipariş fişi (sol üst), süre (üst orta), kalpler (sağ üst), boost/dash (alt orta).</summary>
 static class HudBuilder
 {
-    static UiTheme theme;
+    internal static UiTheme theme;
 
     public static GameObject Build(UiTheme t, string path)
     {
@@ -514,8 +534,9 @@ static class HudBuilder
         CanvasGroup sealGroup = seal.gameObject.AddComponent<CanvasGroup>();
         Image sealImage = seal.gameObject.AddComponent<Image>(); sealImage.sprite = theme.seal; sealImage.color = theme.vermilion;
         TMP_Text sealText = Text("Text", seal, "ORDER\nREADY", 21, theme.vermilion, FontStyles.Bold, TextAlignmentOptions.Center);
-        sealText.characterSpacing = 3f; sealText.lineSpacing = -12f;
-        Stretch(sealText.rectTransform, 18f);
+        sealText.lineSpacing = -12f;
+        sealText.enableAutoSizing = true; sealText.fontSizeMin = 12f; sealText.fontSizeMax = 21f;   // çerçeveden taşmaz
+        Stretch(sealText.rectTransform, 22f);
 
         var view = slip.gameObject.AddComponent<OrderSlipView>();
         Assign(view, ("theme", theme), ("dishName", dish), ("rows", rows), ("rowTemplate", row), ("sealRoot", seal), ("sealGroup", sealGroup));
@@ -598,7 +619,7 @@ static class HudBuilder
 
     // ------------------------------------------------------------------ yardımcılar
 
-    static RectTransform Rect(string name, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)
+    internal static RectTransform Rect(string name, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)
     {
         var go = new GameObject(name, typeof(RectTransform));
         var rt = (RectTransform)go.transform;
@@ -610,13 +631,13 @@ static class HudBuilder
         return rt;
     }
 
-    static void Stretch(RectTransform rt, float inset)
+    internal static void Stretch(RectTransform rt, float inset)
     {
         rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
         rt.offsetMin = new Vector2(inset, inset); rt.offsetMax = new Vector2(-inset, -inset);
     }
 
-    static TMP_Text Text(string name, Transform parent, string text, float size, Color color, FontStyles style, TextAlignmentOptions align, bool body = false)
+    internal static TMP_Text Text(string name, Transform parent, string text, float size, Color color, FontStyles style, TextAlignmentOptions align, bool body = false)
     {
         RectTransform rt = Rect(name, parent, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
         var tmp = rt.gameObject.AddComponent<TextMeshProUGUI>();
@@ -627,7 +648,7 @@ static class HudBuilder
         return tmp;
     }
 
-    static void Assign(Object component, params (string field, Object value)[] values)
+    internal static void Assign(Object component, params (string field, Object value)[] values)
     {
         var so = new SerializedObject(component);
         foreach (var (field, value) in values)
