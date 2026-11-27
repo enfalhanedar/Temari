@@ -182,6 +182,8 @@ public static class MainMenuSetupTool
         var renderer = go.GetComponent<ParticleSystemRenderer>();
         renderer.sharedMaterial = PetalMaterial(theme);
         renderer.shadowCastingMode = ShadowCastingMode.Off;
+        // Yapraklar 3D: ayarlar ve mesh'ler Temari > Setup Leaves ile ortak.
+        LeafSetupTool.ApplyToMenuPetals(ps);
     }
 
     /// <summary>Yerleşik parçacık materyalinin kopyası, dokusu sakura çiçeği.</summary>
