@@ -9,7 +9,8 @@ using UnityEngine.SceneManagement;
 /// <summary>
 /// Menü: Temari > Setup Leaves
 /// - Ana menü sahnesinde: kameranın önündeki "SakuraPetals" parçacıklarını 3D sakura yapraklarına çevirir.
-/// - Level sahnesinde: her sakura ağacının tacından düşen yaprak yayıcıları kurar ("Atmosphere" objesi altında).
+/// - Level sahnesinde: her sakura ağacının tacından düşen yaprak yayıcıları kurar ("Atmosphere" objesi altında,
+///   FallingLeaves prefab'ının kopyaları; sahneye yalnızca ağaca özgü değerler yazılır).
 /// - İki sahnede de rüzgâr ekler (WindZone + WindGusts): yapraklar esintiyle sürüklenir.
 /// Gerekli asset'leri ilk çalıştırmada üretir: Assets/Settings/LeafSettings.asset, yaprak mesh'leri ve dokusu,
 /// materyal (Assets/Art/Leaves). Ayar değiştirilince araç tekrar çalıştırılır; yayıcılar baştan kurulur (Undo ile geri alınır).
@@ -87,6 +88,9 @@ public static class LeafSetupTool
         for (int i = root.childCount - 1; i >= 0; i--)
             if (root.GetChild(i).name.StartsWith("FallingLeaves")) Undo.DestroyObjectImmediate(root.GetChild(i).gameObject);
 
+        // Bütün ayarlar tek bir prefab'da: sahneye yalnızca ağaca özgü konum, taç boyutu ve düşüş süresi yazılır
+        // (parçacık sisteminin tamamı her ağaç için sahne dosyasına yazılsaydı dosya çok büyürdü).
+        GameObject prefab = EnsureTreePrefab(s);
         int count = 0;
         foreach (var tree in FindTrees())
         {
@@ -94,21 +98,47 @@ public static class LeafSetupTool
             float groundY = canopy.min.y - 4f;
             if (Physics.Raycast(new Vector3(canopy.center.x, canopy.min.y - 0.1f, canopy.center.z), Vector3.down, out RaycastHit hit, 40f, ~0, QueryTriggerInteraction.Ignore))
                 groundY = hit.point.y;
-            var go = new GameObject("FallingLeaves_" + tree.Key);
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root.gameObject.scene);
+            go.name = "FallingLeaves_" + tree.Key;
             Undo.RegisterCreatedObjectUndo(go, "Setup Leaves");
             go.transform.SetParent(root, false);
             // Yayıcı tacın alt yarısında: yapraklar dalların arasından düşüyormuş gibi.
             go.transform.position = new Vector3(canopy.center.x, Mathf.Lerp(canopy.min.y, canopy.center.y, 0.6f), canopy.center.z);
             float height = Mathf.Max(0.5f, go.transform.position.y - groundY);
-            var ps = go.AddComponent<ParticleSystem>();
-            var lifetime = new Vector2(height / s.fallSpeed.y, height / s.fallSpeed.x);
-            Configure(ps, s, lifetime, s.treeLeafSize, s.leavesPerTreePerSecond, s.maxPerTree, s.fallSpeed, ParticleSystemCullingMode.Pause, s.windInfluence);
-            var shape = ps.shape; shape.shapeType = ParticleSystemShapeType.Box;
+            var ps = go.GetComponent<ParticleSystem>();
+            var main = ps.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(height / s.fallSpeed.y, height / s.fallSpeed.x);
+            var shape = ps.shape;
             shape.scale = new Vector3(canopy.size.x * 0.75f, canopy.size.y * 0.35f, canopy.size.z * 0.75f);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(ps);
             count++;
         }
         if (count == 0) Warn("Sahnede sakura ağacı bulunamadı (M_Blossom materyalli taç).");
         return count;
+    }
+
+    /// <summary>
+    /// Ağaç yaprak yayıcısının prefab'ı (Assets/Prefabs/Atmosphere/FallingLeaves.prefab). Her çalıştırmada ayarlardan
+    /// yeniden kurulur: LeafSettings'teki değişiklikler bütün ağaçlara birlikte geçer.
+    /// </summary>
+    static GameObject EnsureTreePrefab(LeafSettings s)
+    {
+        const string folder = "Assets/Prefabs/Atmosphere";
+        if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder("Assets/Prefabs", "Atmosphere");
+        var go = new GameObject("FallingLeaves");
+        try
+        {
+            var ps = go.AddComponent<ParticleSystem>();
+            // Düşüş süresi ve taç boyutu her ağaçta ayrıca verilir; buradakiler yalnızca varsayılan.
+            Configure(ps, s, new Vector2(6f, 10f), s.treeLeafSize, s.leavesPerTreePerSecond, s.maxPerTree, s.fallSpeed,
+                      ParticleSystemCullingMode.Pause, s.windInfluence);
+            var shape = ps.shape; shape.shapeType = ParticleSystemShapeType.Box; shape.scale = new Vector3(4f, 1f, 4f);
+            return PrefabUtility.SaveAsPrefabAsset(go, $"{folder}/FallingLeaves.prefab");
+        }
+        finally
+        {
+            Object.DestroyImmediate(go);
+        }
     }
 
     /// <summary>Sakura taçları: M_Blossom materyalli parçalar, adlarının ağaç kısmına göre (DC_Sakura03_Blossom2 → DC_Sakura03) gruplanır.</summary>
