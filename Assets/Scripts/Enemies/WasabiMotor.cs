@@ -8,7 +8,7 @@ using UnityEngine;
 /// Kök objeye eklenir; görsel model alt objededir ve bu script ona dokunmaz.
 /// </summary>
 [RequireComponent(typeof(Rigidbody), typeof(Collider))]
-public class WasabiMotor : MonoBehaviour, ISlowable
+public class WasabiMotor : MonoBehaviour, ISlowable, IRiceAimTarget
 {
     [SerializeField] WasabiSettings settings;
     [Tooltip("Hangi katmanlar zemin sayılır.")]
@@ -30,6 +30,15 @@ public class WasabiMotor : MonoBehaviour, ISlowable
     float desiredSpeed;
     float slowTimer;
     float slowMultiplier = 1f;
+    Collider body;
+
+    // Pirinç atışının hedef yardımı için.
+    public Vector3 AimPoint => body != null ? body.bounds.center : transform.position;
+    public Vector3 PredictAimPoint(float seconds) =>
+        AimPoint + (rb != null ? new Vector3(rb.velocity.x, 0f, rb.velocity.z) : Vector3.zero) * seconds;
+
+    void OnEnable() => RiceTargets.Register(this);
+    void OnDisable() => RiceTargets.Unregister(this);
 
     void Awake()
     {
@@ -41,6 +50,7 @@ public class WasabiMotor : MonoBehaviour, ISlowable
 
         // Sürtünmesiz: duvar ve rampa kenarlarına yapışmaz, hızını kendisi yönetir.
         Collider col = GetComponent<Collider>();
+        body = col;
         col.material = new PhysicMaterial("Wasabi (no friction)")
         {
             dynamicFriction = 0f, staticFriction = 0f, bounciness = 0f,

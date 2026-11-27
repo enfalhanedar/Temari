@@ -58,17 +58,5 @@ public class TemariSettings : ScriptableObject
     public float dashDuration = 0.15f;
     [Tooltip("İki dash arasındaki bekleme (s). GDD: 2")]
     public float dashCooldown = 2f;
-    [Header("Pirinç atışı (sol tık)")]
-    [Tooltip("İki atış arasındaki bekleme (s). GDD: 3")]
-    public float throwCooldown = 3f;
-    [Tooltip("Pirincin hızı (m/s).")]
-    public float throwSpeed = 15f;
-    [Tooltip("Pirinç kaç saniye sonra kaybolur (menzil = hız x süre).")]
-    public float throwLifetime = 1.5f;
-    [Tooltip("Model yokken kullanılan kürenin çapı (m).")]
-    public float riceSize = 0.3f;
-    [Tooltip("Vurulan hedefin hız çarpanı. GDD: 0.5")]
-    [Range(0f, 1f)] public float slowMultiplier = 0.5f;
-    [Tooltip("Yavaşlatma süresi (s). GDD: 2")]
-    public float slowSeconds = 2f;
+    // Pirinç atışının ayarları RiceSettings asset'indedir.
 }

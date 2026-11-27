@@ -48,6 +48,9 @@ public static class TemariInput
 
     public static bool ThrowPressed => Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
 
+    /// <summary>Atış tuşu basılı mı (nişan için).</summary>
+    public static bool ThrowHeld => Mouse.current != null && Mouse.current.leftButton.isPressed;
+
     public static bool PausePressed => Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
 
     public static bool ConfirmPressed => Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame;
@@ -75,6 +78,9 @@ public static class TemariInput
     public static bool DashPressed => Input.GetKeyDown(KeyCode.LeftControl) || Input.GetMouseButtonDown(1);
 
     public static bool ThrowPressed => Input.GetMouseButtonDown(0);
+
+    /// <summary>Atış tuşu basılı mı (nişan için).</summary>
+    public static bool ThrowHeld => Input.GetMouseButton(0);
 
     public static bool PausePressed => Input.GetKeyDown(KeyCode.Escape);
 

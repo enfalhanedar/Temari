@@ -1,8 +1,9 @@
 using UnityEngine;
 
 /// <summary>
-/// Atılan pirinç. Düz gider; ISlowable bir hedefe çarparsa onu yavaşlatır,
-/// duvara çarparsa ya da süresi dolarsa kaybolur. TemariRiceThrower oluşturur.
+/// Atılan pirinç topağı. Yerçekimiyle yay çizer; RiceTrajectory'nin adımlarıyla ilerler (önizlemeyle birebir aynı yol).
+/// Yavaşlatılabilir bir hedefe çarparsa onu yavaşlatır; bir yüzeye çarparsa ya da süresi dolarsa kaybolur.
+/// Collider ve Rigidbody kullanmaz. TemariRiceThrower oluşturur.
 /// </summary>
 public class RiceProjectile : MonoBehaviour
 {
@@ -12,38 +13,52 @@ public class RiceProjectile : MonoBehaviour
     /// </summary>
     public static event System.Action<Vector3, bool> Hit;
 
-    float slowMultiplier;
-    float slowSeconds;
+    RiceSettings settings;
     Transform owner;
+    Vector3 position, previous, velocity, gravity;
+    float accumulator, age;
 
-    public void Launch(Vector3 velocity, float lifetime, float slowMultiplier, float slowSeconds, Transform owner)
+    public void Launch(Vector3 origin, Vector3 launchVelocity, RiceSettings riceSettings, Transform thrower)
     {
-        this.slowMultiplier = slowMultiplier;
-        this.slowSeconds = slowSeconds;
-        this.owner = owner;
+        settings = riceSettings;
+        owner = thrower;
+        position = previous = origin;
+        velocity = launchVelocity;
+        gravity = RiceTrajectory.Gravity(settings);
+        transform.position = origin;
 
-        Collider col = GetComponent<Collider>();
-        if (col == null) col = gameObject.AddComponent<SphereCollider>();
-        col.isTrigger = true;
-
-        Rigidbody rb = GetComponent<Rigidbody>();
-        if (rb == null) rb = gameObject.AddComponent<Rigidbody>();
-        rb.useGravity = false;
-        rb.velocity = velocity;
-
-        Destroy(gameObject, lifetime);
+        // Hazır küre ya da modelle gelen fizik bileşenleri kaldırılır: çarpışmayı topak kendisi hesaplar.
+        foreach (Collider c in GetComponentsInChildren<Collider>()) Destroy(c);
+        foreach (Rigidbody r in GetComponentsInChildren<Rigidbody>()) Destroy(r);
     }
 
-    void OnTriggerEnter(Collider other)
+    void Update()
     {
-        // Atan topun kendisine çarpma.
-        if (owner != null && other.transform.IsChildOf(owner)) return;
+        if (settings == null) return;
+        float step = settings.simulationStep;
+        accumulator += Time.deltaTime;
+        while (accumulator >= step)
+        {
+            accumulator -= step;
+            age += step;
+            previous = position;
+            if (RiceTrajectory.Step(ref position, ref velocity, gravity, step, settings, owner, out RaycastHit hit))
+            {
+                Impact(hit);
+                return;
+            }
+            if (age >= settings.maxLifetime) { Destroy(gameObject); return; }
+        }
+        // Adımlar arasında yumuşak görünsün diye iki adım arası çizilir.
+        transform.position = Vector3.Lerp(previous, position, accumulator / step);
+        if (velocity.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(velocity);
+    }
 
-        ISlowable target = other.GetComponentInParent<ISlowable>();
-        if (target != null) target.ApplySlow(slowMultiplier, slowSeconds);
-        else if (other.isTrigger) return;   // diğer malzemelerin ve tabağın içinden geçer
-
-        Hit?.Invoke(transform.position, target != null);
+    void Impact(RaycastHit hit)
+    {
+        ISlowable target = hit.collider.GetComponentInParent<ISlowable>();
+        if (target != null) target.ApplySlow(settings.slowMultiplier, settings.slowSeconds);
+        Hit?.Invoke(hit.point, target != null);
         Destroy(gameObject);
     }
 }

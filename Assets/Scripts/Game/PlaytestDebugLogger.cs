@@ -29,7 +29,7 @@ public class PlaytestDebugLogger : MonoBehaviour
     TemariHealth health;
     TemariRiceThrower thrower;
     float timeLimit;
-    int falls, wasabiHits, chopstickHits, riceThrows, riceHits, pauses, lastHearts;
+    int falls, wasabiHits, chopstickHits, riceThrows, aimedThrows, riceHits, pauses, lastHearts;
     float maxSpeed, groundTime, trailTimer, strongestLaunch;
     bool finished;
 
@@ -112,7 +112,7 @@ public class PlaytestDebugLogger : MonoBehaviour
 
     void OnCompleted() => Log("Tarif tamamlandı, tabak açıldı");
     void OnRespawn() { falls++; Log("Düştü, başa döndü"); }
-    void OnRiceThrown() => riceThrows++;
+    void OnRiceThrown() { riceThrows++; if (thrower.LastThrowAimed) aimedThrows++; }
     void OnRiceHit(Vector3 point, bool hitTarget) { if (hitTarget) { riceHits++; Log("Pirinç isabet etti"); } }
 
     void OnPause(bool paused)
@@ -130,7 +130,7 @@ public class PlaytestDebugLogger : MonoBehaviour
 
     void OnStateChanged(GameState state)
     {
-        if (state == GameState.Won) Finish($"KAZANDI, kalan süre {game.TimeLeft:0.0} sn");
+        if (state == GameState.Won) Finish(Inv($"KAZANDI, kalan süre {game.TimeLeft:0.0} sn"));
         else if (state == GameState.Lost) Finish(game.TimeLeft <= 0f ? "KAYBETTİ: süre bitti" : "KAYBETTİ: kalpler bitti");
     }
 
@@ -156,7 +156,7 @@ public class PlaytestDebugLogger : MonoBehaviour
         sb.AppendLine(Inv($"Toplama sırası: {(collected.Count > 0 ? string.Join(" → ", collected) : "-")}"));
         sb.AppendLine(Inv($"Kalan kalp: {(health != null ? health.Hearts : 0)}  |  Düşme: {falls}  |  Wasabi çarpması: {wasabiHits}"));
         sb.AppendLine(Inv($"Chopstick savurması: {chopstickHits} (en güçlü +{strongestLaunch:0.0} m/s)"));
-        sb.AppendLine(Inv($"Pirinç: {riceThrows} atış, {riceHits} isabet  |  Pause: {pauses}"));
+        sb.AppendLine(Inv($"Pirinç: {riceThrows} atış ({aimedThrows} nişanlı), {riceHits} isabet  |  Pause: {pauses}"));
         sb.AppendLine(Inv($"Zeminde geçen süre: {groundTime:0} sn (%{groundTime / elapsed * 100f:0})  |  En yüksek hız: {maxSpeed:0.0} m/s"));
         sb.AppendLine("Olaylar:");
         sb.Append(events);

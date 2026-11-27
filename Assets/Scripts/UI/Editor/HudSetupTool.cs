@@ -133,6 +133,15 @@ public static class HudSetupTool
     static void AddToScene(GameObject hudPrefab, GameObject menusPrefab)
     {
         Scene scene = SceneManager.GetActiveScene();
+        // HUD ve oyun menüleri yalnızca level sahnelerine aittir (ana menü sahnesinde GameManager yoktur).
+        if (Object.FindObjectOfType<GameManager>(true) == null)
+        {
+            Debug.LogWarning($"Setup HUD: '{scene.name}' bir level sahnesi değil (GameManager yok). Prefab'lar güncellendi, " +
+                             "sahneye bir şey eklenmedi. Level sahnesini açıp tekrar çalıştırın.");
+            if (!Application.isBatchMode)
+                EditorUtility.DisplayDialog("Setup HUD", $"'{scene.name}' bir level sahnesi değil. HUD prefab'ları güncellendi ama sahneye eklenmedi.\n\nLevel sahnesini açıp tekrar çalıştırın.", "Tamam");
+            return;
+        }
         if (Object.FindObjectOfType<OrderSlipView>(true) == null)
         {
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(hudPrefab, scene);
@@ -613,8 +622,18 @@ static class HudBuilder
         Image dashFill = dashFillRect.gameObject.AddComponent<Image>(); dashFill.sprite = theme.softCircle; dashFill.color = theme.moss;
         dashFill.type = Image.Type.Filled; dashFill.fillMethod = Image.FillMethod.Radial360; dashFill.fillOrigin = 2; dashFill.fillClockwise = true;
 
+        // Pirinç topakları: dash rozetinin üstünde, sağa yaslı. Şablon bir topak; hak sayısı kadar oyunda kopyalanır.
+        // Koyu mürekkep zemin üstünde krem topak: ahşapta da gökyüzünde de okunur.
+        RectTransform pip = Rect("RicePip", root, new Vector2(1f, 1f), new Vector2(1f, 0f), new Vector2(-8f, 10f), new Vector2(26f, 26f));
+        Image pipBack = pip.gameObject.AddComponent<Image>(); pipBack.sprite = theme.softCircle;
+        pipBack.color = new Color(theme.ink.r, theme.ink.g, theme.ink.b, 0.55f);
+        var pipShadow = pip.gameObject.AddComponent<Shadow>(); pipShadow.effectColor = new Color(0.1f, 0.06f, 0.03f, 0.35f); pipShadow.effectDistance = new Vector2(1f, -2f);
+        RectTransform pipFillRect = Rect("Fill", pip, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(20f, 20f));
+        Image pipFill = pipFillRect.gameObject.AddComponent<Image>(); pipFill.sprite = theme.softCircle; pipFill.color = theme.paper;
+        pipFill.type = Image.Type.Filled; pipFill.fillMethod = Image.FillMethod.Radial360; pipFill.fillOrigin = 2; pipFill.fillClockwise = true;
+
         Assign(root.gameObject.AddComponent<AbilityView>(), ("theme", theme), ("staminaFill", fill), ("staminaGroup", group),
-               ("dashFill", dashFill), ("dashBackground", dashBack));
+               ("dashFill", dashFill), ("dashBackground", dashBack), ("ricePipTemplate", pipBack));
     }
 
     // ------------------------------------------------------------------ yardımcılar

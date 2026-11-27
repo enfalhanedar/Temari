@@ -48,6 +48,7 @@ public class TemariController : MonoBehaviour, ISlowable
     bool dashQueued;
     float slowTimer;
     float slowMultiplier = 1f;
+    float speedMultiplier = 1f;         // başka sistemlerin istediği hız sınırı çarpanı (ör. nişan alırken)
     Vector3 groundNormal = Vector3.up;  // altındaki yüzeyin yönü; eğimde yukarı-dışarı bakar
     float knockbackTimer;               // savrulduktan sonra fren uygulanmayan süre
     float fallSpeed;                    // havadayken ulaşılan en yüksek düşüş hızı (iniş olayı için)
@@ -135,6 +136,7 @@ public class TemariController : MonoBehaviour, ISlowable
     {
         float cap = IsBoosting ? settings.boostSpeed : settings.maxSpeed;
         if (IsSlowed) cap *= slowMultiplier;
+        cap *= speedMultiplier;
         float accel = IsBoosting ? settings.boostAcceleration : settings.acceleration;
         if (!IsGrounded) accel *= settings.airControl;
 
@@ -323,6 +325,12 @@ public class TemariController : MonoBehaviour, ISlowable
         slowMultiplier = multiplier;
         slowTimer = seconds;
     }
+
+    /// <summary>
+    /// En yüksek hızı, çağıran sistem 1'e geri çekene kadar çarpanla sınırlar (ör. pirinç nişanı: 0.7).
+    /// Sınırın üstündeki hız aniden kesilmez, momentum gibi yavaşça söner.
+    /// </summary>
+    public void SetSpeedMultiplier(float multiplier) => speedMultiplier = Mathf.Clamp(multiplier, 0.05f, 1f);
 
     // ------------------------------------------------------------------ yardımcılar
 

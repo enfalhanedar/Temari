@@ -13,7 +13,7 @@ public enum ShrimpHopState { Idle, Curling, Airborne }
 /// ShrimpHopAnimator'dadır.
 /// </summary>
 [RequireComponent(typeof(IngredientPickup))]
-public class FleeingShrimp : MonoBehaviour, ISlowable
+public class FleeingShrimp : MonoBehaviour, ISlowable, IRiceAimTarget
 {
     [SerializeField] ShrimpSettings settings;
     [Tooltip("Boş bırakılırsa sahnedeki Temari bulunur.")]
@@ -40,6 +40,26 @@ public class FleeingShrimp : MonoBehaviour, ISlowable
     Vector3 hopStart;
     Vector3 hopEnd;
     float footOffset;   // kök objenin zeminden yüksekliği; inişte korunur
+    Collider body;
+
+    // Pirinç atışının hedef yardımı için: gövdenin ortası ve sıçramanın kalanına göre tahmini konum.
+    public Vector3 AimPoint => body != null ? body.bounds.center : transform.position;
+
+    public Vector3 PredictAimPoint(float seconds)
+    {
+        if (State != ShrimpHopState.Airborne || settings == null) return AimPoint;
+        float rate = (IsSlowed ? slowMultiplier : 1f) / Mathf.Max(0.01f, settings.hopSeconds);
+        float phase = Mathf.Clamp01(Phase01 + seconds * rate);           // sıçrama bitince inişte durur
+        return Vector3.Lerp(hopStart, hopEnd, phase) + (AimPoint - transform.position);
+    }
+
+    void OnEnable()
+    {
+        body = GetComponent<Collider>();
+        RiceTargets.Register(this);
+    }
+
+    void OnDisable() => RiceTargets.Unregister(this);
 
     void Start()
     {
