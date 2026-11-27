@@ -50,6 +50,13 @@ public static class TerrainSetupTool
             return;
         }
 
+        // Terrain zaten varsa elle yapılan boyama ve şekillendirme silinecek: önce sorulur.
+        if (FindTerrain() != null && !Application.isBatchMode &&
+            !EditorUtility.DisplayDialog("Setup Terrain",
+                "Sahnede terrain zaten var. Araç yükseklikleri ve boyamayı baştan hesaplar; fırçayla elle yaptığın " +
+                "değişiklikler silinir (Ctrl+Z ile geri alınabilir). Devam edilsin mi?", "Baştan kur", "Vazgeç"))
+            return;
+
         Transform groundVisual = FindInScene("Ground_Festival");
         Transform groundCol = FindInScene("Ground_COL");
         Transform boundary = FindInScene("Boundary_COL");
