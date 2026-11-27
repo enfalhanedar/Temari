@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: adc1024230e729148ac6dd8cc063dffe, type: 3}
+  m_Name: DirtSettings
+  m_EditorClassIdentifier: 
+  pickupPerMeter: 3
+  shedPerMeter: 4
+  maxCrumbs: 80
+  spreadAngle: 50
+  sizeRange: {x: 0.04, y: 0.08}
+  embed: 0.45
+  materials:
+  - {fileID: 2100000, guid: 4b19937c6ab608148be2d96613bb817f, type: 2}
+  - {fileID: 2100000, guid: cf12fe7dc3e9acb4d8458460e31a1cd3, type: 2}
+  - {fileID: 2100000, guid: 7157d63b2bd18a940a8187df1e1c7cd0, type: 2}
+  toppingClearance: 0.03
+  popInSeconds: 0.12
+  fragmentsPerCrumb: {x: 2, y: 3}
+  fragmentScale: 0.5
+  fragmentKick: 1.3
+  fragmentRestSeconds: 0.8
+  maxFragments: 120
