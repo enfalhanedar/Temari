@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Menü: Temari > Setup Terrain (level sahnesi açıkken)
+/// Menü: Temari > Setup Terrain (level sahnesi açıkken; ana menüde çalıştırılırsa Level 1'in terrain'ini paylaşır)
 /// Ahşap platform ve rampaların dışındaki zemini (ağaçların olduğu alanlar) doğal bir Unity Terrain ile kaplar.
 /// - Katmanlar: çimen (taban), toprak (ağaç dipleri, yapı kenarları, rastgele lekeler), yaprak örtüsü (ağaç altları).
 ///   Her katmanın kendi doku boyutu (tiling) vardır ve gürültüyle karıştırılır: tek dokunun tekrar ettiği görülmez.
@@ -46,7 +46,9 @@ public static class TerrainSetupTool
         Scene scene = SceneManager.GetActiveScene();
         if (Object.FindObjectOfType<GameManager>(true) == null)
         {
-            Warn($"'{scene.name}' bir level sahnesi değil. Level sahnesini açıp tekrar çalıştırın.");
+            // Ana menü, arka planında aynı haritayı gösterir: Level 1'in terrain'i paylaşılır.
+            if (Object.FindObjectOfType<MainMenuView>(true) != null) { SetupMenuTerrain(scene); return; }
+            Warn($"'{scene.name}' bir level ya da ana menü sahnesi değil.");
             return;
         }
 
@@ -107,6 +109,20 @@ public static class TerrainSetupTool
         data.SetAlphamaps(0, 0, Splat(origin, size, play, structureDistance, trees, layers.Length));
         EditorUtility.SetDirty(data);
 
+        terrain = PlaceTerrain(terrain, data, origin, soil);
+
+        AssetDatabase.SaveAssets();
+        EditorSceneManager.MarkSceneDirty(scene);
+        Debug.Log($"Terrain kuruldu: {size:0} m kare, {trees.Count} ağaç tümseği, katmanlar: çimen, toprak, yaprak. " +
+                  $"Eski zemin ({(groundVisual ? groundVisual.name : "-")}, {(groundCol ? groundCol.name : "-")}) kapatıldı.", terrain);
+        if (!Application.isBatchMode &&
+            EditorUtility.DisplayDialog("Setup Terrain", "Terrain sahneye eklendi. Sahne şimdi kaydedilsin mi?", "Kaydet", "Sonra"))
+            EditorSceneManager.SaveScene(scene);
+    }
+
+    /// <summary>Terrain objesini (yoksa kurarak) verilen veriyle ve konumla hazırlar.</summary>
+    static Terrain PlaceTerrain(Terrain terrain, TerrainData data, Vector3 origin, PhysicMaterial soil)
+    {
         if (terrain == null)
         {
             GameObject go = Terrain.CreateTerrainGameObject(data);
@@ -117,6 +133,7 @@ public static class TerrainSetupTool
         Undo.RecordObject(terrain.transform, "Setup Terrain");
         terrain.transform.position = origin;
         Undo.RecordObject(terrain, "Setup Terrain");
+        terrain.terrainData = data;
         terrain.drawInstanced = true;
         terrain.basemapDistance = 120f;
         terrain.heightmapPixelError = 4f;
@@ -128,13 +145,50 @@ public static class TerrainSetupTool
             tc.sharedMaterial = soil;
         }
         GameObjectUtility.SetStaticEditorFlags(terrain.gameObject, StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
+        return terrain;
+    }
 
-        AssetDatabase.SaveAssets();
+    /// <summary>
+    /// Ana menü: yeni terrain hesaplanmaz, Level 1'in terrain verisi aynen kullanılır (aynı harita, aynı yer).
+    /// Level 1'de fırçayla yapılan boyama ve şekillendirme menüde de kendiliğinden görünür.
+    /// </summary>
+    static void SetupMenuTerrain(Scene scene)
+    {
+        TerrainData data = AssetDatabase.LoadAssetAtPath<TerrainData>($"{AssetFolder}/Level01_MomentumArena_TerrainData.asset");
+        if (data == null)
+            foreach (string guid in AssetDatabase.FindAssets("t:TerrainData", new[] { AssetFolder }))
+            {
+                data = AssetDatabase.LoadAssetAtPath<TerrainData>(AssetDatabase.GUIDToAssetPath(guid));
+                if (data != null) break;
+            }
+        if (data == null) { Warn("Terrain verisi bulunamadı. Önce Level 1 sahnesinde Temari > Setup Terrain çalıştırılmalı."); return; }
+
+        Transform groundVisual = FindInScene("Ground_Festival");
+        Transform groundCol = FindInScene("Ground_COL");
+        Transform boundary = FindInScene("Boundary_COL");
+        if (boundary == null || boundary.GetComponent<Collider>() == null)
+        {
+            Warn("Ana menüde haritanın sınırı (Boundary_COL) bulunamadı; terrain konumlanamıyor.");
+            return;
+        }
+        // Level 1'deki konumun aynısı: haritanın oynanış alanına göre ortalanmış kare.
+        Bounds play = boundary.GetComponent<Collider>().bounds;
+        Vector3 origin = new Vector3(play.center.x - data.size.x * 0.5f, GroundLevel - Depth, play.center.z - data.size.z * 0.5f);
+
+        if (groundVisual != null && groundVisual.TryGetComponent(out MeshRenderer gr) && gr.enabled)
+        {
+            Undo.RecordObject(gr, "Setup Terrain"); gr.enabled = false;
+        }
+        if (groundCol != null && groundCol.TryGetComponent(out Collider gc) && gc.enabled)
+        {
+            Undo.RecordObject(gc, "Setup Terrain"); gc.enabled = false;
+        }
+
+        Terrain terrain = PlaceTerrain(FindTerrain(), data, origin, EnsureSoilMaterial());
         EditorSceneManager.MarkSceneDirty(scene);
-        Debug.Log($"Terrain kuruldu: {size:0} m kare, {trees.Count} ağaç tümseği, katmanlar: çimen, toprak, yaprak. " +
-                  $"Eski zemin ({(groundVisual ? groundVisual.name : "-")}, {(groundCol ? groundCol.name : "-")}) kapatıldı.", terrain);
+        Debug.Log($"Ana menüye Level 1'in terrain'i eklendi ({AssetDatabase.GetAssetPath(data)}).", terrain);
         if (!Application.isBatchMode &&
-            EditorUtility.DisplayDialog("Setup Terrain", "Terrain sahneye eklendi. Sahne şimdi kaydedilsin mi?", "Kaydet", "Sonra"))
+            EditorUtility.DisplayDialog("Setup Terrain", "Terrain ana menüye eklendi. Sahne şimdi kaydedilsin mi?", "Kaydet", "Sonra"))
             EditorSceneManager.SaveScene(scene);
     }
 
