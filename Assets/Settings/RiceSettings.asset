@@ -35,6 +35,28 @@ MonoBehaviour:
   assistRange: 16
   slowMultiplier: 0.5
   slowSeconds: 2
+  launchSquashSeconds: 0.08
+  launchSquash: 0.35
+  stretchPerSpeed: 0.035
+  maxStretch: 1.5
+  wobbleAmount: 0.08
+  wobbleFrequency: 26
+  splatSeconds: 6
+  splatSize: 5
+  targetSplatScale: 0.6
+  splatSettleSeconds: 0.35
+  maxSplats: 10
+  clingSize: 3.4
+  clingThickness: 0.3
+  clingGrains: 18
+  clingImpactSeconds: 0.22
+  clingVanishSeconds: 0.3
+  puddleMinUpDot: 0.6
+  puddleRadius: 0.9
+  puddleSlowMultiplier: 0.6
+  puddleSlowLinger: 0.4
+  glueWindow: 2.5
+  glueSeconds: 1.5
   riceMaterial: {fileID: 2100000, guid: 98c7e0cc6de8f6f49932eab15af66450, type: 2}
   aimLineMaterial: {fileID: 2100000, guid: 1becb69794f7ae648874378695f2be0e, type: 2}
   aimRingMaterial: {fileID: 2100000, guid: aab316e5fa9f11d458c9d3b9d5d72b6d, type: 2}
