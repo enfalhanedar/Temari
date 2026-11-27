@@ -3,7 +3,22 @@ guid: dcd26d52a3459cb4e8db871bef6b30a0
 ModelImporter:
   serializedVersion: 22200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_GoldTrim
+    second: {fileID: 2100000, guid: 2561bbbfb8b90584f947a9de561d4c56, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_SakuraFabric
+    second: {fileID: 2100000, guid: 03fc3f1d55ed6e54c845ae8a3e6dacef, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_WoodHoney
+    second: {fileID: 2100000, guid: bb3441f2af8fdc64faa33d378cc3d8d6, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

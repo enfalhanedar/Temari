@@ -3,7 +3,27 @@ guid: fef31eb8ce9089a4ea154a5bebf0ba87
 ModelImporter:
   serializedVersion: 22200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_PlateCeramic
+    second: {fileID: 2100000, guid: 273c8da13e4a0bc4fa9300e50a63d004, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_PlateGlow
+    second: {fileID: 2100000, guid: 22c75a2325a28e8448abba77982fe346, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_RedLacquer
+    second: {fileID: 2100000, guid: 7147981ab7af8214eb003a36b8188371, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_WoodDark
+    second: {fileID: 2100000, guid: b915e919e6ae30846918c75dd539434c, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

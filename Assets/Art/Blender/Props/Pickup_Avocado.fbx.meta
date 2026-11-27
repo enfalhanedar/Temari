@@ -3,7 +3,27 @@ guid: 2dad9e30d2973a04b9abacc5d66b6488
 ModelImporter:
   serializedVersion: 22200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_AvocadoFlesh
+    second: {fileID: 2100000, guid: c03e63c4ca819f94297585ab3db35bb8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_AvocadoPit
+    second: {fileID: 2100000, guid: c6e5d8617e8250944a977c0c58c68ded, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_AvocadoSkin
+    second: {fileID: 2100000, guid: 1e578cf4440ddcc4699c4f221905161d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Bubble
+    second: {fileID: 2100000, guid: 3ba4599400a8fe943b08aab0e222ff51, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

@@ -3,7 +3,32 @@ guid: eae7520a21840b64bb0589f11499eb49
 ModelImporter:
   serializedVersion: 22200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Blush
+    second: {fileID: 2100000, guid: f15a038aaf13ed1488e0970dfcc42728, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_BrowGreen
+    second: {fileID: 2100000, guid: fac23490d6776c341bb1dcd4ae0885b1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_FaceBlack
+    second: {fileID: 2100000, guid: fb709478723fad54091e42ea864a6b61, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_FaceWhite
+    second: {fileID: 2100000, guid: 6f1e9462af7a7a744b3e8716973ae3c2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Wasabi
+    second: {fileID: 2100000, guid: 856fbfadc289a59499f4b4670929163a, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

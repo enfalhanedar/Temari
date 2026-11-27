@@ -3,7 +3,17 @@ guid: edfd5de60d3912349b53a11ae5668483
 ModelImporter:
   serializedVersion: 22200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Bubble
+    second: {fileID: 2100000, guid: 3ba4599400a8fe943b08aab0e222ff51, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Nori
+    second: {fileID: 2100000, guid: a566216e575133a4c9914eb16308b294, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
