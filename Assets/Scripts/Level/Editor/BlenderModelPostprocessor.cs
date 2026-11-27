@@ -6,7 +6,9 @@ using UnityEngine.Rendering;
 /// Blender'dan gelen FBX'leri (Assets/Art/Blender altı) her import'ta aynı biçimde hazırlar:
 /// - Animasyon, kamera ve ışık alınmaz; ölçek metre olarak kalır; mesh'ler okunabilir (yol ağı için).
 /// - Adı "_COL" ile biten mesh'ler görünmez MeshCollider olur (dönen engellerde konveks).
-/// - Materyallere BlenderImportSettings'teki parlaklık, metaliklik, saydamlık ve ışıma uygulanır.
+/// - Materyallere BlenderImportSettings'teki parlaklık, metaliklik, saydamlık ve ışıma uygulanır. Bu yalnızca FBX'in
+///   içindeki materyaller içindir: Temari > Extract Blender Materials ile projeye çıkarılan (.mat) materyaller
+///   Unity'de düzenlenir ve burada değiştirilmez.
 /// Blender'da tekrar export edip Unity'ye dönünce hepsi kendiliğinden yeniden uygulanır.
 /// Gameplay script'leri ve fizik bileşenleri FBX'te değil, prefab kökünde durur; bu yüzden etkilenmez.
 /// </summary>
