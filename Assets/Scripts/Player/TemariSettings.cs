@@ -58,5 +58,8 @@ public class TemariSettings : ScriptableObject
     public float dashDuration = 0.15f;
     [Tooltip("İki dash arasındaki bekleme (s). GDD: 2")]
     public float dashCooldown = 2f;
+    [Header("Zemin türleri")]
+    [Tooltip("Toprak gibi zeminlerin harekete etkisi. Boşsa her zemin aynı davranır.")]
+    public SurfaceSettings surfaces;
     // Pirinç atışının ayarları RiceSettings asset'indedir.
 }

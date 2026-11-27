@@ -25,8 +25,12 @@ public class TemariController : MonoBehaviour, ISlowable
     /// <summary>Yatay hız (m/s).</summary>
     public float Speed => Horizontal(Velocity).magnitude;
     public bool IsSlowed => slowTimer > 0f;
+    /// <summary>Üzerinde yuvarlandığı özel zemin (ör. toprak); normal zeminde null. Havadayken son değdiği zemin kalır.</summary>
+    public SurfaceSettings.Surface Surface { get; private set; }
 
     // ---- Ses ve efektlerin dinleyeceği olaylar ----
+    /// <summary>Zemin türü değişince çağrılır (toprağa girince/çıkınca). Normal zeminde null.</summary>
+    public event Action<SurfaceSettings.Surface> SurfaceChanged;
     public event Action Jumped;
     public event Action Dashed;
     /// <summary>Boost başladığında çağrılır.</summary>
@@ -119,6 +123,7 @@ public class TemariController : MonoBehaviour, ISlowable
         bool wasGrounded = IsGrounded;
         IsGrounded = hit && groundIgnoreTimer <= 0f;
         groundNormal = IsGrounded ? groundHit.normal : Vector3.up;
+        if (IsGrounded) UpdateSurface(groundHit.collider);
 
         // İniş: havadayken en yüksek düşüş hızı izlenir, yere değince bir kez bildirilir.
         if (!IsGrounded) fallSpeed = Mathf.Max(fallSpeed, -Velocity.y);
@@ -130,15 +135,33 @@ public class TemariController : MonoBehaviour, ISlowable
         coyoteTimer = IsGrounded ? settings.jumpForgiveness : coyoteTimer - dt;
     }
 
+    /// <summary>Altındaki collider'ın fizik materyalinden zemin türünü bulur; değişince bildirir.</summary>
+    void UpdateSurface(Collider ground)
+    {
+        SurfaceSettings.Surface surface = settings.surfaces != null && ground != null
+            ? settings.surfaces.Find(ground.sharedMaterial)
+            : null;
+        if (surface == Surface) return;
+        Surface = surface;
+        SurfaceChanged?.Invoke(surface);
+    }
+
     // ------------------------------------------------------------------ yuvarlanma
 
     void ApplyMovement(Vector3 moveDir)
     {
+        // Özel zemin (toprak) yalnızca yerdeyken etkiler.
+        SurfaceSettings.Surface surface = IsGrounded ? Surface : null;
         float cap = IsBoosting ? settings.boostSpeed : settings.maxSpeed;
         if (IsSlowed) cap *= slowMultiplier;
         cap *= speedMultiplier;
         float accel = IsBoosting ? settings.boostAcceleration : settings.acceleration;
         if (!IsGrounded) accel *= settings.airControl;
+        if (surface != null)
+        {
+            cap *= surface.maxSpeedMultiplier;
+            accel *= surface.accelerationMultiplier;
+        }
 
         // Yerdeyken itme ve hız yüzey boyunca ölçülür. Böylece eğimde top yönünü kaybetmez
         // ve fren yokuş aşağı kazanılan hızı yanlış eksende kesmez. Havadayken yüzey = yatay düzlem.
@@ -165,7 +188,8 @@ public class TemariController : MonoBehaviour, ISlowable
         if (speed > cap)
         {
             // Sınırın üstündeki hız (iniş, savrulma, boost sonrası) yavaş yavaş söner: momentum korunur.
-            brake = settings.overSpeedBraking;
+            // Toprakta daha çabuk söner.
+            brake = settings.overSpeedBraking * (surface != null ? surface.overSpeedBrakingMultiplier : 1f);
             target = cap;
         }
         else if (moveDir == Vector3.zero)
@@ -174,6 +198,8 @@ public class TemariController : MonoBehaviour, ISlowable
             float flatness = 1f - Mathf.Clamp01(SlopeAngle / Mathf.Max(0.01f, settings.coastSlopeAngle));
             brake = settings.braking * flatness;
         }
+        // Toprağın yuvarlanma direnci: her durumda hıza karşı koyar (tuş basılıyken de, yokuş aşağı da).
+        if (surface != null) brake += surface.rollingResistance;
         if (brake <= 0f) return;
 
         float newSpeed = Mathf.MoveTowards(speed, target, brake * Time.fixedDeltaTime);
