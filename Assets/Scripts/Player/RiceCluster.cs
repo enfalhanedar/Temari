@@ -24,20 +24,23 @@ public class RiceCluster : MonoBehaviour
 
     public bool IsVanishing => vanishAge >= 0f;
 
-    /// <param name="surface">Karakterin o anki gövde yüzeyi (RiceCling).</param>
-    /// <param name="index">İsabet noktasının yüzeydeki sırası; kütle bu noktanın parçasına bağlanır.</param>
-    public static RiceCluster Create(RiceSettings settings, RiceCling.Surface surface, int index, float size, float seconds)
+    /// <param name="surface">Kütlenin oturacağı yüzey (canlının gövdesi ya da çarpılan collider).</param>
+    /// <param name="point">Tam isabet noktası (yüzeyde).</param>
+    /// <param name="normal">İsabet noktasındaki yüzey normali.</param>
+    /// <param name="parent">Kütlenin bağlanacağı obje; onunla birlikte hareket eder (gövde parçası, chopstick, zemin).</param>
+    public static RiceCluster Create(RiceSettings settings, IRiceSurface surface, Vector3 point, Vector3 normal,
+                                     Transform parent, float size, float seconds)
     {
         var go = new GameObject("RiceMass");
-        go.transform.SetPositionAndRotation(surface.Points[index],
-            Quaternion.FromToRotation(Vector3.up, surface.Normals[index]) * Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
-        go.transform.SetParent(surface.Owners[index], true);           // gövde parçasıyla birlikte hareket eder
+        go.transform.SetPositionAndRotation(point,
+            Quaternion.FromToRotation(Vector3.up, normal) * Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+        if (parent != null) go.transform.SetParent(parent, true);
         var cluster = go.AddComponent<RiceCluster>();
         cluster.Build(settings, surface, size, seconds);
         return cluster;
     }
 
-    void Build(RiceSettings s, RiceCling.Surface surface, float size, float seconds)
+    void Build(RiceSettings s, IRiceSurface surface, float size, float seconds)
     {
         settings = s;
         life = Mathf.Max(0.2f, seconds);
@@ -62,8 +65,8 @@ public class RiceCluster : MonoBehaviour
         {
             float r = ring * EdgeRadius(angle);
             Vector3 tangent = frame * new Vector3(Mathf.Cos(angle) * r, 0f, Mathf.Sin(angle) * r);
-            surface.Project(center + tangent, out Vector3 onBody, out surfaceNormal);
-            if (Vector3.Dot(surfaceNormal, up) < 0.2f) { point = Vector3.zero; return false; }
+            if (!surface.Project(center + tangent, out Vector3 onBody, out surfaceNormal) ||
+                Vector3.Dot(surfaceNormal, up) < 0.2f) { point = Vector3.zero; return false; }
             // Yuvarlak, tombul bir profil; kenar gövdenin içine girer ki kütle yüzeyden kalkmış görünmesin.
             float h = Mathf.Sqrt(Mathf.Max(0f, 1f - ring * ring)) * Thick(angle);
             point = onBody + surfaceNormal * (h - size * 0.07f * ring * ring);
@@ -73,7 +76,7 @@ public class RiceCluster : MonoBehaviour
         // Kubbe mesh'i: merkez + halkalar. Gövdenin kaçtığı yerde önceki halkanın noktası tekrar kullanılır.
         // Son köşe: alt kapağın merkezi, gövdenin içinde. Kütle kapalı bir hacim olur, hiçbir açıdan kabuk gibi görünmez.
         var vertices = new Vector3[2 + Rings * Segments];
-        Sample(0f, 0f, out Vector3 top, out _);
+        if (!Sample(0f, 0f, out Vector3 top, out _)) top = center + up * thickness;
         vertices[0] = ToLocal(top);
         int bottom = vertices.Length - 1;
         vertices[bottom] = ToLocal(center - up * thickness * 0.8f);

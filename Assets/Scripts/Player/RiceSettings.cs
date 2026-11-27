@@ -81,8 +81,6 @@ public class RiceSettings : ScriptableObject
     [Min(1f)] public float splatSize = 5f;
     [Tooltip("Canlıya yapışan lekenin boyut çarpanı. Canlının üzerinde yavaşlatma süresi kadar kalır.")]
     [Range(0.2f, 1f)] public float targetSplatScale = 0.6f;
-    [Tooltip("Lekenin yayılıp jöle gibi oturma süresi (s).")]
-    [Min(0.05f)] public float splatSettleSeconds = 0.35f;
     [Tooltip("Aynı anda en fazla leke; fazlası en eskisinden başlayarak kalkar.")]
     [Min(1)] public int maxSplats = 10;
 

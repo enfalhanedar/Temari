@@ -76,7 +76,8 @@ public class RiceCling : MonoBehaviour
         if (surface.Count == 0) return;
         float size = settings.radius * settings.clingSize * sizeMultiplier;
         if (!surface.Impact(point, direction, size * 0.12f, out int index)) return;
-        clusters.Add(RiceCluster.Create(settings, surface, index, size, seconds));
+        clusters.Add(RiceCluster.Create(settings, surface, surface.Points[index], surface.Normals[index],
+                                        surface.Owners[index], size, seconds));
     }
 
     /// <summary>Kütleler en az seconds daha kalsın (ör. karides yapışınca, Wasabi sersemleyince).</summary>
@@ -89,7 +90,7 @@ public class RiceCling : MonoBehaviour
     // ------------------------------------------------------------------ gövde yüzeyi
 
     /// <summary>Gövdenin o anki yüzeyi: dünya uzayında noktalar, normaller ve her noktanın ait olduğu parça.</summary>
-    public class Surface
+    public class Surface : IRiceSurface
     {
         public readonly List<Vector3> Points = new List<Vector3>();
         public readonly List<Vector3> Normals = new List<Vector3>();
@@ -134,11 +135,12 @@ public class RiceCling : MonoBehaviour
         /// Noktanın yüzeydeki karşılığı: en yakın yüzey noktasının teğet düzlemine izdüşüm (köşe aralığından bağımsız,
         /// yumuşak bir yüzey verir) ve o noktanın normali.
         /// </summary>
-        public void Project(Vector3 world, out Vector3 point, out Vector3 normal)
+        public bool Project(Vector3 world, out Vector3 point, out Vector3 normal)
         {
             int i = Nearest(world);
             normal = Normals[i];
             point = world - normal * Vector3.Dot(world - Points[i], normal);
+            return true;
         }
     }
 
