@@ -133,19 +133,20 @@ public class TemariRiceThrower : MonoBehaviour
     void Throw(Vector3 velocity, bool aimed)
     {
         if (Charges <= 0) return;
-        GameObject rice;
-        if (ricePrefab != null) rice = Instantiate(ricePrefab);
+        // Kök hareket eder ve gidiş yönüne bakar; görsel alt objede basılıp uzar.
+        var rice = new GameObject("Rice");
+        GameObject model;
+        if (ricePrefab != null) model = Instantiate(ricePrefab, rice.transform, false);
         else
         {
-            rice = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            rice.name = "Rice";
-            rice.transform.localScale = Vector3.one * riceSettings.radius * 2f;
-            if (riceSettings.riceMaterial != null) rice.GetComponent<Renderer>().sharedMaterial = riceSettings.riceMaterial;
+            model = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            model.transform.SetParent(rice.transform, false);
+            model.transform.localScale = Vector3.one * riceSettings.radius * 2f;
+            if (riceSettings.riceMaterial != null) model.GetComponent<Renderer>().sharedMaterial = riceSettings.riceMaterial;
         }
+        model.name = "Visual";
 
-        RiceProjectile projectile = rice.GetComponent<RiceProjectile>();
-        if (projectile == null) projectile = rice.AddComponent<RiceProjectile>();
-        projectile.Launch(Origin, velocity, riceSettings, transform);
+        rice.AddComponent<RiceProjectile>().Launch(Origin, velocity, riceSettings, transform, model.transform);
 
         Charges--;
         LastThrowAimed = aimed;

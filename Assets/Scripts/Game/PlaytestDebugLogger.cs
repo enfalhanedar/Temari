@@ -70,6 +70,7 @@ public class PlaytestDebugLogger : MonoBehaviour
         if (thrower != null) thrower.RiceThrown += OnRiceThrown;
         RiceProjectile.Hit += OnRiceHit;
         foreach (WasabiHazard w in FindObjectsOfType<WasabiHazard>()) w.TemariHit += () => { wasabiHits++; Log("Wasabi çarptı"); };
+        foreach (FleeingShrimp s in FindObjectsOfType<FleeingShrimp>()) s.Glued += () => Log("Karides pirince yapıştı");
         foreach (SpinningChopsticks c in FindObjectsOfType<SpinningChopsticks>())
         {
             string name = c.name;

@@ -83,10 +83,11 @@ public class WasabiMotor : MonoBehaviour, ISlowable, IRiceAimTarget
         Stop();
     }
 
+    /// <summary>Yavaşlatmalar birleşir: daha güçlü çarpan ve daha uzun süre geçerli olur.</summary>
     public void ApplySlow(float multiplier, float seconds)
     {
-        slowMultiplier = multiplier;
-        slowTimer = seconds;
+        slowMultiplier = IsSlowed ? Mathf.Min(slowMultiplier, multiplier) : multiplier;
+        slowTimer = Mathf.Max(slowTimer, seconds);
     }
 
     void FixedUpdate()

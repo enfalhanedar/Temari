@@ -8,8 +8,12 @@ using UnityEngine;
 /// - Fark edince irkilir, Temari'ye çarptıktan sonra sersem sersem sallanır.
 /// Blender'da model değişince yalnızca Visual alt objesi değişir; bu script olduğu gibi çalışır.
 /// </summary>
-public class WasabiAnimator : MonoBehaviour
+public class WasabiAnimator : MonoBehaviour, IFacing
 {
+    /// <summary>Yüzün baktığı dünya yönü (model, yaw - modelYawOffset yönüne bakar).</summary>
+    public Vector3 FaceDirection =>
+        Quaternion.AngleAxis(yaw - (settings != null ? settings.modelYawOffset : 0f), Vector3.up) * Vector3.forward;
+
     [SerializeField] WasabiSettings settings;
     [Tooltip("Oynatılacak model. Boş bırakılırsa 'Visual' adlı alt obje kullanılır.")]
     [SerializeField] Transform visual;

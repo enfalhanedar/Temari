@@ -13,7 +13,7 @@ public enum ShrimpHopState { Idle, Curling, Airborne }
 /// ShrimpHopAnimator'dadır.
 /// </summary>
 [RequireComponent(typeof(IngredientPickup))]
-public class FleeingShrimp : MonoBehaviour, ISlowable, IRiceAimTarget
+public class FleeingShrimp : MonoBehaviour, ISlowable, IRiceAimTarget, IRiceTarget
 {
     [SerializeField] ShrimpSettings settings;
     [Tooltip("Boş bırakılırsa sahnedeki Temari bulunur.")]
@@ -26,7 +26,11 @@ public class FleeingShrimp : MonoBehaviour, ISlowable, IRiceAimTarget
     public float Phase01 { get; private set; }
     public bool IsFleeing => State != ShrimpHopState.Idle;
     public bool IsSlowed => slowTimer > 0f;
+    /// <summary>Pirinçle yapıştırıldı: yerinde kalır, kolayca toplanır.</summary>
+    public bool IsGlued => glueTimer > 0f;
 
+    /// <summary>Pirinçle yapıştırıldığında çağrılır (ses ve efekt için).</summary>
+    public event Action Glued;
     /// <summary>Yerden ayrıldığında çağrılır (ses ve efekt için).</summary>
     public event Action Hopped;
     /// <summary>Yere indiğinde çağrılır.</summary>
@@ -41,13 +45,16 @@ public class FleeingShrimp : MonoBehaviour, ISlowable, IRiceAimTarget
     Vector3 hopEnd;
     float footOffset;   // kök objenin zeminden yüksekliği; inişte korunur
     Collider body;
+    float glueTimer;
+    float pendingGlue;                  // havadayken yapıştırıldıysa inince başlayacak süre
+    float lastRiceHit = float.NegativeInfinity;
 
     // Pirinç atışının hedef yardımı için: gövdenin ortası ve sıçramanın kalanına göre tahmini konum.
     public Vector3 AimPoint => body != null ? body.bounds.center : transform.position;
 
     public Vector3 PredictAimPoint(float seconds)
     {
-        if (State != ShrimpHopState.Airborne || settings == null) return AimPoint;
+        if (State != ShrimpHopState.Airborne || settings == null || IsGlued) return AimPoint;
         float rate = (IsSlowed ? slowMultiplier : 1f) / Mathf.Max(0.01f, settings.hopSeconds);
         float phase = Mathf.Clamp01(Phase01 + seconds * rate);           // sıçrama bitince inişte durur
         return Vector3.Lerp(hopStart, hopEnd, phase) + (AimPoint - transform.position);
@@ -78,14 +85,15 @@ public class FleeingShrimp : MonoBehaviour, ISlowable, IRiceAimTarget
     {
         if (settings == null || temari == null) return;
         if (slowTimer > 0f) slowTimer -= Time.deltaTime;
+        if (glueTimer > 0f) glueTimer -= Time.deltaTime;
 
-        // Yavaşlatılınca bütün döngü ağırlaşır: animasyon da ortalama hız da düşer.
-        float dt = Time.deltaTime * (IsSlowed ? slowMultiplier : 1f);
+        // Yavaşlatılınca bütün döngü ağırlaşır: animasyon da ortalama hız da düşer. Yapışıkken durur.
+        float dt = IsGlued ? 0f : Time.deltaTime * (IsSlowed ? slowMultiplier : 1f);
 
         switch (State)
         {
             case ShrimpHopState.Idle:
-                if (TemariIsNear()) Enter(ShrimpHopState.Curling);
+                if (!IsGlued && TemariIsNear()) Enter(ShrimpHopState.Curling);
                 break;
 
             case ShrimpHopState.Curling:
@@ -101,16 +109,49 @@ public class FleeingShrimp : MonoBehaviour, ISlowable, IRiceAimTarget
                 if (Phase01 >= 1f)
                 {
                     Landed?.Invoke();
-                    Enter(TemariIsNear() ? ShrimpHopState.Curling : ShrimpHopState.Idle);
+                    if (pendingGlue > 0f)
+                    {
+                        Enter(ShrimpHopState.Idle);
+                        Glue(pendingGlue);
+                    }
+                    else Enter(TemariIsNear() ? ShrimpHopState.Curling : ShrimpHopState.Idle);
                 }
                 break;
         }
     }
 
+    /// <summary>
+    /// Yavaşlatmalar birleşir: daha güçlü çarpan ve daha uzun süre geçerli olur.
+    /// Böylece birikintinin kısa yavaşlatması doğrudan isabetin süresini kısaltmaz.
+    /// </summary>
     public void ApplySlow(float multiplier, float seconds)
     {
-        slowMultiplier = multiplier;
-        slowTimer = seconds;
+        slowMultiplier = IsSlowed ? Mathf.Min(slowMultiplier, multiplier) : multiplier;
+        slowTimer = Mathf.Max(slowTimer, seconds);
+    }
+
+    /// <summary>
+    /// Pirinç isabeti: yavaşlar. glueWindow içinde ikinci isabet gelirse yapışır (havadaysa inince).
+    /// </summary>
+    public void OnRiceHit(RiceSettings rice)
+    {
+        ApplySlow(rice.slowMultiplier, rice.slowSeconds);
+        bool second = Time.time - lastRiceHit <= rice.glueWindow;
+        lastRiceHit = Time.time;
+        if (!second || IsGlued) return;
+        lastRiceHit = float.NegativeInfinity;                            // sayaç sıfırlanır
+        if (State == ShrimpHopState.Airborne) pendingGlue = rice.glueSeconds;
+        else Glue(rice.glueSeconds);
+    }
+
+    void Glue(float seconds)
+    {
+        pendingGlue = 0f;
+        glueTimer = seconds;
+        // Üzerindeki pirinç kümeleri yapışma bitene kadar kalsın.
+        RiceCling cling = GetComponent<RiceCling>();
+        if (cling != null) cling.Hold(seconds);
+        Glued?.Invoke();
     }
 
     void Enter(ShrimpHopState state)

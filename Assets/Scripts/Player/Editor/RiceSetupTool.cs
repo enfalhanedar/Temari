@@ -10,6 +10,7 @@ using UnityEngine.SceneManagement;
 /// - Assets/Settings/RiceSettings.asset yoksa oluşturur (varsa değerlerine dokunmaz).
 /// - Assets/Art/Materials/Rice: nişan çizgisinin noktalı dokusu, ensō halkası dokusu ve materyalleri,
 ///   topağın krem rengi materyali. Boş olan materyal alanlarını doldurur.
+/// - Karides ve Wasabi prefab'larına RiceCling ekler (gövdeye tutunan pirinç kümeleri).
 /// - Açık sahnedeki her TemariRiceThrower'a ayarları bağlar (Undo ile geri alınabilir) ve sahneyi kaydetmeyi sorar.
 /// Tekrar çalıştırılırsa dokuları yeniden üretir, bağlantıları günceller.
 /// </summary>
@@ -38,7 +39,15 @@ public static class RiceSetupTool
         if (settings.aimRingMaterial == null) settings.aimRingMaterial = ringMat;
         if (settings.riceMaterial == null) settings.riceMaterial = rice;
         EditorUtility.SetDirty(settings);
+        // Kümelerdeki taneler aynı mesh ve materyali kullanır: GPU instancing ile toplu çizilsin.
+        if (settings.riceMaterial != null && !settings.riceMaterial.enableInstancing)
+        {
+            settings.riceMaterial.enableInstancing = true;
+            EditorUtility.SetDirty(settings.riceMaterial);
+        }
         AssetDatabase.SaveAssets();
+        int clingCount = SetupClingPrefabs();
+        Debug.Log($"Pirinç kümeleri: {clingCount} karakter prefab'ına RiceCling eklendi/güncellendi.");
 
         int count = AssignInScene(settings);
         Selection.activeObject = settings;
@@ -83,6 +92,79 @@ public static class RiceSetupTool
             EditorUtility.DisplayDialog("Setup Rice Throw", "Pirinç ayarları sahnedeki Temari'ye bağlandı. Sahne şimdi kaydedilsin mi?", "Kaydet", "Sonra"))
             EditorSceneManager.SaveScene(scene);
         return count;
+    }
+
+    // ------------------------------------------------------------------ canlılar (prefab'lar; sahneye dokunmaz)
+
+    /// <summary>
+    /// Karides ve Wasabi prefab'larına RiceCling ekler; kütle tam isabet noktasında oluşur. Kütle boyutu modelin
+    /// boyundan hesaplanır. Tekrar çalıştırılırsa değerleri yeniler.
+    /// </summary>
+    static int SetupClingPrefabs()
+    {
+        int count = 0;
+        foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs" }))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            GameObject root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                bool shrimp = root.GetComponent<FleeingShrimp>() != null;
+                bool wasabi = root.GetComponent<WasabiMotor>() != null;
+                if (!shrimp && !wasabi) continue;
+
+                Transform surface = shrimp ? ShrimpModel(root) : root.transform.Find("Visual");
+                if (surface == null) { Debug.LogWarning($"RiceCling: {path} içinde model bulunamadı.", root); continue; }
+
+                // Kütle boyutu karakterin boyuyla oranlı: ~1 m'lik Wasabi'de tam boy, küçük karideste biraz küçük.
+                Bounds bounds = new Bounds(surface.position, Vector3.zero);
+                bool any = false;
+                foreach (MeshRenderer r in surface.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    if (!any) { bounds = r.bounds; any = true; } else bounds.Encapsulate(r.bounds);
+                }
+                float longest = Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z);
+                float multiplier = Mathf.Clamp(longest, 0.7f, 1.2f);
+
+                // Kütle gövdenin gerçek yüzeyini izlesin diye modelin köşe noktaları oyunda (build'de de) okunabilmeli.
+                foreach (MeshFilter mf in surface.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    string modelPath = mf.sharedMesh != null ? AssetDatabase.GetAssetPath(mf.sharedMesh) : null;
+                    if (string.IsNullOrEmpty(modelPath) || !(AssetImporter.GetAtPath(modelPath) is ModelImporter importer) || importer.isReadable) continue;
+                    importer.isReadable = true;
+                    importer.SaveAndReimport();
+                    Debug.Log($"RiceCling: {modelPath} için Read/Write açıldı (kütle gövde yüzeyini izlesin).");
+                }
+
+                RiceCling cling = root.GetComponent<RiceCling>();
+                if (cling == null) cling = root.AddComponent<RiceCling>();
+                var so = new SerializedObject(cling);
+                so.FindProperty("surfaceRoot").objectReferenceValue = surface;
+                so.FindProperty("excludedParts").arraySize = 0;            // tam isabet noktası: her gövde parçası
+                so.FindProperty("maxClusters").intValue = 3;
+                so.FindProperty("sizeMultiplier").floatValue = multiplier;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+                Debug.Log($"RiceCling: {path} (model boyu {longest:0.00} m, kütle çarpanı {multiplier:0.00})");
+                count++;
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+        return count;
+    }
+
+    static Transform ShrimpModel(GameObject root)
+    {
+        var animator = root.GetComponent<ShrimpHopAnimator>();
+        if (animator != null)
+        {
+            var model = new SerializedObject(animator).FindProperty("model").objectReferenceValue as Transform;
+            if (model != null) return model;
+        }
+        return root.transform.childCount > 0 ? root.transform.GetChild(0) : null;
     }
 
     // ------------------------------------------------------------------ materyaller

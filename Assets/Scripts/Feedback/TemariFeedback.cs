@@ -66,7 +66,12 @@ public class TemariFeedback : MonoBehaviour
     void OnDashed() => Play(s => s.dash, transform.position);
     void OnBoost() => Play(s => s.boost, transform.position);
     void OnRiceThrown() => Play(s => s.riceThrow, transform.position);
-    void OnRiceHit(Vector3 point, bool hitTarget) { if (hitTarget) Play(s => s.riceHit, point); }
+    // Canlıya isabet tam, yüzeye yapışma yarım şiddetle.
+    void OnRiceHit(Vector3 point, bool hitTarget)
+    {
+        FeedbackSettings s = Settings;
+        if (s != null) FeedbackPlayer.Play(s.riceHit, point, hitTarget ? 1f : 0.5f);
+    }
     void OnRespawned() => Play(s => s.respawn, transform.position);
 
     void OnLanded(float fallSpeed)
