@@ -84,36 +84,61 @@ public static class LeafSetupTool
             root = new GameObject(RootName).transform;
             Undo.RegisterCreatedObjectUndo(root.gameObject, "Setup Leaves");
         }
-        // Önceki yayıcılar kaldırılır: ağaçlar değişmiş olabilir.
-        for (int i = root.childCount - 1; i >= 0; i--)
-            if (root.GetChild(i).name.StartsWith("FallingLeaves")) Undo.DestroyObjectImmediate(root.GetChild(i).gameObject);
+        // Artımlı: var olan yayıcılar korunur (LevelBuildLedger). Unity'de taşınan yayıcı yerinde kalır, silinen yeniden
+        // kurulmaz; ağacı Blender'da kaldırılan yayıcı, elle düzenlenmediyse kaldırılır.
+        var session = new LevelBuildSession(LevelBuildSession.EnsureLedger(root.gameObject, "Setup Leaves"), "Setup Leaves");
 
         // Bütün ayarlar tek bir prefab'da: sahneye yalnızca ağaca özgü konum, taç boyutu ve düşüş süresi yazılır
         // (parçacık sisteminin tamamı her ağaç için sahne dosyasına yazılsaydı dosya çok büyürdü).
         GameObject prefab = EnsureTreePrefab(s);
         int count = 0;
-        foreach (var tree in FindTrees())
+        var cardTrees = new HashSet<string>();
+        foreach (var tree in FindTrees(cardTrees))
         {
             Bounds canopy = tree.Value;
             float groundY = canopy.min.y - 4f;
             if (Physics.Raycast(new Vector3(canopy.center.x, canopy.min.y - 0.1f, canopy.center.z), Vector3.down, out RaycastHit hit, 40f, ~0, QueryTriggerInteraction.Ignore))
                 groundY = hit.point.y;
-            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root.gameObject.scene);
-            go.name = "FallingLeaves_" + tree.Key;
-            Undo.RegisterCreatedObjectUndo(go, "Setup Leaves");
-            go.transform.SetParent(root, false);
+            string name = "FallingLeaves_" + tree.Key;
+            Transform existing = root.Find(name);
+            GameObject go;
+            if (existing != null) { go = existing.gameObject; session.Claim(name); }
+            else
+            {
+                if (session.WasDeleted(name)) continue;   // Unity'de silinmiş
+                go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root.gameObject.scene);
+                go.name = name;
+                Undo.RegisterCreatedObjectUndo(go, "Setup Leaves");
+                go.transform.SetParent(root, false);
+                session.RegisterCreated(name);
+            }
             // Yayıcı tacın alt yarısında: yapraklar dalların arasından düşüyormuş gibi.
-            go.transform.position = new Vector3(canopy.center.x, Mathf.Lerp(canopy.min.y, canopy.center.y, 0.6f), canopy.center.z);
+            session.Place(go.transform, name, new Vector3(canopy.center.x, Mathf.Lerp(canopy.min.y, canopy.center.y, 0.6f), canopy.center.z),
+                          go.transform.rotation);
+            Undo.RecordObject(go.GetComponent<ParticleSystem>(), "Setup Leaves");
             float height = Mathf.Max(0.5f, go.transform.position.y - groundY);
             var ps = go.GetComponent<ParticleSystem>();
             var main = ps.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(height / s.fallSpeed.y, height / s.fallSpeed.x);
             var shape = ps.shape;
             shape.scale = new Vector3(canopy.size.x * 0.75f, canopy.size.y * 0.35f, canopy.size.z * 0.75f);
+            // Mutfak ağaçlarının (yaprak kartlı) tacı Momentum'dakinden çok daha geniş; ayarlar ~6x6 m taç içindir.
+            // Yoğunluk taç alanıyla ölçeklenir, yoksa geniş tacın altında birkaç yaprak kaybolur. Momentum değişmez.
+            if (cardTrees.Contains(tree.Key))
+            {
+                float area = shape.scale.x * shape.scale.z;
+                float factor = Mathf.Clamp(area / s.cardTreeReferenceArea, 1f, s.cardTreeMaxDensity);
+                var emission = ps.emission;
+                emission.rateOverTime = s.leavesPerTreePerSecond * factor;
+                main.maxParticles = Mathf.Min(s.cardTreeMaxLeaves, Mathf.CeilToInt(s.maxPerTree * factor));
+                main.startSize = new ParticleSystem.MinMaxCurve(s.treeLeafSize.x * s.cardTreeLeafScale, s.treeLeafSize.y * s.cardTreeLeafScale);
+            }
             PrefabUtility.RecordPrefabInstancePropertyModifications(ps);
             count++;
         }
         if (count == 0) Warn("Sahnede sakura ağacı bulunamadı (M_Blossom materyalli taç).");
+        session.Sweep(root);
+        Debug.Log("Yaprak yayıcıları: " + session.Summary());
         return count;
     }
 
@@ -141,16 +166,24 @@ public static class LeafSetupTool
         }
     }
 
-    /// <summary>Sakura taçları: M_Blossom materyalli parçalar, adlarının ağaç kısmına göre (DC_Sakura03_Blossom2 → DC_Sakura03) gruplanır.</summary>
-    static Dictionary<string, Bounds> FindTrees()
+    /// <summary>
+    /// Sakura taçları, adlarının ağaç kısmına göre gruplanır:
+    /// - Momentum Arena: M_Blossom materyalli parçalar (DC_Sakura03_Blossom2 → DC_Sakura03).
+    /// - Mutfak: AM_SakuraCards materyalli yaprak kartları (GP_SakuraTree_Cards → GP_SakuraTree).
+    /// </summary>
+    static Dictionary<string, Bounds> FindTrees(HashSet<string> cardTrees)
     {
         var trees = new Dictionary<string, Bounds>();
         foreach (MeshRenderer r in Object.FindObjectsOfType<MeshRenderer>())
         {
-            if (r.sharedMaterial == null || !r.sharedMaterial.name.StartsWith("M_Blossom")) continue;
+            if (r.sharedMaterial == null) continue;
+            string mat = r.sharedMaterial.name;
+            bool cards = mat.StartsWith("AM_SakuraCards");
+            if (!cards && !mat.StartsWith("M_Blossom")) continue;
             string key = r.name;
-            int cut = key.IndexOf("_Blossom");
+            int cut = key.IndexOf(cards ? "_Cards" : "_Blossom");
             if (cut > 0) key = key.Substring(0, cut);
+            if (cards) cardTrees.Add(key);
             if (trees.TryGetValue(key, out Bounds b)) { b.Encapsulate(r.bounds); trees[key] = b; }
             else trees[key] = r.bounds;
         }
@@ -175,6 +208,16 @@ public static class LeafSetupTool
         zone.windPulseMagnitude = 0f;
         WindGusts gusts = wind.GetComponent<WindGusts>();
         if (gusts == null) gusts = Undo.AddComponent<WindGusts>(wind.gameObject);
+        // Rüzgâr shader'lara da geçer (Temari/Foliage, Cloth, Liquid). Ayar asset'i yoksa varsayılanlarla çalışır.
+        ShaderWind shaderWind = wind.GetComponent<ShaderWind>();
+        if (shaderWind == null) shaderWind = Undo.AddComponent<ShaderWind>(wind.gameObject);
+        var ambience = AssetDatabase.LoadAssetAtPath<AmbienceSettings>("Assets/Settings/AmbienceSettings.asset");
+        if (ambience != null)
+        {
+            var sw = new SerializedObject(shaderWind);
+            sw.FindProperty("settings").objectReferenceValue = ambience;
+            sw.ApplyModifiedProperties();
+        }
         var so = new SerializedObject(gusts);
         so.FindProperty("settings").objectReferenceValue = s;
         so.ApplyModifiedProperties();

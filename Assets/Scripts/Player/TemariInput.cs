@@ -40,6 +40,9 @@ public static class TemariInput
 
     public static bool JumpPressed => Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame;
 
+    /// <summary>Space basılı tutuluyor mu (ör. mochi'de daha yükseğe sekmek için).</summary>
+    public static bool JumpHeld => Keyboard.current != null && Keyboard.current.spaceKey.isPressed;
+
     public static bool BoostHeld => Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed;
 
     public static bool DashPressed =>
@@ -72,6 +75,9 @@ public static class TemariInput
     public static Vector2 Look => new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y"));
 
     public static bool JumpPressed => Input.GetKeyDown(KeyCode.Space);
+
+    /// <summary>Space basılı tutuluyor mu (ör. mochi'de daha yükseğe sekmek için).</summary>
+    public static bool JumpHeld => Input.GetKey(KeyCode.Space);
 
     public static bool BoostHeld => Input.GetKey(KeyCode.LeftShift);
 

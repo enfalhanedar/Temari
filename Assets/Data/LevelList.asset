@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: LevelList
   m_EditorClassIdentifier: 
   scenes:
-  - Level01_MomentumArena
-  - Level02_NarrowPaths
+  - Level01_Kitchen
+  - Level02_MomentumArena
   nextLevelDelay: 2.5
+  mainMenuScene: MainMenu

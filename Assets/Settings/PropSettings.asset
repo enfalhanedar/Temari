@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e38b210497168614cb4f26f0c33b1e86, type: 3}
+  m_Name: PropSettings
+  m_EditorClassIdentifier: 
+  mochiBounceHeight: 3
+  mochiHeldBounceHeight: 4
+  mochiKeepHorizontal: 0.85
+  mochiCooldown: 0.25
+  mochiSquash: 0.35
+  mochiWiden: 0.5
+  mochiStiffness: 140
+  mochiDamping: 9
+  mochiPuffCount: 18
+  mochiPuffSize: {x: 0.35, y: 0.8}
+  mochiPuffSpeed: 2.2
+  mochiPuffLifetime: 0.8
+  senbeiCrackTime: 0.55
+  senbeiShake: 0.05
+  senbeiTilt: 4
+  senbeiPieceSpeed: 2
+  senbeiPieceLifetime: 1.4
+  senbeiRespawnTime: 4
+  senbeiCrumbCount: 30
+  steamLiftAcceleration: 15
+  steamMaxRiseSpeed: 4
+  steamRadius: 2
+  steamResponse: 2.5
+  steamRampTime: 0.45
+  steamTopFade: 0.35
+  steamCoreFraction: 0.72
+  steamHorizontalDrag: 1.4
+  steamCentering: 1.2
+  steamDriftAcceleration: 5
+  steamParticleRate: 16
+  steamParticleSize: {x: 1.4, y: 2.8}
+  steamParticleColor: {r: 1, g: 0.98, b: 0.94, a: 0.32}
+  boxMass: 20
+  boxPushSpeed: 2.5
+  boxPushAcceleration: 10
+  boxIdleBraking: 8
+  boxFriction: 0.05
+  boxResetDepth: 3
+  boxResetDelay: 1

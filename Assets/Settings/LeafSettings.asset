@@ -53,6 +53,10 @@ MonoBehaviour:
   leavesPerTreePerSecond: 2.6
   maxPerTree: 40
   treeLeafSize: {x: 0.12, y: 0.2}
+  cardTreeReferenceArea: 36
+  cardTreeMaxDensity: 12
+  cardTreeMaxLeaves: 400
+  cardTreeLeafScale: 1.5
   fallSpeed: {x: 0.45, y: 0.75}
   windInfluence: 0.35
   menuRate: 14

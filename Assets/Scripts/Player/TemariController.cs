@@ -13,6 +13,8 @@ public class TemariController : MonoBehaviour, ISlowable
     [SerializeField] Transform cameraTransform;
     [Tooltip("Hangi katmanlar zemin sayılır.")]
     [SerializeField] LayerMask groundMask = ~0;
+    [Tooltip("Pirinç topu fiziği (isteğe bağlı). Boşsa ya da asset'te kapalıysa orijinal fizik ayarları kullanılır.")]
+    [SerializeField] RiceBallPhysicsSettings riceBall;
 
     // ---- HUD ve diğer sistemlerin okuyacağı değerler ----
     /// <summary>1 = dolu, 0 = boş.</summary>
@@ -56,12 +58,24 @@ public class TemariController : MonoBehaviour, ISlowable
     Vector3 groundNormal = Vector3.up;  // altındaki yüzeyin yönü; eğimde yukarı-dışarı bakar
     float knockbackTimer;               // savrulduktan sonra fren uygulanmayan süre
     float fallSpeed;                    // havadayken ulaşılan en yüksek düşüş hızı (iniş olayı için)
+    float landingTimer;                 // inişten sonra geri sekmenin söndürüldüğü süre
+
+    // Pirinç topu fiziği açılınca değişen Rigidbody/collider değerlerinin orijinalleri (kapatınca geri yüklenir).
+    float origMass, origAngularDrag;
+    PhysicMaterial origMaterial;
+    bool riceApplied;
+    RiceBallPhysicsSettings Rice => riceBall != null && riceBall.enabled ? riceBall : null;
 
     /// <summary>
     /// Bu fizik adımında çarpışmalar çözülmeden önceki hız. Çarpışma olayları (OnCollisionEnter)
     /// çözümden sonra çalıştığı için göreceli çarpma hızını bununla hesaplar.
     /// </summary>
     public Vector3 PreStepVelocity { get; private set; }
+    /// <summary>
+    /// Bu fizik adımında oyuncunun istediği yatay yön (dünya uzayında, uzunluğu 0..1). Bir engele dayanan topun
+    /// hızı ~0 olduğu için itme niyeti (ör. kutu itme) hızdan değil buradan okunur.
+    /// </summary>
+    public Vector3 MoveIntent { get; private set; }
     /// <summary>Şu anki hız (m/s).</summary>
     public Vector3 CurrentVelocity => Velocity;
 
@@ -79,6 +93,11 @@ public class TemariController : MonoBehaviour, ISlowable
         rb.maxAngularVelocity = 50f;
         rb.interpolation = RigidbodyInterpolation.Interpolate;
         rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
+
+        origMass = rb.mass;
+        origAngularDrag = rb.angularDrag;
+        origMaterial = col.sharedMaterial;
+        ApplyRiceBody();
 
         if (cameraTransform == null && Camera.main != null) cameraTransform = Camera.main.transform;
         if (settings == null) Debug.LogError("TemariController: Settings alanı boş. TemariSettings asset'ini atayın.", this);
@@ -99,13 +118,16 @@ public class TemariController : MonoBehaviour, ISlowable
         float dt = Time.fixedDeltaTime;
         if (slowTimer > 0f) slowTimer -= dt;
 
+        if ((Rice != null) != riceApplied) ApplyRiceBody();   // Inspector'dan açılıp kapatılabilir
         UpdateGrounded(dt);
         Vector3 moveDir = CameraRelativeDirection(TemariInput.Move);
+        MoveIntent = moveDir;
 
         UpdateDash(dt, moveDir);
         UpdateStamina(dt, moveDir);
         if (!IsDashing) ApplyMovement(moveDir);
         SettleSpin(dt, moveDir);
+        ApplyAdhesion(dt);
         UpdateJump(dt);
 
         // Fizik adımından hemen önceki hız: çarpışma çözülünce değişeceği için burada saklanır.
@@ -131,6 +153,7 @@ public class TemariController : MonoBehaviour, ISlowable
         {
             if (fallSpeed > 0f) Landed?.Invoke(fallSpeed);
             fallSpeed = 0f;
+            landingTimer = Rice != null ? Rice.landingAbsorbTime : 0f;
         }
         coyoteTimer = IsGrounded ? settings.jumpForgiveness : coyoteTimer - dt;
     }
@@ -157,6 +180,7 @@ public class TemariController : MonoBehaviour, ISlowable
         cap *= speedMultiplier;
         float accel = IsBoosting ? settings.boostAcceleration : settings.acceleration;
         if (!IsGrounded) accel *= settings.airControl;
+        RiceBallPhysicsSettings rice = Rice;
         if (surface != null)
         {
             cap *= surface.maxSpeedMultiplier;
@@ -173,8 +197,24 @@ public class TemariController : MonoBehaviour, ISlowable
             Vector3 pushDir = Vector3.ProjectOnPlane(moveDir, up).normalized * moveDir.magnitude;
             // Sadece istenen yöndeki hız sınırın altındaysa it.
             // Böylece iniş, knockback ve konveyör topu sınırın üstüne çıkarabilir.
-            if (Vector3.Dot(surfaceVelocity, pushDir) < cap)
-                rb.AddForce(pushDir * accel, ForceMode.Acceleration);
+            float along = Vector3.Dot(surfaceVelocity, pushDir);
+            // Pirinç topu: ters yöne basınca daha çabuk döner.
+            float pushAccel = accel;
+            if (rice != null && along < 0f && surfaceVelocity.sqrMagnitude > 0.01f)
+                pushAccel *= 1f + rice.reverseAccelBoost * Mathf.Clamp01(-along / surfaceVelocity.magnitude);
+            if (along < cap)
+                rb.AddForce(pushDir * pushAccel, ForceMode.Acceleration);
+
+            // Pirinç topu: istenen yöne dik kayma yerde yavaşça söner (keskin dönüş). Sınırın üstündeki
+            // momentuma (iniş, savrulma) ve havadaki harekete dokunmaz.
+            if (rice != null && IsGrounded && knockbackTimer <= 0f && rice.lateralGrip > 0f
+                && surfaceVelocity.magnitude <= cap * 1.05f && pushDir.sqrMagnitude > 1e-4f)
+            {
+                Vector3 dir = pushDir.normalized;
+                Vector3 lateral = surfaceVelocity - dir * Vector3.Dot(surfaceVelocity, dir);
+                Velocity -= Vector3.ClampMagnitude(lateral, rice.lateralGrip * moveDir.magnitude * Time.fixedDeltaTime);
+                surfaceVelocity = Vector3.ProjectOnPlane(Velocity, up);
+            }
         }
 
         // Savrulduktan hemen sonra fren yok: savrulma kısa kesilmesin.
@@ -200,6 +240,9 @@ public class TemariController : MonoBehaviour, ISlowable
         }
         // Toprağın yuvarlanma direnci: her durumda hıza karşı koyar (tuş basılıyken de, yokuş aşağı da).
         if (surface != null) brake += surface.rollingResistance;
+        // Pirinç topunun yuvarlanma direnci: düzde hafif, eğimde söner (yokuş aşağı momentum korunur).
+        if (rice != null)
+            brake += rice.rollingResistance * (1f - Mathf.Clamp01(SlopeAngle / Mathf.Max(0.01f, settings.coastSlopeAngle)));
         if (brake <= 0f) return;
 
         float newSpeed = Mathf.MoveTowards(speed, target, brake * Time.fixedDeltaTime);
@@ -229,6 +272,53 @@ public class TemariController : MonoBehaviour, ISlowable
             spin = Vector3.MoveTowards(spin, Vector3.zero, step);
 
         rb.angularVelocity = spin;
+    }
+
+    // ------------------------------------------------------------------ pirinç topu
+
+    /// <summary>Rigidbody ve collider'a pirinç topu değerlerini uygular; ayar kapalıysa orijinalleri geri yükler.</summary>
+    void ApplyRiceBody()
+    {
+        RiceBallPhysicsSettings rice = Rice;
+        SphereCollider col = GetComponent<SphereCollider>();
+        if (rice != null)
+        {
+            rb.mass = Mathf.Max(0.01f, rice.mass);
+            rb.angularDrag = Mathf.Max(0f, rice.angularDrag);
+            if (rice.material != null) col.sharedMaterial = rice.material;
+            // Dolu küre: I = 0.4·m·r². Collider değişmez, yalnız dönüş ağırlığı ayarlanır.
+            rb.inertiaTensor = Vector3.one * (0.4f * rb.mass * radius * radius * Mathf.Max(0.1f, rice.inertiaScale));
+            rb.inertiaTensorRotation = Quaternion.identity;
+        }
+        else
+        {
+            rb.mass = origMass;
+            rb.angularDrag = origAngularDrag;
+            col.sharedMaterial = origMaterial;
+            rb.ResetInertiaTensor();
+        }
+        riceApplied = rice != null;
+    }
+
+    /// <summary>
+    /// Yerdeyken topu yüzeye hafifçe bastırır (tümsek ve tepelerde kopmayı azaltır) ve inişte geri sekmeyi söndürür.
+    /// Zıplama, mochi/savrulma, dash ve buhar sırasında uygulanmaz; yatay hıza dokunmaz.
+    /// </summary>
+    void ApplyAdhesion(float dt)
+    {
+        if (landingTimer > 0f) landingTimer -= dt;
+        RiceBallPhysicsSettings rice = Rice;
+        if (rice == null || !IsGrounded || knockbackTimer > 0f || groundIgnoreTimer > 0f || IsDashing) return;
+        if (SteamVent.AnyPlayerInside || SlopeAngle > rice.adhesionMaxSlope) return;
+
+        float away = Vector3.Dot(Velocity, groundNormal);   // yüzeyden uzaklaşma hızı
+        // Yalnız top yüzeyden ayrılmaya başlarken (tümsek/tepe) bastırır. Düzde yuvarlanırken ya da bir köşeye
+        // doğru giderken (away ≤ 0) kuvvet yok; yoksa top basamak köşesine bastırılıp daha çok fırlar.
+        if (away <= 0.02f || away > rice.adhesionReleaseSpeed) return;
+        rb.AddForce(-groundNormal * rice.adhesion, ForceMode.Acceleration);
+
+        if (landingTimer > 0f)
+            Velocity -= groundNormal * (away * rice.landingAbsorb);
     }
 
     // ------------------------------------------------------------------ zıplama

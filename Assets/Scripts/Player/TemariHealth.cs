@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// Kalpler, hasar, düşme ve respawn (GDD slayt 8).
-/// - 5 kalp. Düşmek: -1 kalp ve level başına dönüş. Süre akmaya devam eder.
+/// - 5 kalp. Düşmek: -1 kalp ve son checkpoint'e (yoksa level başına) dönüş. Süre akmaya devam eder.
 /// - Hasar aldıktan sonra kısa süre hasar almaz (Wasabi için, hafta 5'te kullanılacak).
 /// Temari objesine eklenir.
 /// </summary>
@@ -16,7 +16,7 @@ public class TemariHealth : MonoBehaviour
     [SerializeField] float invulnerableSeconds = 1f;
     [Tooltip("Top bu yüksekliğin altına inerse düşmüş sayılır.")]
     [SerializeField] float fallY = -10f;
-    [Tooltip("Boş bırakılırsa topun sahnedeki başlangıç konumu kullanılır.")]
+    [Tooltip("Level başı. Boş bırakılırsa topun sahnedeki başlangıç konumu kullanılır. Checkpoint'ler oyun sırasında değiştirir.")]
     [SerializeField] Transform spawnPoint;
     [Tooltip("GEÇİCİ: oyun durumu yöneticisi gelene kadar, kalp bitince kalpleri doldurup başa döndürür.")]
     [SerializeField] bool temporaryReviveOnDeath = true;
@@ -62,7 +62,16 @@ public class TemariHealth : MonoBehaviour
         return true;
     }
 
-    /// <summary>Topu level başına taşır. Toplanan malzemelere dokunmaz.</summary>
+    /// <summary>Düşüşte dönülecek nokta (son checkpoint ya da level başı; boşsa başlangıç konumu).</summary>
+    public Transform RespawnPoint => spawnPoint;
+
+    /// <summary>Checkpoint'ler çağırır: sonraki düşüşte bu noktaya dönülür.</summary>
+    public void SetRespawnPoint(Transform point)
+    {
+        if (point != null) spawnPoint = point;
+    }
+
+    /// <summary>Topu son checkpoint'e (yoksa level başına) taşır. Toplanan malzemelere dokunmaz.</summary>
     public void Respawn()
     {
         controller.Teleport(spawnPoint != null ? spawnPoint.position : startPosition);

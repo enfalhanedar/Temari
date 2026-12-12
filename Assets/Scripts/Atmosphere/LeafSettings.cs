@@ -29,6 +29,16 @@ public class LeafSettings : ScriptableObject
     [Range(1, 100)] public int maxPerTree = 40;
     [Tooltip("Yaprak boyu aralığı (m).")]
     public Vector2 treeLeafSize = new Vector2(0.12f, 0.2f);
+    [Header("Oyun içi: yaprak kartlı (mutfak) ağaçlar")]
+    [Tooltip("Yukarıdaki yoğunluğun geçerli olduğu taç alanı (m²). Daha geniş taçlarda yaprak sayısı alanla artar. Momentum ağaçlarını etkilemez.")]
+    [Min(1f)] public float cardTreeReferenceArea = 36f;
+    [Tooltip("Alanla artışın en fazla çarpanı.")]
+    [Min(1f)] public float cardTreeMaxDensity = 12f;
+    [Tooltip("Kartlı ağaç başına aynı anda en fazla yaprak.")]
+    [Min(1)] public int cardTreeMaxLeaves = 400;
+    [Tooltip("Kartlı ağaçlarda yaprak boyu çarpanı (oyun kamerasından okunabilsin).")]
+    [Min(0.1f)] public float cardTreeLeafScale = 1.5f;
+
     [Tooltip("Düşme hızı aralığı (m/s). Yaprak, tacın yüksekliğine göre tam yere inerken küçülüp kaybolur.")]
     public Vector2 fallSpeed = new Vector2(0.45f, 0.75f);
     [Tooltip("Rüzgârın yaprakları sürükleme gücü (WindZone etkisinin çarpanı).")]

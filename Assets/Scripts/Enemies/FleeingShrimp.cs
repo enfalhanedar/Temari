@@ -6,7 +6,7 @@ public enum ShrimpHopState { Idle, Curling, Airborne }
 /// <summary>
 /// Temari yaklaşınca zıplayarak kaçan karides (GDD: ortalama 6 m/s).
 /// Döngü: kıvrıl (yerinde) -> sıçra (ileri) -> in. Platformdan düşmez: zıplamanın ineceği
-/// yerde zemin yoksa ya da arada duvar varsa başka bir yön dener.
+/// yerde zemin yoksa ya da arada duvar varsa başka bir yön dener. ZoneConstraint varsa bölgesinin dışına zıplamaz.
 /// Eğimli zeminde iniş noktası zemine oturtulur; yokuş yukarı ve aşağı zıplayabilir,
 /// ama groundCheckDepth'ten büyük yükseklik farkına ya da maxSlope'tan dik yüzeye zıplamaz.
 /// Bu script yalnızca kök objeyi yerde ilerletir; gövdenin bükülmesi ve zıplama yayı
@@ -45,6 +45,7 @@ public class FleeingShrimp : MonoBehaviour, ISlowable, IRiceAimTarget, IRiceTarg
     Vector3 hopEnd;
     float footOffset;   // kök objenin zeminden yüksekliği; inişte korunur
     Collider body;
+    ZoneConstraint zone;    // varsa karides bu bölgenin dışına zıplamaz
     float glueTimer;
     float pendingGlue;                  // havadayken yapıştırıldıysa inince başlayacak süre
     float lastRiceHit = float.NegativeInfinity;
@@ -63,6 +64,7 @@ public class FleeingShrimp : MonoBehaviour, ISlowable, IRiceAimTarget, IRiceTarg
     void OnEnable()
     {
         body = GetComponent<Collider>();
+        zone = GetComponent<ZoneConstraint>();
         RiceTargets.Register(this);
     }
 
@@ -230,6 +232,8 @@ public class FleeingShrimp : MonoBehaviour, ISlowable, IRiceAimTarget, IRiceTarg
         if (Vector3.Angle(ground.normal, Vector3.up) > settings.maxSlope) return false;
 
         landing = ground.point + Vector3.up * footOffset;
+        // Bölge sınırı (ZoneConstraint): iniş noktası ve yolun ortası izinli bölgede olmalı.
+        if (zone != null && (!zone.Allows(landing) || !zone.Allows(origin + dir * (distance * 0.5f)))) return false;
         return true;
     }
 

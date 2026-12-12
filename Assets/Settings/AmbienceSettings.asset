@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 58793bb120e926840af62660d660fba3, type: 3}
+  m_Name: AmbienceSettings
+  m_EditorClassIdentifier: 
+  shaderWindScale: 1
+  gustInfluence: 0.7
+  breathPeriod: 3.4
+  breathAmount: 0.03
+  steamRate: 3.5
+  steamLifetime: {x: 2.2, y: 3.4}
+  steamSize: {x: 0.9, y: 1.6}
+  steamRiseSpeed: 0.9
+  steamColor: {r: 1, g: 0.97, b: 0.92, a: 0.22}
+  contactHeight: 0.7
+  contactFade: 2.5
+  shadowDistance: 60
+  shadowCascades: 2

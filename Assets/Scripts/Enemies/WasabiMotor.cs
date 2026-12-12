@@ -4,6 +4,7 @@ using UnityEngine;
 /// Wasabi'nin fiziği ve yürüyüşü. Karar vermez: WasabiBrain nereye ve ne hızla gideceğini söyler.
 /// - Rigidbody ile yerçekimine bağlı yürür; rampada yüzeye paralel hareket eder ve durunca kaymaz.
 /// - Önünde duvar varsa, zemin yoksa, düşüş çok derinse ya da yüzey çok dikse o yöne yürümez.
+/// - ZoneConstraint varsa izinli bölgenin dışına ve yasak bölgelere adım atmaz.
 /// - Pirinç atışıyla yavaşlatılabilir (ISlowable).
 /// Kök objeye eklenir; görsel model alt objededir ve bu script ona dokunmaz.
 /// </summary>
@@ -31,6 +32,7 @@ public class WasabiMotor : MonoBehaviour, ISlowable, IRiceAimTarget
     float slowTimer;
     float slowMultiplier = 1f;
     Collider body;
+    ZoneConstraint zone;    // varsa izinli bölgenin dışına ve yasak bölgelere adım atmaz
 
     // Pirinç atışının hedef yardımı için.
     public Vector3 AimPoint => body != null ? body.bounds.center : transform.position;
@@ -57,6 +59,7 @@ public class WasabiMotor : MonoBehaviour, ISlowable, IRiceAimTarget
             frictionCombine = PhysicMaterialCombine.Minimum, bounceCombine = PhysicMaterialCombine.Minimum,
         };
         radius = col.bounds.extents.y;
+        zone = GetComponent<ZoneConstraint>();
         if (settings == null) Debug.LogError("WasabiMotor: Settings alanı boş.", this);
     }
 
@@ -126,6 +129,12 @@ public class WasabiMotor : MonoBehaviour, ISlowable, IRiceAimTarget
     public bool CanStepTowards(Vector3 direction)
     {
         if (settings == null || direction == Vector3.zero) return true;
+
+        // Bölge (ZoneConstraint): izinli yerdeyken izinsiz yere adım atmaz. Savrulup dışarı düştüyse her yöne
+        // yürüyebilir; beyin onu bölgeye geri götürür.
+        if (zone != null && zone.Allows(transform.position)
+            && !zone.Allows(transform.position + direction * (radius + settings.edgeProbeDistance)))
+            return false;
 
         // Duvar: önünde yürünemeyecek kadar dik bir yüzey (Temari ve trigger'lar sayılmaz).
         if (Physics.SphereCast(transform.position, radius * 0.7f, direction, out RaycastHit wall,

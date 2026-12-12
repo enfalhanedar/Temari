@@ -20,7 +20,54 @@ public class BlenderModelPostprocessor : AssetPostprocessor
     bool InModelFolder => assetPath.Replace('\\', '/').StartsWith(Settings.modelFolder);
 
     /// <summary>Kurallar değişince artırılır: Unity Blender modellerini kendiliğinden yeniden içe aktarır.</summary>
-    public override uint GetVersion() => 2;
+    public override uint GetVersion() => 3;
+
+    /// <summary>Mutfak (Level 1) FBX'leri: ek kurallar yalnızca bunlara uygulanır, Momentum Arena etkilenmez.</summary>
+    bool InKitchenFolder => assetPath.Replace('\\', '/').Contains("/Level01_Kitchen/");
+
+    /// <summary>
+    /// Blender Custom Properties (ör. chopstick'in speedMultiplier'ı) BlenderUserProperties bileşenine yazılır.
+    /// </summary>
+    void OnPostprocessGameObjectWithUserProperties(GameObject go, string[] names, object[] values)
+    {
+        if (!InKitchenFolder) return;
+        BlenderUserProperties props = null;
+        for (int i = 0; i < names.Length; i++)
+        {
+            float v;
+            switch (values[i])
+            {
+                case float f: v = f; break;
+                case double d: v = (float)d; break;
+                case int n: v = n; break;
+                default: continue;
+            }
+            if (props == null) props = go.AddComponent<BlenderUserProperties>();
+            props.values.Add(new BlenderUserProperties.Entry { name = names[i], value = v });
+        }
+    }
+
+    /// <summary>
+    /// Yeni gelen dokular (ilk import) için doğru tip: normal map'ler NormalMap, yaprak kartları alpha'lı ve
+    /// mip seviyelerinde kapsamayı koruyan (uzaktan bakınca kartlar incelip kaybolmaz). Mevcut dokulara dokunulmaz.
+    /// </summary>
+    void OnPreprocessTexture()
+    {
+        if (!assetImporter.importSettingsMissing) return;
+        string path = assetPath.Replace('\\', '/');
+        if (!path.StartsWith(Settings.modelFolder)) return;
+        var importer = (TextureImporter)assetImporter;
+        string file = System.IO.Path.GetFileNameWithoutExtension(path);
+        if (file.Contains("_nor_gl") || file.EndsWith("_Normal"))
+            importer.textureType = TextureImporterType.NormalMap;
+        if (file.EndsWith("Cards") || file.Contains("Cards_"))
+        {
+            importer.alphaIsTransparency = true;
+            importer.mipMapsPreserveCoverage = true;
+            importer.alphaTestReferenceValue = 0.45f;
+        }
+        if (file.EndsWith("_2k")) importer.maxTextureSize = 1024;      // mutfak için 1K yeterli
+    }
 
     void OnPreprocessModel()
     {

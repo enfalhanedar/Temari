@@ -9,6 +9,7 @@ using UnityEngine.SceneManagement;
 /// ilk ihtiyaç duyulduğunda kendiliğinden kurulur. Sahneye bir şey eklemek ya da elle bake etmek gerekmez.
 /// - Trigger'lar ve Rigidbody'ye bağlı (hareket eden) collider'lar sayılmaz: Temari, düşmanlar, malzemeler,
 ///   dönen chopstick'ler yüzey değildir.
+/// - Yürünemez işaretli LevelZone'lar (blocksNavigation) ağdan çıkarılır.
 /// - Ajan ölçüsü (yarıçap, boy, en dik eğim, basamak) çağıran düşmanın ayarlarından gelir.
 /// </summary>
 public static class LevelNavMesh
@@ -18,6 +19,9 @@ public static class LevelNavMesh
     {
         public float radius, height, maxSlope, stepHeight;
     }
+
+    /// <summary>Unity'nin yerleşik "Not Walkable" alanı.</summary>
+    const int NotWalkableArea = 1;
 
     static NavMeshDataInstance instance;
     static int builtSceneHandle = -1;
@@ -43,6 +47,17 @@ public static class LevelNavMesh
                                       new List<NavMeshBuildMarkup>(), sources);
         sources.RemoveAll(s => !IsWalkableSource(s.component as Collider));
         if (sources.Count == 0) return false;
+
+        // Yürünemez işaretli bölgeler (LevelZone.blocksNavigation, ör. tabak kaidesi): rotalar etrafından dolaşır.
+        foreach (LevelZone zone in Object.FindObjectsOfType<LevelZone>())
+        {
+            if (!zone.BlocksNavigation) continue;
+            sources.Add(new NavMeshBuildSource
+            {
+                shape = NavMeshBuildSourceShape.ModifierBox, transform = zone.BoxMatrix, size = zone.BoxSize,
+                area = NotWalkableArea,
+            });
+        }
 
         NavMeshBuildSettings settings = NavMesh.GetSettingsByID(0);
         settings.agentRadius = agent.radius;

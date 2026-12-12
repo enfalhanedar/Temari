@@ -117,6 +117,11 @@ static class MenuBuilder
 
         var menu = panel.gameObject.AddComponent<MenuPanel>();
         Assign(menu, ("content", card));
+
+        // Prefab'a kapalı kaydedilir: editörde sahnenin üstünde karartmalı paneller görünmesin.
+        // MenuPanel.Show ilk açılışta kendini kurar (Init), bu yüzden Awake'in çalışmaması sorun değil.
+        panel.GetComponent<CanvasGroup>().alpha = 0f;
+        panel.gameObject.SetActive(false);
         return menu;
     }
 

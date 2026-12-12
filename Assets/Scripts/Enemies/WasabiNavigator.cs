@@ -59,8 +59,8 @@ public class WasabiNavigator : MonoBehaviour
         return corners[corner];
     }
 
-    /// <summary>Merkezin çevresinde, rotayla ulaşılabilen rastgele bir nokta (dolaşma hedefi).</summary>
-    public bool TryRandomDestination(Vector3 center, float radius, out Vector3 point)
+    /// <summary>Merkezin çevresinde, rotayla ulaşılabilen rastgele bir nokta (dolaşma hedefi). accept verilirse onu da sağlamalı.</summary>
+    public bool TryRandomDestination(Vector3 center, float radius, out Vector3 point, System.Predicate<Vector3> accept = null)
     {
         point = center;
         if (!HasNavMesh || !Sample(transform.position, 1.5f, out Vector3 from)) return false;
@@ -69,6 +69,7 @@ public class WasabiNavigator : MonoBehaviour
             Vector2 r = Random.insideUnitCircle * radius;
             if (!Sample(center + new Vector3(r.x, 0f, r.y), 3f, out Vector3 candidate)) continue;
             if (Flat(candidate - transform.position).magnitude < 2f) continue;
+            if (accept != null && !accept(candidate)) continue;
             if (!NavMesh.CalculatePath(from, candidate, NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete) continue;
             point = candidate;
             repathTimer = 0f;

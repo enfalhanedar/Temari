@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 57723bfbf3c29854e9170258e2b883a8, type: 3}
+  m_Name: SoftBodySettings
+  m_EditorClassIdentifier: 
+  contactFlatten: 0.05
+  contactSoftness: 0.12
+  contactBulge: 0.6
+  flattenSpeedFalloff: 0.04
+  releaseTime: 0.09
+  rollStretch: 0.008
+  airStretch: 0.014
+  dashStretch: 0.12
+  maxStretch: 0.16
+  stretchStiffness: 120
+  stretchDamping: 0.9
+  impactThreshold: 1.5
+  impactSquash: 0.07
+  wallSquashScale: 0.8
+  maxSquash: 0.22
+  squashStiffness: 260
+  squashDamping: 0.85
+  flattenNormalBlend: 0.5

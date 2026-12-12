@@ -7,8 +7,11 @@ Team Sushi tarafından geliştirilen, Unity tabanlı 3D platform oyunu. Oyuncu b
 - **Değişiklikleri kullanıcı uygular.** Yapılacakları adım adım Türkçe anlat. Açıkça istenmedikçe dosya düzenleme; sahne (`.unity`) ve `.meta` dosyalarına hiçbir koşulda dokunma.
 - Unity Editor adımlarını menü yoluyla tarif et (ör. Add Component → Capsule Collider). Anlatım kısa ve somut olsun.
 - Hata ayıklarken önce sahne dosyasını ve ilgili script'i oku; varsayımla ilerleme.
-- Çalışan her adımın sonunda commit + push hatırlat ve commit mesajı öner.
-- **Bu dosya ilerleme takibi tutmaz.** Mevcut durumu `Assets/Scripts` altındaki script'lerden, sahne dosyasından ve commit geçmişinden (`.git/logs/HEAD`) belirle; sıradaki işi yol haritasıyla karşılaştırarak bul. Bu dosyada değişikliği yalnızca bir kural ya da tasarım kararı değiştiğinde öner.
+- Çalışan her adımın sonunda commit hatırlat ve commit mesajı öner. **Push'u kullanıcı kendisi, istediği zaman yapar.**
+- İlerleme yalnızca en alttaki **Güncel durum** bölümünde kısaca tutulur. Ayrıntı için `Assets/Scripts`, sahne ve commit geçmişine (`.git/logs/HEAD`) bak. Diğer bölümleri yalnızca bir kural ya da tasarım kararı değiştiğinde değiştir.
+- Unity MCP ile gerçekten test edilmemiş hiçbir şeyi "test edildi" ya da "çalışıyor" diye raporlama.
+- Rastgele optimizasyon yapma, görsel kaliteyi düşürme. Çalışan mekanikleri ve Momentum Arena'yı koru.
+- İndirme yapmadan önce açık onay al. MCP `execute_code`'u `safety_checks:false` ile çalıştırma.
 
 ## Sürüm kontrolü
 
@@ -24,7 +27,10 @@ Team Sushi tarafından geliştirilen, Unity tabanlı 3D platform oyunu. Oyuncu b
 
 ## Teknik esaslar
 
-- **Platform:** Unity 2022.3.49f1 (sabit sürüm, yükseltilmez), 3D URP, C#, hedef Windows PC.
+- **Platform:** Unity 2022.3.49f1 (sabit sürüm, yükseltilmez), Built-in Render Pipeline, Linear renk uzayı, C#, hedef Windows PC. URP'ye geçilmez; materyaller Standard ya da projeye ait Built-in shader'lardır (`Assets/Art/Shaders`). Görüntü efektleri Post Processing v2 paketiyle yapılır.
+- **Sahneler ve akış:** `MainMenu` → `Level01_Kitchen` (sokak lokantası mutfağı) → `Level02_MomentumArena`. Sıra `Assets/Data/LevelList.asset`'ten okunur; her sahne Build Settings'te de bulunur. Momentum Arena'nın haritası, mekanikleri ve görselleri korunur.
+- **Sanat hattı:** Blender modelleme ve asset üretimi içindir; nihai görsel kalite (ışık, gölge, sis, post-processing, rüzgâr, sıvı, partikül, animasyon) Unity'de, gerçek oyun kamerasında değerlendirilir. Blender kaynakları (`../Blender`, script'ler `../Blender/scripts`) düzenlenebilir kalır; Unity'ye FBX olarak `Assets/Art/Blender/<Level>` altına export edilir. Tarz V2'dir: sıcak, cozy, stilize Japon; fotogerçekçi değil. Ek paket ve shader bağımlılığı yalnızca gerektiğinde eklenir.
+- **Yedek ve korunan objeler:** Blender dosyası değiştirilmeden önce `../Blender/backups` altına yedeklenir. `USER_WIP_Protected` collection'ındaki kişisel WIP modellere dokunulmaz.
 - **Giriş:** Eski Input Manager. Tüm tuş ve fare okumaları `TemariInput` üzerinden yapılır; başka hiçbir script doğrudan `Input` çağırmaz.
 - **Ayarlar:** Sayısal değerler ScriptableObject'lerde tutulur, koda sabit olarak gömülmez. Yeni bir sistemin ayarları mevcut bir ayar asset'ine ya da kendi ScriptableObject'ine eklenir.
 - **Haberleşme:** Modüller C# event'leriyle haberleşir (ör. `OrderManager.IngredientCollected`, `TemariHealth.HeartsChanged`, `GameManager.StateChanged`). UI ve ses yalnızca bu event'leri dinler.
@@ -61,7 +67,8 @@ Her level bir sipariş fişiyle başlar. Oyuncu fişteki malzemeleri toplar; tar
 | Dash | 2 m, 2 s bekleme |
 | Zıplama yüksekliği | 1 m |
 | Kalp | 5 |
-| Level 1 süresi | 60 s |
+| Level 1 (mutfak) süresi | 150 s |
+| Level 2 (Momentum Arena) süresi | 60 s |
 | Karides hızı | 6 m/s |
 | Pirinç atışı | 3 s bekleme; hedefi 2 s boyunca %50 yavaşlatır |
 
@@ -89,3 +96,135 @@ Aşamalar sırayla tamamlanır.
 ## Yayın notu
 
 Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuya açık biçimde dağıtılacaksa build, yamalı bir 2022.3 sürümüyle (62f2 veya üzeri) alınmalıdır.
+
+## Araçlar ve MCP
+
+- **Unity MCP:** CoplayDev `unity-mcp` paketi (`Packages/manifest.json`). Ekran görüntüleri `output_folder: Library/ClaudeCaptures` altına alınır. Sahneyi yalnızca editör kaydeder (`manage_scene save`).
+- **Blender MCP:** `blender` ve `blenderwright` sunucuları canlı Blender 5.3'e bağlanır (`C:\Program Files (x86)\Steam\steamapps\common\Blender\blender.exe`).
+- **Koordinat dönüşümü:** Unity = (−x_b, z_b, −y_b).
+- **Level01 hattı:**
+  1. Faz script'leri: `../Blender/scripts/temari_kitchen_phaseN_*.py` (lib: `temari_kitchen_lib.py`).
+  2. `temari_kitchen_export.py`, FBX'leri `Assets/Art/Blender/Level01_Kitchen` altına yazar.
+  3. Unity'de refresh → **Temari > Kitchen > Build Level** → sahneyi kaydet.
+  - Obje adları sabittir; Unity FBX parçalarını adla eşler. `_COL` objeleri collider'dır.
+- **Manuel Unity düzenlemeleri:** Build Level bunları korur (`LevelBuildLedger`). Blender değişmeden önce **Temari > Kitchen > Export Scene Edits** çalıştırılır (`../Blender/sync/Level01_Kitchen_unity_edits.json`), ardından `temari_apply_unity_edits.py` `run(save=False)`. Son senkron: 2026-12-09, 0 fark.
+- **Bot testi (execute_code, C# 6):**
+  - Döngü `EditorApplication.update` ile kurulur; top `rb.AddForce` ile sürülür.
+  - Klonlanmış `TemariSettings` (braking 0) reflection ile `settings` alanına atanır.
+  - Oyun açık tutulur: private `SetState(Playing)` ve `TimeLeft = 150` reflection ile.
+  - Unity odakta değilken oyun zamanı yavaş akar.
+
+## Blender çalışma kuralları (Level01)
+
+- **Tek doğruluk kaynağı, kayıtlı Blender sahnesidir:** `C:\Users\enfal_3mm7nhb\OneDrive\Masaüstü\Temari_Kitchen_recovered_v11.blend` (2026-12-12; v10 + collider senkronu). `_v10`, `_v9` ve `_v8` yedek olarak durur. Bu dosya kullanıcının elle yaptığı son düzenlemeleri içerir.
+  - `../Blender/Temari_Kitchen.blend` eskidir (Faz 8, 2026-12-09); referans alınmaz. Dosyanın yerini veya adını yalnızca kullanıcı değiştirir.
+- **Elle yapılan düzenlemeler korunur:** eklemeler, silmeler, transformlar ve geometri. Faz script'leri (özellikle `temari_kitchen_phase10_terrace.py`) sahnedeki objeleri yeniden üretir ve bu düzenlemeleri siler. Bu yüzden **mevcut objelere karşı tekrar çalıştırılmaz.** Gerekirse yalnızca belirli bir obje için, kullanıcı onayıyla ve önce yedek alınarak hedefli değişiklik yapılır.
+- Script'lerdeki ve bu dosyanın eski sürümlerindeki ölçüler **geçersizdir**. Konum ve ölçü her zaman sahneden okunur.
+- **Sahneye dokunmadan önce:**
+  - Yedek alınır: `bpy.ops.wm.save_as_mainfile(copy=True)` ile `../Blender/backups` altına.
+  - Ana dosya kullanıcı onayı olmadan kaydedilmez.
+  - `USER_WIP_Protected`'a dokunulmaz.
+- **Salt okunur inceleme:** `blender.exe -b --factory-startup <dosya> --python <script>` kullanılır ve hiçbir şey kaydedilmez. Canlı oturumdaki dosya değiştirilmez.
+- **Kullanıcı onayına bağlı adımlar:** export, Unity asset güncellemesi, Build Level ve sahne değişikliği.
+
+## Level01_Kitchen
+
+- **Top fiziği:** yarıçap 0.6. Hız 5, ivme 20, airControl 0.5, zıplama vy ≈ 4.43, boost 8, dash 13.3 m/s × 0.15 s. Sürtünme 0.6, sekme 0.
+- **Rota:** High Shelf → 5 senbei kraker + Senbei Saibashi (doğuya) → torii → Sakura Terrace → `GP_SeiroDeck` inişi → buhar sepetleri A → B → C → nijiriguchi → salon.
+  - Deck, Momentum Arena tarzı kavisli rampadır; **kullanıcı bu kıvrımı çok seviyor.**
+- **Buhar (SteamVent):** değerler korunur.
+  - `PropSettings`: lift 15, maxRise 4, horizontalDrag 1.4, centering 1.2.
+  - Sepet başına taban, yükseklik, yarıçap, slack ve drift değerleri `STEAM_Vent_*` marker'larının custom property'lerinde durur. Sepetler (`GP_Seiro_A/B/C`) y −18.55 ekseninde, x 39.8 / 35.38 / 31.06.
+- **Nijiriguchi:** kōshi duvarın doğu yüzü (x 28.95, y −16.3..−20.2, eşik 12). Engawa üstü 7.0, ocak (`GP_SteamHearth`) 7.78.
+
+## Güncel durum (2026-12-11)
+
+- **Commit bekliyor:** Faz 8 (makisu tezgâhı), Unity'de bot ile test edildi.
+  - Öneri: `feat(level01): add makisu deck that turns senbei momentum into seiro steam`
+- **Senbei + Sakura Terrace + Seiro bölümü:** Faz 10 v8'in üzerine kullanıcının elle yaptığı düzenlemeler eklendi.
+  - Eski yerleşim kararları (Faz 9, Faz 10 v1–v8 ölçüleri, eski sepet tablosu) bu düzenlemelerle **geçersizdir**.
+  - 2026-12-11 13:40'ta export edildi ve Unity'ye işlendi (aşağıda "Unity entegrasyonu").
+- **Kayıtlı sahnede elle yapılan önemli değişiklikler** (v8 betiğinin ürettiği hale göre; korunur):
+  - `ART_Terrace_Pavilion`: taşındı (37.93, −9.79, 13.6), z'de 25.6° döndürüldü, 1.273 ölçeklendi, geometrisi değişti (kuzeye y 5.07'ye kadar uzanıyor).
+  - `ART_Terrace_Torii` x 43.65. `ART_Sakura_Hero_Wood` ve `_Cards` (+0.14, −0.10, +0.04) kaydırıldı.
+  - High Shelf çevresi:
+    - `GP_HighShelf.001/.002`, `GP_MochiStand_01.001` ve `KIT_Guard_Dansu_East.001` eklendi.
+    - `GP_Geta` ve `KIT_Guard_HighShelf_East` silindi.
+    - `HZ_Chop_C2` y −0.19'a; `GP_AvocadoDish`, `GP_Mochi_01/02`, `GP_MochiStand_01` (ölçekli) ve `KIT_Wagashi_Set` kuzeye taşındı.
+    - `GP_Taikobashi` y ölçeği 1.344.
+    - `SPAWN_Checkpoint_02` taşınıp döndürüldü.
+  - Geometrisi düzenlenenler: `GP_SakuraTerrace`, `GP_SeiroDeck`, `GP_MainCounter_Bowl`, `GP_RafterTray`, `KIT_Guard_PrepTable_C1A/B`, `ART_Cat`.
+- **Collider senkronu (2026-12-11, kayıtlı sahneye işlendi, 00:50):** yedek `Temari_Kitchen_before_colsync_20261211_004212.blend`.
+  - Taşınan görsellerin `_COL`'leri yeni yerlerine alındı: mochi, stand, taikobashi, wagashi.
+  - `GP_SakuraTerrace_COL` içindeki köşk ve torii parçaları güncellendi; köşk çitine collider eklendi.
+  - 22 sakura dal hull'u yeniden üretildi.
+  - `GP_SeiroDeck_COL`'ün düz bölgesi görselle eşitlendi (7.78).
+  - Kâse, tepsi, tansu ve C1A/B korkuluk collider'ları yeni geometriye uyduruldu.
+  - `.001/.002` objeler kalıcı adlar ve `_COL` aldı. Eşleme `../Blender/sync/Level01_Kitchen_name_map.json` dosyasında; eski adlar `temari_renamed_from` property'sinde. Mevcut adlar değişmedi.
+  - Export denetimi: tüm objeler bir modülde, noktalı ad yok.
+- **v9, 2026-12-11 13:12 (kullanıcı kaydetti):** temizlik, köşk rampası, köşkü taşıyan dal ve deck kenarları/sepet A dolgusu üzerine **kullanıcının son elle düzenlemeleri.** Bunlar önceki tüm talimatların yerine geçer.
+  - `GP_SeiroDeck` geometrisi, köşkü taşıyan dal (`ART_Sakura_Hero_Wood` içinde; köşk zeminine bilerek değer) ve `GP_MainCounter_Bowl` olduğu gibi korunur. Bowl'a hiç dokunulmaz; mevcut hali kalır.
+  - Bu ayarlardan sonra yalnız UV düzeltmesi yapıldı (v9'a 13:21'de kaydedildi; yedek `Temari_Kitchen_v9_user_1312_before_uvfix_20261211_131313.blend`). Deck'in düz bölümü, kenarları ve dolgusu (KM_TerracePlanks) dünya kutu projeksiyonu 0.5 ile, 22 KM_DarkWood yüzü 0.481 ile. Dalda UV'si çökmüş 28 yüz (eklenen budak ve taban kapağı) kutu 0.455 ile.
+- **Ağlayan sakura yaprakları (v9'a 13:30'da kaydedildi; yedek `Temari_Kitchen_v9_before_weeping_foliage_20261211_132518.blend`):** Hero kart formatına geçti.
+  - `ART_Sakura_Weeping_Cards` (1893 kart, AM_SakuraCards) ve `_Shell` (AM_SakuraShell, yalnız tepe tacında) `ART_Foliage`'da. Wind R = gövdeden uzaklık + sarkma, G = tel başına faz, B = AO.
+  - Eski çiçek ve shell yüzleri `ART_Sakura_Weeping_Blossom` olarak `ART_Legacy_Foliage`'a taşındı (export dışı). `ART_Sakura_Weeping`'te yalnız gövde ve dallar kaldı; bunlar değişmedi.
+- **Unity entegrasyonu (2026-12-11 13:40–13:45):** Unity sahnesi kaydedildi. Yedekler:
+  - Blender: `Temari_Kitchen_v9_saved_before_unity_integration_20261211_133603.blend`.
+  - Unity (sahne, FBX, Textures, Materials/Blender, ayarlar): `Unity_Level01_before_integration_20261211_133603/`.
+  - Export Scene Edits: 0 fark.
+  - `GP_SeiroDeck_COL`: eksik parçalara 26 dışbükey hull eklendi (2 fener direği, 6 ayak, taş tabanlar). Rampa yüzeyi değişmedi; dış kenarda 0.1–0.25 m yüksek kalıyor.
+  - Hero dal hull'ları güncel dalı zaten kapsıyor (≤ 5 cm), değişmedi.
+  - Collider değişikliği ve export'un UV'ye işlediği mapping, kullanıcı onayıyla v9'a kaydedildi (13:45). Kopya: `Temari_Kitchen_v9_after_deck_colsync_export_20261211_134317.blend`.
+  - Build Level: 20 obje taşındı, `Level01_Kitchen_Cat` korundu, `GP_Geta` ve `KIT_Guard_HighShelf_East` kalktı, `Checkpoint_02` yeni işarete taşındı. Yeni materyal: `AM_Blossom_B`.
+  - Referanssız eski tek parça `Level01_Kitchen.fbx` (+ `.meta`) kullanıcı onayıyla Geri Dönüşüm Kutusu'na taşındı; kopyası Unity yedeğinde.
+  - Setup Leaves: `FallingLeaves_ART_Sakura_Weeping` eklendi. İki sakura da `AM_SakuraCards`/`AM_SakuraShell` (Temari/Foliage) kullanıyor.
+  - Denetim: eksik script, materyal ya da mesh yok. Console'da yalnız bowl'un kendini kesen poligon uyarısı var (bowl'a dokunulmaz).
+- **Steam Backdrop açıldı (v9'a 14:22'de kaydedildi; yedek `Temari_Kitchen_v9_before_steam_backdrop_20261211_141624.blend`). 14:25'te export edildi, Build Level çalıştı ve Unity sahnesi kaydedildi (Unity yedeği `Unity_Level01_before_backdrop_*`).**
+  - Export, `KIT_SteamBackdrop_COL`'a UV ekledi; bu yalnız canlı oturumda, v9'a kaydedilmedi.
+  - `KIT_SteamBackdrop`: 7.26 m kirişinin üstü değişmedi. Sıva panel kirişin üstünde başlıyor.
+  - Sürekli taş taban yerine üç taş ayak var. Zemine inen direkler yalnız ocaklar arasında (x 32.9, 36.8) ve doğu ucunda (42.6). Ateş ağızlarının önündeki dört direk kirişte bitiyor.
+  - Batı çıkmasını bir dirsek payandası taşıyor.
+  - `KIT_SteamBackdrop_COL`: üst duvar kutusu (7.26–11.2) ile direk ve taş ayak kutuları. Zemindeki top artık backdrop ile ocak arasındaki boşluğa girebilir.
+- **Yumuşak pirinç topu (2026-12-11, commit bekliyor):** `TemariSoftBody` + `SoftBodySettings` (`Assets/Settings/SoftBodySettings.asset`). Yalnız görsel; yemek modeli ve malzeme köşeleri her karede deforme edilir. Yalnız Level01'deki Temari'ye eklendi; diğer levellerde bileşen eklenip asset atanır.
+  - `ShrimpTemari.fbx` Read/Write açıldı (gerekli). Yedek: `../Blender/backups/Unity_before_softbody_*`.
+  - Bot ölçümü: yerde %4 yassılma, 5 m/s %3.7 / 8 m/s %5.7 uzama, 3 m düşüşte %18 ezilme, salınımsız ~0.3 s'de toparlanma. Editörde ~0.8 ms/kare.
+- **Pirinç topu fiziği (2026-12-11, commit bekliyor, test yarım):** `RiceBallPhysicsSettings` (`Assets/Settings/RiceBallPhysics.asset`) + `TemariRice.physicMaterial`. `TemariController.riceBall` alanı yalnız Level01'de atandı. Boşsa ya da `enabled` kapalıysa orijinal davranış geri gelir. `SteamVent.AnyPlayerInside` eklendi (buharda tutunma kapalı). Yedek: `../Blender/backups/Unity_before_ricephysics_*`.
+  - Botla test edildi (tutunma düzde de açıkken): senbei 5/8 m/s ve zıplamalı, buhar A→B→C→kapı, deck 5 m/s orijinalle aynı. Deck 8 m/s tepede havada kalma 0.91 → ~0.65 s.
+  - Basamağa 8 m/s çarpmada fırlama 3.0 → 3.6 m/s'ye çıktı. Düzeltildi: tutunma yalnız top yüzeyden ayrılırken uygulanıyor. **Düzeltme test edilmedi;** Unity test sırasında kapandı. Mochi ve dash da ayrıca test edilmedi.
+- **v10 (2026-12-12 19:40, export edilmedi):** Kullanıcı v9'da terası, köşkü, toriiyi, hero sakurayı, `KIT_Ground_Garden` ve `GP_SeiroDeck`'i +3.862 m x'e taşıdı. Ayrıca gölet, tsukubai ve senbei'leri düzenledi; `GP_Senbei_01/04` silindi, `GP_Senbei_02.001` eklendi. Bunlar korunur.
+  - `GP_SeiroDeck` düz bölümü ocağa kadar uzatıldı. x 46.55'in batısı −3.862 kaydırıldı, aradaki yüzler uzatıldı. Batı ucu x 40.85'te sepet A'yı sarıyor. Kıvrımlı iniş değişmedi. UV'ler dünyaya sabit (0.5).
+  - `GP_SeiroDeck_COL`: deck'le senkronlandı. Düz bölgede fark ≤ 8 mm.
+    - Görselsiz 11 hull silindi: eski batı ayak çifti ve 2 fener direği.
+    - Batı uçta kenar collider'larının 8.63'e çıkan uçları 7.98'e indirildi.
+    - Deck yüzeyi boyunca görünmez engel taraması temiz.
+  - Yedekler: `Temari_Kitchen_v9_before_deck_extend_20261212_192704.blend`, `Temari_Kitchen_v9_deck_extended_before_orphan_hulls_20261212_193525.blend`.
+- **v11 (2026-12-12):** v10'daki eski collider'lar güncel görsele senkronlandı. Görsel geometriye ve deck'e dokunulmadı. Yedek: `Temari_Kitchen_v10_before_colsync_20261212_194324.blend`.
+  - Transform senkronu: `GP_SakuraTerrace_COL`, `ART_Sakura_Hero_Wood_B00–B22_COL`, `DEC_Tsukubai_Basin_COL`, `GP_Senbei_02/03/05_COL`, `GP_SenbeiSaibashi_COL` ve `GP_KoshiLanding_COL` (180° dönmüştü), görselin taşınma/dönme/ölçek farkıyla taşındı. Pivot görselle aynı kalır (kırılan senbei için).
+  - `GP_Senbei_02.001_COL` eklendi (02'nin kopyası). Görseli silinen `GP_Senbei_01/04_COL`, `GP_Geta_COL` ve `KIT_Guard_HighShelf_East_COL` silindi.
+  - `GP_SakuraTerrace_COL`: köşk çitinin taşınmadan kalan eski hull'u (0.8 m boşlukta görünmez duvar) yeni çit hull'uyla değiştirildi; teras çitinin batıda görselsiz kalan ucu kırpıldı; 8 teras ayağına hull eklendi.
+  - `GP_KoshiLanding_COL`: dönmeyle engawa üstüne gelen 2 direk ve 2 taş tabana hull eklendi.
+  - `SPAWN_Checkpoint_06` terasla birlikte +3.862 x'e taşındı (47.86, −4.5); önceki yerinde ayak hull'una 0.27 m'deydi.
+  - Doğrulama: COL köşelerinin görsele uzaklığı hero/tsukubai/saibashi ≈ 0, teras ≤ 0.10, koshi ≤ 0.03, senbei ≤ 0.17 (tasarım gereği, baseline'la aynı). Teras ve deck boyunca top yüksekliği taraması temiz; kalan küçük farklar kapsam dışı eski objelerde (`GP_Seiro_A_COL` 0.51, bonsai 0.32, `GP_WasabiSign_COL` 0.31).
+- **v11 Unity entegrasyonu (2026-12-12 20:00–20:10, Unity sahnesi kaydedildi):**
+  - `GP_Senbei_02.001` → `GP_Senbei_07` (+ `_COL`; eski ad `temari_renamed_from`'da, `name_map.json` güncellendi). 01/04 adları silinmiş kraker oldukları için kullanılmadı. Senbei sayısı ve yerleşimi değişmedi.
+  - `GP_Seiro_A_COL` incelendi, değiştirilmedi: görsel sepet açık (taban 7.3), collider ağızda (8.3) kapaklı. Kapak buhar tabanıyla aynı seviyede; kaldırılırsa top sepete düşüp buhara giremez.
+  - v10 ↔ v11 görsel karşılaştırması: 568 görsel obje; mesh, UV, materyal ve transform aynı. Yalnız yeniden adlandırma ve `SPAWN_Checkpoint_06` farklı.
+  - Hedefli export: Architecture, Gameplay, Nature, Markers, Collision, Foliage. Counters, Props, Decor, Cat ve SenbeiKit değişmediği için export edilmedi. Ardından Build Level (2 yeni, 5 taşındı, 1 eski obje kaldırıldı, 4 kırılan senbei, 7 checkpoint).
+  - Senbei 02/03/05'in parça tutucuları eski kurulumdan orijinde kalmıştı; parçalar 10–19 m ötede beliriyordu. Tutucular senbei'lerin altına taşındı (Undo'lu sahne düzenlemesi).
+  - Oyunda test edildi (Unity MCP, play mode): 4 senbei kırıldı, parçalar ≤ 0.5 m içinde çıktı ve hepsi yeniden oluştu. Checkpoint_06 respawn noktası oldu, top teras collider'ı üstünde durdu. Koshi direk collider'ları görselin yerinde. Console'da hata yok.
+  - Yalnız statik doğrulandı: diğer collider senkronları, markerlar, Level02 (değişmedi), ayar/materyal/doku asset'leri (yedekle aynı).
+  - Unity override'ları Blender'a döndürüldü (kullanıcı onayıyla, 2026-12-12). Kullanıcı 2026-12-11 15:04'te Unity'de `GP_Senbei_02/03`, `GP_SenbeiSaibashi` ve `GP_KoshiLanding`'i (+ `_COL`'leri) elle taşımıştı. Bu 8 objenin transform override'ları Reset Selected To Blender ile kaldırıldı; bileşenleri (BreakableSenbei vb.) korundu. 02 ve 03'ün parça tutucuları yeni yerlerine taşındı. Oyunda test edildi: 4 senbei kırılıp yeniden oluştu, top saibashi ve koshi üstünde durdu, Console temiz. Eski override değerleri `../Blender/sync/Level01_Kitchen_unity_edits.json` (20:03) ve yedek sahnede (`Unity_Level01_before_v11_sync_20261212_200322/Scenes/`).
+  - Yedekler: Blender `Temari_Kitchen_v11_before_unity_finalize_20261212_200014.blend`, Unity `Unity_Level01_before_v11_sync_20261212_200322/`.
+- **Açık noktalar:**
+  - Hero sakura gövdesinin zemin kısmında (≈ 43.2, −6.1, z < 5.5) collider yok; düşme bölgesinde olduğu için oynanışı etkilemiyor. Eski durum.
+  - `Pieces_Senbei_01/04/06` (+ Crumbs) tutucuları sahnede artık senbei'si olmadan duruyor; parçaları kapalı, görünmez. Silinmedi.
+  - `Level01_Kitchen_Cat` modülü kediyi dünya merkezinde ikinci kez gösteriyor (entegrasyondan önce de vardı). Asıl kedi Props içinde.
+  - `GP_Hashioki_C1_COL` görselinden farklı modülde. Bu eski bir durum.
+  - Foliage export'unda bahçe azalealarında materyal-slot uyarıları var.
+- **Fizik test edilmedi** (Unity MCP artık bağlı, bot testi yapılmadı):
+  - kraker atlayışları,
+  - deck inişi (v8: %51 ortalama, tepede kopma riski),
+  - A'ya iniş,
+  - C → kapı drift'i,
+  - kestirmeler.
+- **Yedekler** `../Blender/backups/` altında (en yenisi `Temari_Kitchen_v11_before_unity_finalize_20261212_200014.blend`, Unity: `Unity_Level01_before_v11_sync_20261212_200322/`). Kurtarma kaynakları masaüstündeki `Temari_Kitchen_45868_autosave*.blend` dosyaları; bunlar silinmez.

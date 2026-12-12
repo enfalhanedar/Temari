@@ -11,6 +11,7 @@ public enum WasabiState { Wander, Notice, Chase, Search, Recover }
 /// - Temari'yi görünce (mesafe + kat farkı + arada görüşü kapatan engel yok) kısa bir irkilmeyle kovalar.
 /// - Gözden kaybedince son gördüğü yere gider; forgetSeconds içinde bulamazsa dolaşmaya döner.
 /// - Temari'ye çarpınca kısa süre dinlenir.
+/// - ZoneConstraint varsa: bölgesinin dışındaki Temari'yi görmez, dolaşma hedeflerini bölge içinden seçer.
 /// Durum değişiklikleri olay olarak yayınlanır; animasyon, ses ve efekt bunları dinler.
 /// </summary>
 [RequireComponent(typeof(WasabiMotor))]
@@ -33,6 +34,7 @@ public class WasabiBrain : MonoBehaviour
 
     WasabiMotor motor;
     WasabiNavigator navigator;
+    ZoneConstraint zone;      // varsa: bölge dışındaki Temari görülmez, dolaşma hedefleri bölge içinden seçilir
     Vector3 home;
     Vector3 wanderDestination;
     bool hasWanderDestination;
@@ -47,6 +49,7 @@ public class WasabiBrain : MonoBehaviour
     {
         motor = GetComponent<WasabiMotor>();
         navigator = GetComponent<WasabiNavigator>();
+        zone = GetComponent<ZoneConstraint>();
         if (settings == null) Debug.LogError("WasabiBrain: Settings alanı boş.", this);
     }
 
@@ -143,7 +146,8 @@ public class WasabiBrain : MonoBehaviour
         {
             Vector3 center = settings.roamRadius > 0f ? home : transform.position;
             float radius = settings.roamRadius > 0f ? settings.roamRadius : 12f;
-            hasWanderDestination = navigator.TryRandomDestination(center, radius, out wanderDestination);
+            hasWanderDestination = navigator.TryRandomDestination(center, radius, out wanderDestination,
+                                                                  zone != null ? zone.Allows : (System.Predicate<Vector3>)null);
             if (!hasWanderDestination) return false;
         }
         GoTo(wanderDestination, settings.wanderSpeed);
@@ -193,6 +197,8 @@ public class WasabiBrain : MonoBehaviour
     bool CanSeeTarget(float range)
     {
         if (target == null || !target.gameObject.activeInHierarchy) return false;
+        // Bölge dışındaki (ör. tabak kaidesindeki ya da arenadan inmiş) Temari takip edilmez.
+        if (zone != null && !zone.Allows(target.position)) return false;
         Vector3 to = target.position - transform.position;
         if (Mathf.Abs(to.y) > settings.maxHeightDifference) return false;
         to.y = 0f;
