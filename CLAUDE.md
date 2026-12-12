@@ -15,7 +15,8 @@ Team Sushi tarafından geliştirilen, Unity tabanlı 3D platform oyunu. Oyuncu b
 
 ## Sürüm kontrolü
 
-- Commit ve push normalde **GitHub Desktop** üzerinden kullanıcı tarafından yapılır. Kullanıcı açıkça isterse Claude git CLI ile commit ve push yapabilir (force-push yok).
+- Commit ve push'u **yalnızca kullanıcı**, GitHub Desktop üzerinden elle yapar. Claude, kullanıcının o iş için açık izni olmadan commit oluşturmaz, push yapmaz, geçmişi değiştirmez (reset, amend, rebase, force-push).
+- Commit mesajlarına **hiçbir koşulda** Claude veya Anthropic co-author satırı (`Co-Authored-By: Claude …`) ya da başka bir Claude imzası eklenmez.
 - Commit mesajları İngilizce ve Conventional Commits formatındadır: `type(scope): description`
   - Tipler: `feat`, `fix`, `refactor`, `chore`, `docs`, `balance` (denge ve ayar değerleri).
   - Açıklama küçük harfle başlar, emir kipindedir (`add`, `fix`, `remove`), nokta ile bitmez ve yaklaşık 60 karakteri geçmez.
@@ -139,7 +140,7 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
 
 ## Güncel durum (2026-12-12)
 
-- **Git (2026-12-12):** Önceki tüm Level01 çalışması (Faz 8 makisu tezgâhı, yumuşak top, pirinç topu fiziği, v11 entegrasyonu) checkpoint commit `b9a7dcb` ile, hareketli senbei ayrı commit ile `origin/main`'e gönderildi.
+- **Git (2026-12-12):** Önceki tüm Level01 çalışması (Faz 8 makisu tezgâhı, yumuşak top, pirinç topu fiziği, v11 entegrasyonu) checkpoint commit `42ad275` ile, hareketli senbei `23546ac` ile `origin/main`'de. İki commit'teki Claude co-author satırı kullanıcı onayıyla kaldırıldı (içerik, yazar ve tarih aynı; force-with-lease). Eski haller yalnız yerel `backup/before-trailer-removal` dalında (`d202e6f`), GitHub'a gönderilmedi.
 - **Senbei + Sakura Terrace + Seiro bölümü:** Faz 10 v8'in üzerine kullanıcının elle yaptığı düzenlemeler eklendi.
   - Eski yerleşim kararları (Faz 9, Faz 10 v1–v8 ölçüleri, eski sepet tablosu) bu düzenlemelerle **geçersizdir**.
   - 2026-12-11 13:40'ta export edildi ve Unity'ye işlendi (aşağıda "Unity entegrasyonu").
