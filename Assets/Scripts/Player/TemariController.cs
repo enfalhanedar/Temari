@@ -55,6 +55,8 @@ public class TemariController : MonoBehaviour, ISlowable
     float slowTimer;
     float slowMultiplier = 1f;
     float speedMultiplier = 1f;         // başka sistemlerin istediği hız sınırı çarpanı (ör. nişan alırken)
+    Collider carryCollider;             // en son taşıyan zemin (GetComponent önbelleği)
+    IMovingGround carryGround;
     Vector3 groundNormal = Vector3.up;  // altındaki yüzeyin yönü; eğimde yukarı-dışarı bakar
     float knockbackTimer;               // savrulduktan sonra fren uygulanmayan süre
     float fallSpeed;                    // havadayken ulaşılan en yüksek düşüş hızı (iniş olayı için)
@@ -145,7 +147,11 @@ public class TemariController : MonoBehaviour, ISlowable
         bool wasGrounded = IsGrounded;
         IsGrounded = hit && groundIgnoreTimer <= 0f;
         groundNormal = IsGrounded ? groundHit.normal : Vector3.up;
-        if (IsGrounded) UpdateSurface(groundHit.collider);
+        if (IsGrounded)
+        {
+            UpdateSurface(groundHit.collider);
+            CarryWithGround(groundHit.collider);
+        }
 
         // İniş: havadayken en yüksek düşüş hızı izlenir, yere değince bir kez bildirilir.
         if (!IsGrounded) fallSpeed = Mathf.Max(fallSpeed, -Velocity.y);
@@ -156,6 +162,22 @@ public class TemariController : MonoBehaviour, ISlowable
             landingTimer = Rice != null ? Rice.landingAbsorbTime : 0f;
         }
         coyoteTimer = IsGrounded ? settings.jumpForgiveness : coyoteTimer - dt;
+    }
+
+    /// <summary>
+    /// Hareket eden zeminde (IMovingGround) top, zeminin bu adımdaki kaymasıyla birlikte taşınır.
+    /// Hıza dokunulmaz: zeminden ayrılınca ek itme olmaz.
+    /// </summary>
+    void CarryWithGround(Collider ground)
+    {
+        if (ground != carryCollider)
+        {
+            carryCollider = ground;
+            carryGround = ground != null ? ground.GetComponent<IMovingGround>() : null;
+        }
+        if (carryGround == null) return;
+        Vector3 d = carryGround.StepDelta;
+        if (d.sqrMagnitude > 0f) rb.position += d;
     }
 
     /// <summary>Altındaki collider'ın fizik materyalinden zemin türünü bulur; değişince bildirir.</summary>

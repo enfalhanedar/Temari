@@ -9,6 +9,7 @@ using UnityEngine;
 /// - senbeiRespawnTime sonra, üstünde/içinde top yoksa küçükten büyüyerek yeniden oluşur.
 /// Kurulum: Temari > Kitchen > Build Level, GP_Senbei_XX_COL collider'larına ekler; parçalar SenbeiKit FBX'inden.
 /// Ses ve efekt olayları dinler. Ayarlar PropSettings'te.
+/// Aynı objede SenbeiMotion varsa senbei sağa sola kayar; görsel, parçalar ve kırıntılar kaymayı izler.
 /// </summary>
 [RequireComponent(typeof(Collider))]
 public class BreakableSenbei : MonoBehaviour
@@ -30,6 +31,7 @@ public class BreakableSenbei : MonoBehaviour
     const float GrowTime = 0.25f;
 
     Collider col;
+    SenbeiMotion motion;  // isteğe bağlı: senbei sağa sola kayar
     State state;
     float timer, crumbTimer;
     Vector3 visualPos, visualScale;
@@ -40,14 +42,24 @@ public class BreakableSenbei : MonoBehaviour
     Collider temariCollider;
     Bounds home;          // collider kapalıyken bounds sıfır döner; yerleşim başta saklanır
     readonly Collider[] overlap = new Collider[8];
+    Vector3 VisualHome;   // görselin dünya konumu (kayma yokken)
+
+    /// <summary>Kayan senbei'nin merkezden şu anki kayması (hareketsizse sıfır).</summary>
+    Vector3 Shift => motion != null ? motion.Offset : Vector3.zero;
+    /// <summary>Senbei'nin şu anki yerleşimi (kaymayla birlikte).</summary>
+    Bounds Home { get { Bounds b = home; b.center += Shift; return b; } }
+    /// <summary>Çatlamadan kırılmaya süre: SenbeiMotion'da ayarlıysa o, değilse PropSettings.</summary>
+    float CrackTime => motion != null && motion.crackTime > 0f ? motion.crackTime : settings.senbeiCrackTime;
 
     void Awake()
     {
         col = GetComponent<Collider>();
+        motion = GetComponent<SenbeiMotion>();
         home = col.bounds;
         if (settings == null) Debug.LogError("BreakableSenbei: Settings alanı boş.", this);
         if (visual != null)
         {
+            VisualHome = visual.position;
             visualPos = visual.localPosition;
             visualRot = visual.localRotation;
             visualScale = visual.localScale;
@@ -94,21 +106,26 @@ public class BreakableSenbei : MonoBehaviour
         {
             case State.Cracking:
             {
-                float k = Mathf.Clamp01(timer / settings.senbeiCrackTime);
+                float k = Mathf.Clamp01(timer / CrackTime);
                 if (visual != null)
                 {
                     // Artan titreşim ve bir yana çökme.
                     float shake = settings.senbeiShake * k;
                     visual.localPosition = visualPos + new Vector3(
                         Mathf.Sin(timer * 61f) * shake, -k * k * settings.senbeiShake, Mathf.Cos(timer * 53f) * shake);
+                    if (motion != null) visual.position += motion.Offset;
                     visual.localRotation = visualRot * Quaternion.AngleAxis(settings.senbeiTilt * k * k, Vector3.Cross(Vector3.up, tilt))
                                            * Quaternion.Euler(0f, Mathf.Sin(timer * 47f) * settings.senbeiTilt * 0.3f * k, 0f);
                 }
                 crumbTimer -= dt;
                 if (crumbTimer <= 0f) { EmitCrumbs(2); crumbTimer = 0.12f; }
-                if (timer >= settings.senbeiCrackTime) Break();
+                if (timer >= CrackTime) Break();
                 break;
             }
+            case State.Whole:
+                // Görsel, collider'la birlikte kayar (top taşınmadığı için fizik adımındaki kaymayla eşleşir).
+                if (motion != null && visual != null) visual.position = VisualHome + motion.Offset;
+                break;
             case State.Broken:
             {
                 // Parçalar ömrünün son üçte birinde küçülüp kaybolur.
@@ -129,6 +146,7 @@ public class BreakableSenbei : MonoBehaviour
                 // Hafif taşarak yerine oturur (0.6 -> 1.05 -> 1).
                 float s = k < 0.7f ? Mathf.Lerp(0.6f, 1.05f, k / 0.7f) : Mathf.Lerp(1.05f, 1f, (k - 0.7f) / 0.3f);
                 if (visual != null) visual.localScale = visualScale * s;
+                if (motion != null && visual != null) visual.position = VisualHome + motion.Offset;
                 if (k >= 1f) { state = State.Whole; Restored?.Invoke(); }
                 break;
             }
@@ -146,13 +164,13 @@ public class BreakableSenbei : MonoBehaviour
             visual.localRotation = visualRot;
             visual.gameObject.SetActive(false);
         }
-        Vector3 center = home.center;
+        Vector3 center = Home.center;
         for (int i = 0; i < pieces.Length; i++)
         {
             Rigidbody rb = pieces[i];
             if (rb == null) continue;
             Transform t = rb.transform;
-            t.SetPositionAndRotation(piecePos[i], pieceRot[i]);
+            t.SetPositionAndRotation(piecePos[i] + Shift, pieceRot[i]);
             t.localScale = pieceScale[i];
             rb.gameObject.SetActive(true);
             rb.isKinematic = false;
@@ -185,7 +203,7 @@ public class BreakableSenbei : MonoBehaviour
     /// <summary>Yeniden oluşacağı yerde top var mı (topun içinde belirmesin).</summary>
     bool TemariInside()
     {
-        Bounds b = home;
+        Bounds b = Home;
         int n = Physics.OverlapBoxNonAlloc(b.center, b.extents + Vector3.one * 0.1f, overlap, Quaternion.identity, ~0,
                                            QueryTriggerInteraction.Ignore);
         for (int i = 0; i < n; i++)
@@ -197,7 +215,7 @@ public class BreakableSenbei : MonoBehaviour
     void EmitCrumbs(int count)
     {
         if (crumbs == null || count <= 0) return;
-        Bounds b = home;
+        Bounds b = Home;
         crumbs.transform.position = new Vector3(b.center.x, b.min.y, b.center.z);
         crumbs.Emit(count);
     }

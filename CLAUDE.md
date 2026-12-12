@@ -15,7 +15,7 @@ Team Sushi tarafından geliştirilen, Unity tabanlı 3D platform oyunu. Oyuncu b
 
 ## Sürüm kontrolü
 
-- Commit ve push **GitHub Desktop** üzerinden yapılır; komut satırında git yoktur. Commit'leri kullanıcı atar.
+- Commit ve push normalde **GitHub Desktop** üzerinden kullanıcı tarafından yapılır. Kullanıcı açıkça isterse Claude git CLI ile commit ve push yapabilir (force-push yok).
 - Commit mesajları İngilizce ve Conventional Commits formatındadır: `type(scope): description`
   - Tipler: `feat`, `fix`, `refactor`, `chore`, `docs`, `balance` (denge ve ayar değerleri).
   - Açıklama küçük harfle başlar, emir kipindedir (`add`, `fix`, `remove`), nokta ile bitmez ve yaklaşık 60 karakteri geçmez.
@@ -137,10 +137,9 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
   - Sepet başına taban, yükseklik, yarıçap, slack ve drift değerleri `STEAM_Vent_*` marker'larının custom property'lerinde durur. Sepetler (`GP_Seiro_A/B/C`) y −18.55 ekseninde, x 39.8 / 35.38 / 31.06.
 - **Nijiriguchi:** kōshi duvarın doğu yüzü (x 28.95, y −16.3..−20.2, eşik 12). Engawa üstü 7.0, ocak (`GP_SteamHearth`) 7.78.
 
-## Güncel durum (2026-12-11)
+## Güncel durum (2026-12-12)
 
-- **Commit bekliyor:** Faz 8 (makisu tezgâhı), Unity'de bot ile test edildi.
-  - Öneri: `feat(level01): add makisu deck that turns senbei momentum into seiro steam`
+- **Git (2026-12-12):** Önceki tüm Level01 çalışması (Faz 8 makisu tezgâhı, yumuşak top, pirinç topu fiziği, v11 entegrasyonu) checkpoint commit `b9a7dcb` ile, hareketli senbei ayrı commit ile `origin/main`'e gönderildi.
 - **Senbei + Sakura Terrace + Seiro bölümü:** Faz 10 v8'in üzerine kullanıcının elle yaptığı düzenlemeler eklendi.
   - Eski yerleşim kararları (Faz 9, Faz 10 v1–v8 ölçüleri, eski sepet tablosu) bu düzenlemelerle **geçersizdir**.
   - 2026-12-11 13:40'ta export edildi ve Unity'ye işlendi (aşağıda "Unity entegrasyonu").
@@ -185,10 +184,10 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
   - Sürekli taş taban yerine üç taş ayak var. Zemine inen direkler yalnız ocaklar arasında (x 32.9, 36.8) ve doğu ucunda (42.6). Ateş ağızlarının önündeki dört direk kirişte bitiyor.
   - Batı çıkmasını bir dirsek payandası taşıyor.
   - `KIT_SteamBackdrop_COL`: üst duvar kutusu (7.26–11.2) ile direk ve taş ayak kutuları. Zemindeki top artık backdrop ile ocak arasındaki boşluğa girebilir.
-- **Yumuşak pirinç topu (2026-12-11, commit bekliyor):** `TemariSoftBody` + `SoftBodySettings` (`Assets/Settings/SoftBodySettings.asset`). Yalnız görsel; yemek modeli ve malzeme köşeleri her karede deforme edilir. Yalnız Level01'deki Temari'ye eklendi; diğer levellerde bileşen eklenip asset atanır.
+- **Yumuşak pirinç topu (2026-12-11):** `TemariSoftBody` + `SoftBodySettings` (`Assets/Settings/SoftBodySettings.asset`). Yalnız görsel; yemek modeli ve malzeme köşeleri her karede deforme edilir. Yalnız Level01'deki Temari'ye eklendi; diğer levellerde bileşen eklenip asset atanır.
   - `ShrimpTemari.fbx` Read/Write açıldı (gerekli). Yedek: `../Blender/backups/Unity_before_softbody_*`.
   - Bot ölçümü: yerde %4 yassılma, 5 m/s %3.7 / 8 m/s %5.7 uzama, 3 m düşüşte %18 ezilme, salınımsız ~0.3 s'de toparlanma. Editörde ~0.8 ms/kare.
-- **Pirinç topu fiziği (2026-12-11, commit bekliyor, test yarım):** `RiceBallPhysicsSettings` (`Assets/Settings/RiceBallPhysics.asset`) + `TemariRice.physicMaterial`. `TemariController.riceBall` alanı yalnız Level01'de atandı. Boşsa ya da `enabled` kapalıysa orijinal davranış geri gelir. `SteamVent.AnyPlayerInside` eklendi (buharda tutunma kapalı). Yedek: `../Blender/backups/Unity_before_ricephysics_*`.
+- **Pirinç topu fiziği (2026-12-11, test yarım):** `RiceBallPhysicsSettings` (`Assets/Settings/RiceBallPhysics.asset`) + `TemariRice.physicMaterial`. `TemariController.riceBall` alanı yalnız Level01'de atandı. Boşsa ya da `enabled` kapalıysa orijinal davranış geri gelir. `SteamVent.AnyPlayerInside` eklendi (buharda tutunma kapalı). Yedek: `../Blender/backups/Unity_before_ricephysics_*`.
   - Botla test edildi (tutunma düzde de açıkken): senbei 5/8 m/s ve zıplamalı, buhar A→B→C→kapı, deck 5 m/s orijinalle aynı. Deck 8 m/s tepede havada kalma 0.91 → ~0.65 s.
   - Basamağa 8 m/s çarpmada fırlama 3.0 → 3.6 m/s'ye çıktı. Düzeltildi: tutunma yalnız top yüzeyden ayrılırken uygulanıyor. **Düzeltme test edilmedi;** Unity test sırasında kapandı. Mochi ve dash da ayrıca test edilmedi.
 - **v10 (2026-12-12 19:40, export edilmedi):** Kullanıcı v9'da terası, köşkü, toriiyi, hero sakurayı, `KIT_Ground_Garden` ve `GP_SeiroDeck`'i +3.862 m x'e taşıdı. Ayrıca gölet, tsukubai ve senbei'leri düzenledi; `GP_Senbei_01/04` silindi, `GP_Senbei_02.001` eklendi. Bunlar korunur.
@@ -215,6 +214,11 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
   - Yalnız statik doğrulandı: diğer collider senkronları, markerlar, Level02 (değişmedi), ayar/materyal/doku asset'leri (yedekle aynı).
   - Unity override'ları Blender'a döndürüldü (kullanıcı onayıyla, 2026-12-12). Kullanıcı 2026-12-11 15:04'te Unity'de `GP_Senbei_02/03`, `GP_SenbeiSaibashi` ve `GP_KoshiLanding`'i (+ `_COL`'leri) elle taşımıştı. Bu 8 objenin transform override'ları Reset Selected To Blender ile kaldırıldı; bileşenleri (BreakableSenbei vb.) korundu. 02 ve 03'ün parça tutucuları yeni yerlerine taşındı. Oyunda test edildi: 4 senbei kırılıp yeniden oluştu, top saibashi ve koshi üstünde durdu, Console temiz. Eski override değerleri `../Blender/sync/Level01_Kitchen_unity_edits.json` (20:03) ve yedek sahnede (`Unity_Level01_before_v11_sync_20261212_200322/Scenes/`).
   - Yedekler: Blender `Temari_Kitchen_v11_before_unity_finalize_20261212_200014.blend`, Unity `Unity_Level01_before_v11_sync_20261212_200322/`.
+- **Hareketli senbei (2026-12-12):** `SenbeiMotion` (Props) dört senbei'yi geçiş yönüne dik (Unity z) sinüsle kaydırır; `BreakableSenbei` görseli, parçaları ve kırıntıları kaymaya göre taşır. Top, `IMovingGround` üzerinden `TemariController`'da konumla taşınır (hıza dokunulmaz, itme yok). Collider kinematik Rigidbody ile ışınlanır.
+  - Inspector değerleri (rota sırası 02 → 03 → 07 → 05; genlik m / periyot s / faz / kırılma s): 0.5/3.4/0/0.8, 0.65/3.0/0.4/0.7, 0.8/2.7/0.75/0.6, 0.45/3.2/0.2/0.7. 05 torii kapısına geçiş için bilerek sakin.
+  - `GP_SenbeiSaibashi` (+ `_COL`) kullanıcının isteğiyle sahnede kapalı (o an Unity ve Blender'da açıktı). Altında güvenlik ağı yok; düşen top respawn olur.
+  - Oyunda test edildi (Unity MCP): düz, öne nişansız ve havada yönsüz 32 atlayıştan 30'u hedefe indi (2 ıska: 07'ye en kötü fazda). Teras geçişi 8/8. Top 3 s boyunca platformda 0 mm kaydı, ek hız 0. Dört senbei hareket halinde kırıldı (parçalar kaymış merkezden ≤ 0.48 m) ve kaldığı fazdan devam ederek yeniden oluştu. Console temiz.
+  - Test edilmedi: gerçek klavye girdisiyle oyun, Level02 (değişmedi).
 - **Açık noktalar:**
   - Hero sakura gövdesinin zemin kısmında (≈ 43.2, −6.1, z < 5.5) collider yok; düşme bölgesinde olduğu için oynanışı etkilemiyor. Eski durum.
   - `Pieces_Senbei_01/04/06` (+ Crumbs) tutucuları sahnede artık senbei'si olmadan duruyor; parçaları kapalı, görünmez. Silinmedi.
@@ -227,4 +231,4 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
   - A'ya iniş,
   - C → kapı drift'i,
   - kestirmeler.
-- **Yedekler** `../Blender/backups/` altında (en yenisi `Temari_Kitchen_v11_before_unity_finalize_20261212_200014.blend`, Unity: `Unity_Level01_before_v11_sync_20261212_200322/`). Kurtarma kaynakları masaüstündeki `Temari_Kitchen_45868_autosave*.blend` dosyaları; bunlar silinmez.
+- **Yedekler** `../Blender/backups/` altında (en yenisi `Temari_Kitchen_v11_saved_before_git_push_20261212_204211.blend`, Unity: `Unity_Level01_before_v11_sync_20261212_200322/`). Kurtarma kaynakları masaüstündeki `Temari_Kitchen_45868_autosave*.blend` dosyaları; bunlar silinmez.
