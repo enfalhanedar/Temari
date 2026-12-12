@@ -43,4 +43,29 @@ public class RiceBallPhysicsSettings : ScriptableObject
     public float lateralGrip = 6f;
     [Tooltip("Ters yöne basınca hızlanmaya eklenen pay (0.5 = %50 daha hızlı döner).")]
     public float reverseAccelBoost = 0.5f;
+
+    // Faz 1 (LEVEL01_ROADMAP): hareket hissi. Hepsi yalnız bu asset atanmış topta (Level01) geçerli;
+    // TemariSettings (Level02 ile ortak) değişmez. Orijinal davranış için parantezdeki değerler.
+
+    [Header("Hızlanma")]
+    [Tooltip("Yerdeki hızlanma ve boost hızlanmasının çarpanı (havadaki kontrol değişmez). Orijinal: 1.")]
+    [Range(0.2f, 1f)] public float accelerationScale = 1f;
+    [Tooltip("Hız sınıra yaklaştıkça hızlanmanın azalma oranı (0 = sabit, 0.6 = sınırda %40'a iner). Kalkış canlı, son hız yumuşak gelir. Orijinal: 0.")]
+    [Range(0f, 0.9f)] public float accelerationFalloff = 0f;
+
+    [Header("Dash çıkışı")]
+    [Tooltip("Dash bitince dash hızının korunan oranı; fazlası aşağıdaki frenle yumuşakça normal hıza iner. Orijinal: 0 (anında normal hıza kesilir).")]
+    [Range(0f, 1f)] public float dashExitSpeedKeep = 0f;
+    [Tooltip("Dash'ten kalan fazla hızın yarı-ömrüne yakın sönme süresi (s); hız üstel olarak normal sınıra iner, yerde ve havada.")]
+    [Min(0.02f)] public float dashExitDecayTime = 0.15f;
+
+    [Header("Havada momentum")]
+    [Tooltip("Boost havada hız sınırını yükseltmesin (havada en çok normal hıza itilir). Orijinal: açık.")]
+    public bool boostInAir = true;
+    [Tooltip("Zıplarken bu yatay hızın (m/s) üstündeki kısım aşağıdaki oranla korunur. 0 = kapalı (orijinal).")]
+    [Min(0f)] public float jumpSpeedSoftCap = 0f;
+    [Tooltip("Zıplarken yumuşak sınırın üstündeki yatay hızın korunan oranı (1 = hepsi, orijinal).")]
+    [Range(0f, 1f)] public float jumpOverSpeedKeep = 1f;
+    [Tooltip("Zıpladıktan sonra havada, normal hız sınırının üstündeki yatay hızın sönme hızı (m/s²). Yokuştan kendiliğinden kopan topa uygulanmaz. Orijinal: 0.")]
+    [Min(0f)] public float airOverSpeedDrag = 0f;
 }

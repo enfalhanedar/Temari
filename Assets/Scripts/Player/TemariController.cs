@@ -61,6 +61,8 @@ public class TemariController : MonoBehaviour, ISlowable
     float knockbackTimer;               // savrulduktan sonra fren uygulanmayan süre
     float fallSpeed;                    // havadayken ulaşılan en yüksek düşüş hızı (iniş olayı için)
     float landingTimer;                 // inişten sonra geri sekmenin söndürüldüğü süre
+    bool dashExiting;                   // dash bitti, kalan fazla hız yumuşakça sönüyor (pirinç topu)
+    bool jumpAirborne;                  // zıplayarak havalandı (havada fazla hız sönümü yalnız bunda)
 
     // Pirinç topu fiziği açılınca değişen Rigidbody/collider değerlerinin orijinalleri (kapatınca geri yüklenir).
     float origMass, origAngularDrag;
@@ -128,6 +130,7 @@ public class TemariController : MonoBehaviour, ISlowable
         UpdateDash(dt, moveDir);
         UpdateStamina(dt, moveDir);
         if (!IsDashing) ApplyMovement(moveDir);
+        ApplyMomentumDecay(dt);
         SettleSpin(dt, moveDir);
         ApplyAdhesion(dt);
         UpdateJump(dt);
@@ -151,6 +154,7 @@ public class TemariController : MonoBehaviour, ISlowable
         {
             UpdateSurface(groundHit.collider);
             CarryWithGround(groundHit.collider);
+            jumpAirborne = false;
         }
 
         // İniş: havadayken en yüksek düşüş hızı izlenir, yere değince bir kez bildirilir.
@@ -197,12 +201,12 @@ public class TemariController : MonoBehaviour, ISlowable
     {
         // Özel zemin (toprak) yalnızca yerdeyken etkiler.
         SurfaceSettings.Surface surface = IsGrounded ? Surface : null;
-        float cap = IsBoosting ? settings.boostSpeed : settings.maxSpeed;
-        if (IsSlowed) cap *= slowMultiplier;
-        cap *= speedMultiplier;
-        float accel = IsBoosting ? settings.boostAcceleration : settings.acceleration;
-        if (!IsGrounded) accel *= settings.airControl;
         RiceBallPhysicsSettings rice = Rice;
+        bool boostPush = IsBoosting && (IsGrounded || rice == null || rice.boostInAir);
+        float cap = MoveCap(boostPush);
+        float accel = boostPush ? settings.boostAcceleration : settings.acceleration;
+        if (!IsGrounded) accel *= settings.airControl;
+        else if (rice != null) accel *= rice.accelerationScale;
         if (surface != null)
         {
             cap *= surface.maxSpeedMultiplier;
@@ -224,6 +228,15 @@ public class TemariController : MonoBehaviour, ISlowable
             float pushAccel = accel;
             if (rice != null && along < 0f && surfaceVelocity.sqrMagnitude > 0.01f)
                 pushAccel *= 1f + rice.reverseAccelBoost * Mathf.Clamp01(-along / surfaceVelocity.magnitude);
+            // Pirinç topu: düzde ve yokuş yukarı hızlanma kademeli (kalkış canlı, son hız yumuşak gelir).
+            // Yokuş aşağı itmede bu yumuşatma kalkar: iniş momentumu orijinaldeki gibi kalır.
+            if (rice != null && IsGrounded)
+            {
+                float downhill = Mathf.Clamp01(-pushDir.normalized.y / Mathf.Sin(Mathf.Max(1f, settings.coastSlopeAngle) * Mathf.Deg2Rad));
+                float progressive = accel > 0f ? 1f / Mathf.Max(0.01f, rice.accelerationScale) : 1f;   // ölçeği geri alır
+                float falloff = along > 0f && cap > 0.01f ? 1f - rice.accelerationFalloff * Mathf.Clamp01(along / cap) : 1f;
+                pushAccel *= Mathf.Lerp(falloff, progressive, downhill);
+            }
             if (along < cap)
                 rb.AddForce(pushDir * pushAccel, ForceMode.Acceleration);
 
@@ -270,6 +283,58 @@ public class TemariController : MonoBehaviour, ISlowable
         float newSpeed = Mathf.MoveTowards(speed, target, brake * Time.fixedDeltaTime);
         // Yalnızca yüzey boyunca olan hız değişir; yüzeye dik bileşen (yerçekimi, temas) korunur.
         Velocity = Velocity - surfaceVelocity + surfaceVelocity / speed * newSpeed;
+    }
+
+    /// <summary>Hız sınırı: boost, yavaşlama ve dış çarpan dahil (zemin türü hariç).</summary>
+    float MoveCap(bool boost)
+    {
+        float cap = boost ? settings.boostSpeed : settings.maxSpeed;
+        if (IsSlowed) cap *= slowMultiplier;
+        return cap * speedMultiplier;
+    }
+
+    /// <summary>
+    /// Pirinç topu (Faz 1): dash'ten kalan fazla yatay hız üstel olarak normal sınıra iner (yerde ve havada);
+    /// zıplayarak havalanan topun sınır üstündeki yatay hızı yavaşça söner. Yokuştan kendiliğinden kopan,
+    /// savrulan ya da mochi'den seken topun momentumuna dokunmaz. Ayar yoksa hiçbir şey yapmaz.
+    /// </summary>
+    void ApplyMomentumDecay(float dt)
+    {
+        RiceBallPhysicsSettings rice = Rice;
+        if (rice == null) { dashExiting = jumpAirborne = false; return; }
+        if (IsDashing || knockbackTimer > 0f) return;
+
+        Vector3 v = Velocity;
+        float hs = new Vector2(v.x, v.z).magnitude;
+        if (hs < 0.01f) { dashExiting = false; return; }
+        float newHs = hs;
+
+        if (dashExiting)
+        {
+            float cap = MoveCap(IsBoosting && IsGrounded);
+            if (hs <= cap + 0.05f) dashExiting = false;
+            else newHs = cap + (hs - cap) * Mathf.Exp(-dt / Mathf.Max(0.02f, rice.dashExitDecayTime));
+        }
+        else if (jumpAirborne && !IsGrounded && rice.airOverSpeedDrag > 0f)
+        {
+            float cap = MoveCap(IsBoosting && rice.boostInAir);
+            if (hs > cap) newHs = Mathf.MoveTowards(hs, cap, rice.airOverSpeedDrag * dt);
+        }
+
+        if (newHs < hs) Velocity = new Vector3(v.x / hs * newHs, v.y, v.z / hs * newHs);
+    }
+
+    /// <summary>Zıplarken yumuşak sınırın üstündeki yatay hızın yalnız bir kısmı korunur (Faz 1).</summary>
+    void LimitJumpSpeed(RiceBallPhysicsSettings rice)
+    {
+        jumpAirborne = true;
+        if (rice.jumpSpeedSoftCap <= 0f || rice.jumpOverSpeedKeep >= 1f || dashExiting) return;
+        Vector3 v = Velocity;
+        float hs = new Vector2(v.x, v.z).magnitude;
+        float soft = rice.jumpSpeedSoftCap;
+        if (hs <= soft) return;
+        float newHs = soft + (hs - soft) * rice.jumpOverSpeedKeep;
+        Velocity = new Vector3(v.x / hs * newHs, v.y, v.z / hs * newHs);
     }
 
     // ------------------------------------------------------------------ dönüş
@@ -359,6 +424,7 @@ public class TemariController : MonoBehaviour, ISlowable
             coyoteTimer = 0f;
             groundIgnoreTimer = 0.15f;
             IsGrounded = false;
+            if (Rice != null) LimitJumpSpeed(Rice);
             Jumped?.Invoke();
         }
     }
@@ -417,9 +483,13 @@ public class TemariController : MonoBehaviour, ISlowable
         if (dashTimer <= 0f)
         {
             // Dash bitince normal hız sınırına dön, yoksa top fırlayıp gider.
+            // Pirinç topu: dash hızının bir kısmı korunur, fazlası ApplyMomentumDecay ile yumuşakça söner.
             dashTimer = 0f;
-            Vector3 end = dashDirection * Mathf.Min(dashSpeed, settings.maxSpeed);
+            RiceBallPhysicsSettings rice = Rice;
+            float keep = rice != null ? rice.dashExitSpeedKeep : 0f;
+            Vector3 end = dashDirection * Mathf.Max(Mathf.Min(dashSpeed, settings.maxSpeed), dashSpeed * keep);
             Velocity = new Vector3(end.x, Velocity.y, end.z);
+            dashExiting = keep > 0f;
         }
     }
 
@@ -433,6 +503,7 @@ public class TemariController : MonoBehaviour, ISlowable
         rb.position = position;
         transform.position = position;
         dashTimer = 0f;
+        dashExiting = jumpAirborne = false;
     }
 
     /// <summary>
@@ -443,6 +514,7 @@ public class TemariController : MonoBehaviour, ISlowable
     {
         Velocity = velocity;
         dashTimer = 0f;
+        dashExiting = jumpAirborne = false;
         knockbackTimer = settings != null ? settings.knockbackGrace : 0f;
     }
 

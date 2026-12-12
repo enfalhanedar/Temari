@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e38b210497168614cb4f26f0c33b1e86, type: 3}
   m_Name: PropSettings
   m_EditorClassIdentifier: 
-  mochiBounceHeight: 3
-  mochiHeldBounceHeight: 4
-  mochiKeepHorizontal: 0.85
+  mochiBounceHeight: 2.2
+  mochiHeldBounceHeight: 3
+  mochiKeepHorizontal: 0.65
   mochiCooldown: 0.25
   mochiSquash: 0.35
   mochiWiden: 0.5

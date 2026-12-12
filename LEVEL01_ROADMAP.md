@@ -14,7 +14,7 @@ Planned refinement work for `Level01_Kitchen`, after the M1/M2 mechanics.
 
 | Phase | Topic | Status |
 |---|---|---|
-| 1 | Player Physics | Planned |
+| 1 | Player Physics | Implemented, awaiting user review (scale: proposal only) |
 | 2 | Blender Art | Planned |
 | 3 | Lighting & Materials | Planned |
 | 4 | Soy Sauce | Planned |
@@ -24,11 +24,17 @@ Planned refinement work for `Level01_Kitchen`, after the M1/M2 mechanics.
 
 ## Phase 1 — Player Physics
 
-- [ ] Excessive acceleration.
-- [ ] Abrupt speed loss after dash.
-- [ ] Excessive horizontal jump distance and airborne momentum.
-- [ ] Excessive Mochi bounce force.
-- [ ] Player, camera and environment scale perception.
+- [x] Excessive acceleration.
+- [x] Abrupt speed loss after dash.
+- [x] Excessive horizontal jump distance and airborne momentum.
+- [x] Excessive Mochi bounce force.
+- [ ] Player, camera and environment scale perception (evaluated; awaiting approval, nothing resized).
+
+Notes (2026-12-12):
+- Level01 only: new fields in `RiceBallPhysicsSettings` (Hızlanma / Dash çıkışı / Havada momentum) and Mochi values in `PropSettings`. `TemariSettings` (shared with Level02) is unchanged.
+- Fallback: the original values are `accelerationScale 1`, `accelerationFalloff 0`, `dashExitSpeedKeep 0`, `boostInAir on`, `jumpSpeedSoftCap 0`, `jumpOverSpeedKeep 1`, `airOverSpeedDrag 0`; Mochi `3 / 4 / 0.85`. Turning off `RiceBallPhysics.enabled` restores the full original controller.
+- Backup: `../Blender/backups/Unity_before_phase1_physics_20261212_213308/`.
+- `TemariInput.Simulated` (editor only) lets the Unity MCP bot press keys in play-mode tests; it is not in builds.
 
 ## Phase 2 — Blender Art
 

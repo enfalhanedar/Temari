@@ -65,6 +65,9 @@ public static class TemariInput
     {
         get
         {
+#if UNITY_EDITOR
+            if (Simulated != null) return Vector2.ClampMagnitude(Simulated.move, 1f);
+#endif
             float x = (Input.GetKey(KeyCode.D) ? 1f : 0f) - (Input.GetKey(KeyCode.A) ? 1f : 0f);
             float y = (Input.GetKey(KeyCode.W) ? 1f : 0f) - (Input.GetKey(KeyCode.S) ? 1f : 0f);
             return Vector2.ClampMagnitude(new Vector2(x, y), 1f);
@@ -74,14 +77,14 @@ public static class TemariInput
     /// <summary>Fare hareketi (kamera için).</summary>
     public static Vector2 Look => new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y"));
 
-    public static bool JumpPressed => Input.GetKeyDown(KeyCode.Space);
+    public static bool JumpPressed => SimPressed(SimKey.Jump) ?? Input.GetKeyDown(KeyCode.Space);
 
     /// <summary>Space basılı tutuluyor mu (ör. mochi'de daha yükseğe sekmek için).</summary>
-    public static bool JumpHeld => Input.GetKey(KeyCode.Space);
+    public static bool JumpHeld => SimHeld(SimKey.Jump) ?? Input.GetKey(KeyCode.Space);
 
-    public static bool BoostHeld => Input.GetKey(KeyCode.LeftShift);
+    public static bool BoostHeld => SimHeld(SimKey.Boost) ?? Input.GetKey(KeyCode.LeftShift);
 
-    public static bool DashPressed => Input.GetKeyDown(KeyCode.LeftControl) || Input.GetMouseButtonDown(1);
+    public static bool DashPressed => SimPressed(SimKey.Dash) ?? (Input.GetKeyDown(KeyCode.LeftControl) || Input.GetMouseButtonDown(1));
 
     public static bool ThrowPressed => Input.GetMouseButtonDown(0);
 
@@ -92,5 +95,35 @@ public static class TemariInput
 
     public static bool ConfirmPressed => Input.GetKeyDown(KeyCode.Return);
 
+#endif
+
+    // ------------------------------------------------------------------ otomatik test (yalnız editör)
+
+    enum SimKey { Jump, Boost, Dash }
+
+#if UNITY_EDITOR
+    /// <summary>
+    /// Yalnız editörde: otomatik oynanış testleri (Unity MCP botu) tuşları bununla taklit eder.
+    /// null iken gerçek girdi okunur. Build'e girmez.
+    /// </summary>
+    public class SimulatedInput
+    {
+        public Vector2 move;
+        public bool jumpHeld, boostHeld;
+        /// <summary>Basış, bu kare numarasında bir kez okunur (Time.frameCount).</summary>
+        public int jumpPressedFrame = -1, dashPressedFrame = -1;
+    }
+
+    public static SimulatedInput Simulated;
+
+    static bool? SimHeld(SimKey k) =>
+        Simulated == null ? (bool?)null : k == SimKey.Jump ? Simulated.jumpHeld : k == SimKey.Boost && Simulated.boostHeld;
+
+    static bool? SimPressed(SimKey k) =>
+        Simulated == null ? (bool?)null
+        : (k == SimKey.Jump ? Simulated.jumpPressedFrame : Simulated.dashPressedFrame) == Time.frameCount;
+#else
+    static bool? SimHeld(SimKey k) => null;
+    static bool? SimPressed(SimKey k) => null;
 #endif
 }

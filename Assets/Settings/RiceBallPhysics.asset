@@ -25,3 +25,11 @@ MonoBehaviour:
   landingAbsorb: 0.7
   lateralGrip: 6
   reverseAccelBoost: 0.5
+  accelerationScale: 0.65
+  accelerationFalloff: 0.55
+  dashExitSpeedKeep: 1
+  dashExitDecayTime: 0.1
+  boostInAir: 0
+  jumpSpeedSoftCap: 5.5
+  jumpOverSpeedKeep: 0.7
+  airOverSpeedDrag: 3
