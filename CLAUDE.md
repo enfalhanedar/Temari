@@ -93,6 +93,15 @@ Aşamalar sırayla tamamlanır.
   2. Wasabi ve dönen çubuklar
   3. Konveyör ve itilebilir kutular
 - **M3 — Cila:** ikonlu HUD, menüler (pause dahil) ve level haritası, yıldız sistemi, sesler, GDD'de tanımlı 5 test.
+- **Level01 iyileştirme fazı:** [`LEVEL01_ROADMAP.md`](LEVEL01_ROADMAP.md) içindeki 7 faz:
+  1. Oyuncu fiziği
+  2. Blender sanatı
+  3. Işık ve materyaller
+  4. Soya sosu
+  5. Etkileşimli çevre
+  6. Malzemeler ve tarifler
+  7. Tutorial ve HUD
+  - Fazlar tek tek ve yalnız kullanıcı onayıyla başlar. İlerleme durumu roadmap'teki tabloda tutulur.
 
 ## Yayın notu
 
