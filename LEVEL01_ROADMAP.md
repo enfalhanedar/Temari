@@ -31,6 +31,7 @@ Planned refinement work for `Level01_Kitchen`, after the M1/M2 mechanics.
 - [ ] Player, camera and environment scale perception (evaluated; awaiting approval, nothing resized).
 
 Notes (2026-12-12):
+- 2026-12-12 manual playtest tuning: accelerationScale 0.65 → 0.85, accelerationFalloff 0.55 → 0.25 (0 → 4.75 m/s in 0.50 s).
 - Level01 only: new fields in `RiceBallPhysicsSettings` (Hızlanma / Dash çıkışı / Havada momentum) and Mochi values in `PropSettings`. `TemariSettings` (shared with Level02) is unchanged.
 - Fallback: the original values are `accelerationScale 1`, `accelerationFalloff 0`, `dashExitSpeedKeep 0`, `boostInAir on`, `jumpSpeedSoftCap 0`, `jumpOverSpeedKeep 1`, `airOverSpeedDrag 0`; Mochi `3 / 4 / 0.85`. Turning off `RiceBallPhysics.enabled` restores the full original controller.
 - Backup: `../Blender/backups/Unity_before_phase1_physics_20261212_213308/`.
