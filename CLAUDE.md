@@ -93,7 +93,7 @@ Aşamalar sırayla tamamlanır.
   2. Wasabi ve dönen çubuklar
   3. Konveyör ve itilebilir kutular
 - **M3 — Cila:** ikonlu HUD, menüler (pause dahil) ve level haritası, yıldız sistemi, sesler, GDD'de tanımlı 5 test.
-- **Level01 iyileştirme fazı:** [`LEVEL01_ROADMAP.md`](LEVEL01_ROADMAP.md) içindeki 7 faz:
+- **Level01 iyileştirme fazı:** [`LEVEL01_ROADMAP.md`](LEVEL01_ROADMAP.md) içindeki 8 faz:
   1. Oyuncu fiziği
   2. Blender sanatı
   3. Işık ve materyaller
@@ -101,6 +101,7 @@ Aşamalar sırayla tamamlanır.
   5. Etkileşimli çevre
   6. Malzemeler ve tarifler
   7. Tutorial ve HUD
+  8. Karakter animasyonu (ileride; Level01 wasabi modeli onaylandıktan sonra)
   - Fazlar tek tek ve yalnız kullanıcı onayıyla başlar. İlerleme durumu roadmap'teki tabloda tutulur.
 
 ## Yayın notu
@@ -126,7 +127,7 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
 
 ## Blender çalışma kuralları (Level01)
 
-- **Tek doğruluk kaynağı, kayıtlı Blender sahnesidir:** `C:\Users\enfal_3mm7nhb\OneDrive\Masaüstü\Temari_Kitchen_recovered_v11.blend` (2026-12-12; v10 + collider senkronu). `_v10`, `_v9` ve `_v8` yedek olarak durur. Bu dosya kullanıcının elle yaptığı son düzenlemeleri içerir.
+- **Tek doğruluk kaynağı, kayıtlı Blender sahnesidir:** `C:\Users\enfal_3mm7nhb\OneDrive\Masaüstü\Temari_Kitchen_recovered_v12.blend` (2026-12-13; v11 + Faz 2 mochi materyalleri ve un izleri). `_v11`, `_v10`, `_v9` ve `_v8` yedek olarak durur. Bu dosya kullanıcının elle yaptığı son düzenlemeleri içerir.
   - `../Blender/Temari_Kitchen.blend` eskidir (Faz 8, 2026-12-09); referans alınmaz. Dosyanın yerini veya adını yalnızca kullanıcı değiştirir.
 - **Elle yapılan düzenlemeler korunur:** eklemeler, silmeler, transformlar ve geometri. Faz script'leri (özellikle `temari_kitchen_phase10_terrace.py`) sahnedeki objeleri yeniden üretir ve bu düzenlemeleri siler. Bu yüzden **mevcut objelere karşı tekrar çalıştırılmaz.** Gerekirse yalnızca belirli bir obje için, kullanıcı onayıyla ve önce yedek alınarak hedefli değişiklik yapılır.
 - Script'lerdeki ve bu dosyanın eski sürümlerindeki ölçüler **geçersizdir**. Konum ve ölçü her zaman sahneden okunur.
@@ -230,7 +231,9 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
   - Oyunda test edildi (Unity MCP): düz, öne nişansız ve havada yönsüz 32 atlayıştan 30'u hedefe indi (2 ıska: 07'ye en kötü fazda). Teras geçişi 8/8. Top 3 s boyunca platformda 0 mm kaydı, ek hız 0. Dört senbei hareket halinde kırıldı (parçalar kaymış merkezden ≤ 0.48 m) ve kaldığı fazdan devam ederek yeniden oluştu. Console temiz.
   - Test edilmedi: gerçek klavye girdisiyle oyun, Level02 (değişmedi).
 - **Faz 1 — Oyuncu fiziği (tamamlandı; 2026-12-13 manuel oyun testiyle onaylandı, ayarlar korunur):** Yalnız Level01: `RiceBallPhysics.asset`'e hızlanma (oyun testi sonrası 0.85 / falloff 0.25), dash çıkışı ve havada momentum alanları eklendi; `PropSettings`'te mochi 3/4/0.85 → 2.2/3/0.65. `TemariSettings` ve Level02 değişmedi. Orijinal değerler ve yedek `LEVEL01_ROADMAP.md`'de. `TemariInput.Simulated` yalnız editörde bot testleri içindir. Ölçek/kamera için yalnız öneri yapıldı, hiçbir şey yeniden boyutlandırılmadı.
-- **Faz 2 — Mochi (2026-12-13, kullanıcı onayıyla v11’e 05:09’da kaydedildi; Unity’ye export edilmedi):** `GP_Mochi_01/02` yeni yumuşak, hafif yamuk mesh (bbox 2.2×2.2×0.9 aynı) ve `_COL`’leri görselden sadeleştirildi (fark ≤ 1.6 cm; zıplama yüzeyi eski COL’a göre ≤ 4.6 cm). `KIT_Wagashi_Set` içindeki 11 mochi yeniden üretildi; yeşiller `AM_Negi` yerine yeni `KM_MochiYomogi` kullanıyor. `KM_Mochi`/`KM_MochiSakura`: yeni un dokuları (`T_MochiPowder*`, `T_MochiSakuraPowder`, `T_MochiYomogiPowder`, `_Rough`, `_Normal`; `../Blender/textures/custom`). Unity’de normal/roughness bağlantısı henüz yok. Yedek: `Temari_Kitchen_v11_before_phase2_mochi_20261213_041441.blend`.
+- **Faz 2 — Mochi (2026-12-13, kullanıcı onayıyla v11’e 05:09’da kaydedildi; Unity’ye export edilmedi):** `GP_Mochi_01/02` yeni yumuşak, hafif yamuk mesh (bbox 2.2×2.2×0.9 aynı) ve `_COL`’leri görselden sadeleştirildi (fark ≤ 1.6 cm; zıplama yüzeyi eski COL’a göre ≤ 4.6 cm). `KIT_Wagashi_Set` içindeki 11 mochi yeniden üretildi; yeşiller `AM_Negi` yerine yeni `KM_MochiYomogi` kullanıyor. `KM_Mochi`/`KM_MochiSakura`: yeni un dokuları (`T_MochiPowder*`, `T_MochiSakuraPowder`, `T_MochiYomogiPowder`, `_Rough`, `_Normal`; `../Blender/textures/custom`). Yedek: `Temari_Kitchen_v11_before_phase2_mochi_20261213_041441.blend`.
+  - **Mochi tamamlandı (Blender, 2026-12-13 onaylandı; `_v12.blend` olarak kaydedildi, v11 yedek):** dokular `T_MochiStarch_White/Sakura/Yomogi`, `_Normal`, `_Rough`, `_MetallicSmoothness` (Unity Standard: R 0, A smoothness) ile değiştirildi. `KIT_Wagashi_Set` içine tabak ve tepsi üstüne 18 un izi eklendi (`KM_FlourDust`, `T_FlourDust`, alfa; 3 mm yukarıda, collider yok). Geometri, boyut ve collider değişmedi. Yedek: `Temari_Kitchen_v11_before_mochi_material_refine_20261213_053427.blend`.
+  - **Unity materyal entegrasyonu bekliyor:** kurulum tablosu `LEVEL01_ROADMAP.md`'de. `KitchenSetupTool.Configure` şu an yalnız `_MainTex` + glossiness 0.04 ayarlıyor; normal/smoothness ve `KM_FlourDust` için Fade eklenmezse Build Level bunları ezer.
 - **Açık noktalar:**
   - Hero sakura gövdesinin zemin kısmında (≈ 43.2, −6.1, z < 5.5) collider yok; düşme bölgesinde olduğu için oynanışı etkilemiyor. Eski durum.
   - `Pieces_Senbei_01/04/06` (+ Crumbs) tutucuları sahnede artık senbei'si olmadan duruyor; parçaları kapalı, görünmez. Silinmedi.
