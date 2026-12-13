@@ -14,7 +14,7 @@ Planned refinement work for `Level01_Kitchen`, after the M1/M2 mechanics.
 
 | Phase | Topic | Status |
 |---|---|---|
-| 1 | Player Physics | Implemented, awaiting user review (scale: proposal only) |
+| 1 | Player Physics | Completed (approved after manual playtest, 2026-12-13) |
 | 2 | Blender Art | Planned |
 | 3 | Lighting & Materials | Planned |
 | 4 | Soy Sauce | Planned |
@@ -28,9 +28,9 @@ Planned refinement work for `Level01_Kitchen`, after the M1/M2 mechanics.
 - [x] Abrupt speed loss after dash.
 - [x] Excessive horizontal jump distance and airborne momentum.
 - [x] Excessive Mochi bounce force.
-- [ ] Player, camera and environment scale perception (evaluated; awaiting approval, nothing resized).
+- [x] Player, camera and environment scale perception (evaluated only; nothing resized, camera proposal 7.2 → ~6.0 not applied).
 
-Notes (2026-12-12):
+Notes (2026-12-12, approved 2026-12-13; these are the approved settings — do not change without approval):
 - 2026-12-12 manual playtest tuning: accelerationScale 0.65 → 0.85, accelerationFalloff 0.55 → 0.25 (0 → 4.75 m/s in 0.50 s).
 - Level01 only: new fields in `RiceBallPhysicsSettings` (Hızlanma / Dash çıkışı / Havada momentum) and Mochi values in `PropSettings`. `TemariSettings` (shared with Level02) is unchanged.
 - Fallback: the original values are `accelerationScale 1`, `accelerationFalloff 0`, `dashExitSpeedKeep 0`, `boostInAir on`, `jumpSpeedSoftCap 0`, `jumpOverSpeedKeep 1`, `airOverSpeedDrag 0`; Mochi `3 / 4 / 0.85`. Turning off `RiceBallPhysics.enabled` restores the full original controller.
