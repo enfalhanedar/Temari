@@ -15,7 +15,7 @@ Planned refinement work for `Level01_Kitchen`, after the M1/M2 mechanics.
 | Phase | Topic | Status |
 |---|---|---|
 | 1 | Player Physics | Completed (approved after manual playtest, 2026-12-13) |
-| 2 | Blender Art | Planned |
+| 2 | Blender Art | In progress — Mochi saved to v11 (2026-12-13), not exported to Unity |
 | 3 | Lighting & Materials | Planned |
 | 4 | Soy Sauce | Planned |
 | 5 | Interactive Environment | Planned |
@@ -39,7 +39,7 @@ Notes (2026-12-12, approved 2026-12-13; these are the approved settings — do n
 
 ## Phase 2 — Blender Art
 
-- [ ] Soft, organic Mochi shapes with visible flour/starch textures.
+- [ ] Soft, organic Mochi shapes with visible flour/starch textures. (2026-12-13: saved to `Temari_Kitchen_recovered_v11.blend` 05:09 with user approval; not exported to Unity. Backup `../Blender/backups/Temari_Kitchen_v11_before_phase2_mochi_20261213_041441.blend`.)
 - [ ] Larger, lighter-green and more threatening Wasabi design.
 - [ ] Inspect and remove unintended geometry inside Sakura foliage.
 - [ ] New ingredient and appetizing completed sushi models.
