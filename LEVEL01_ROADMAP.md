@@ -15,13 +15,13 @@ Planned refinement work for `Level01_Kitchen`, after the M1/M2 mechanics.
 | Phase | Topic | Status |
 |---|---|---|
 | 1 | Player Physics | Completed (approved after manual playtest, 2026-12-13) |
-| 2 | Blender Art | In progress — Mochi saved to v11 (2026-12-13), not exported to Unity |
+| 2 | Blender Art | In progress — Mochi (v12) and Wasabi (`Wasabi.blend`) art complete, not exported; Sakura cleanup next |
 | 3 | Lighting & Materials | Planned |
 | 4 | Soy Sauce | Planned |
 | 5 | Interactive Environment | Planned |
 | 6 | Ingredients & Recipes | Planned |
 | 7 | Tutorial & HUD | Planned |
-| 8 | Character Animation | Planned (future; after Wasabi model approval) |
+| 8 | Character Animation | Planned (Wasabi model approved 2026-12-14; animation refinements deferred here) |
 
 ## Phase 1 — Player Physics
 
@@ -55,7 +55,7 @@ Notes (2026-12-12, approved 2026-12-13; these are the approved settings — do n
     - Tiling 1/1: the Blender UVs are in world metres (1 tile ≈ 1 m on gameplay mochi; the decals use one quarter of the atlas each).
     - `KitchenSetupTool.Configure` currently sets only `_MainTex` and `_Glossiness 0.04` for `KM_Mochi*`. Integration must add `_MetallicGlossMap`, `_BumpMap` (+ `_NORMALMAP`, `_METALLICGLOSSMAP` keywords) and the Fade setup for `KM_FlourDust`, or these values are overwritten on the next Build Level.
     - `T_MochiStarch_Rough` is the Blender roughness map (= 1 − smoothness); Unity does not need it.
-- [ ] Larger, lighter-green and more threatening Wasabi design. **Approved design (Blender only, not exported):** the Tripo mesh `wasabi character 3d model.006` in `C:\Users\enfal_3mm7nhb\OneDrive\Masaüstü\Wasabi.blend`, with the face painted into its texture. The earlier `PROP_Wasabi_Kitchen` / shape-keyed face attempts are superseded. Level02 `Hazard_Wasabi` is unchanged.
+- [x] Larger, lighter-green and more threatening Wasabi design. **Completed in Blender (approved 2026-12-14); not exported. Remaining animation refinements are deferred to Phase 8.** Approved design: the Tripo mesh `wasabi character 3d model.006` in `C:\Users\enfal_3mm7nhb\OneDrive\Masaüstü\Wasabi.blend`, with the face painted into its texture. The earlier `PROP_Wasabi_Kitchen` / shape-keyed face attempts are superseded. Level02 `Hazard_Wasabi` is unchanged.
   - **Texture face layers (done, saved 2026-12-14 00:24):** `UV_Face` + 4K base, 11 straight-alpha layers (`T_WasabiFace_*`, 2048 px), masks and pivots; geometry, UV0 and the original texture untouched.
   - **2026-12-14 (pack + animation material, saved):**
     - All `T_Wasabi*` images packed into `Wasabi.blend`; the external PNGs in `../Blender/textures/custom/Wasabi` are kept (eye layers and masks rewritten there; previous versions in `../Blender/backups/Wasabi_face_layers_png_before_anim_20261214_003536/`). Blender backup: `Wasabi_before_pack_anim_20261214_002614.blend`.
@@ -69,7 +69,7 @@ Notes (2026-12-12, approved 2026-12-13; these are the approved settings — do n
     - Textures (both eyes): line scratch islands and thin hooks under the pupil removed; clip mask (`T_WasabiFace_Masks` R/G) smoothed + anti-aliased with the same shape and limited to the painted eye; eye-white holes filled and the white hidden under the pupil recoloured from the visible white; pupil scraps outside the iris ellipse removed, interior patches smoothed (dark median kept); EyeR pupil alpha ring under the highlight closed. Highlight layers untouched. All 14 `T_WasabiFace_*` packed images match their external PNGs (verified, ≤ 0.5/255).
     - Gaze: the shared UV offset (0.035 / 0.022 per unit) was replaced by per-eye offsets from each eye's surface direction, so both pupils move toward the same world target. Ranges (world cm at ±1): nasal 0.28, temporal 0.45, up 0.15, down 0.40; highlight follows the pupil at 25 % so it never leaves the pupil or the clip. Values are on `M_Wasabi_FaceAnim` as `gaze_*` custom properties (UV vectors per eye/direction) for the Unity shader.
     - Checked: center / left −1 / right +1 renders. Texture-space check: pupil-on-white ≥ 84 % of rest and highlight ≥ 99 % in all 8 directions. Vertical and diagonal gaze were not rendered.
-- [ ] Inspect and remove unintended geometry inside Sakura foliage.
+- [x] Inspect and remove unintended geometry inside Sakura foliage. **Done 2026-12-14 (saved as `_v13.blend`, not exported):** `ART_Sakura_Hero_Shell` had been left at x 0 when the hero wood and cards moved +3.862 m in v10; only 42% of it sat under the cards and dark blobs showed over the roof. Shifted +3.862 x (object location only; mesh, UVs, wind colours and materials unchanged), so coverage is now 95%. No stray or embedded geometry was found in the other trees; the root pieces and knot are intentional and kept.
 - [ ] New ingredient and appetizing completed sushi models.
 
 ## Phase 3 — Lighting & Materials
@@ -104,7 +104,7 @@ Notes (2026-12-12, approved 2026-12-13; these are the approved settings — do n
 
 ## Phase 8 — Character Animation (future)
 
-Starts only after the Level01 Wasabi model is approved and exported. Level02 keeps its original `Hazard_Wasabi`.
+The Level01 Wasabi model was approved on 2026-12-14 (Phase 2); this phase starts with its export. Level02 keeps its original `Hazard_Wasabi`.
 
 - [ ] Import the approved Wasabi FBX (three UV sets) and build the dedicated prefab.
 - [ ] Built-in face shader (`Assets/Art/Shaders`) reproducing `M_Wasabi_FaceAnim`: base on TEXCOORD1, face layers + masks + lid map on TEXCOORD2.
@@ -112,3 +112,9 @@ Starts only after the Level01 Wasabi model is approved and exported. Level02 kee
 - [ ] Pupil tracking toward the player through `face_look_x/y` (clamped).
 - [ ] Verify that the face follows body squash, stretch, hop and yaw without clipping or detaching.
 - [ ] Optional LOD (lower body density) if profiling requires it.
+- [ ] Deferred from Phase 2 (Wasabi face):
+  - Render-check vertical and diagonal gaze.
+  - The right eye's flat inset quad shows as a lighter patch while the eye is closed (geometry).
+  - The closed eye keeps the outer contour stroke.
+  - A small dark outline end at the EyeR lower-right corner shows during gaze.
+  - The blocky shading in the EyeR white comes from the mesh, not the texture.

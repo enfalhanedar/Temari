@@ -127,7 +127,7 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
 
 ## Blender çalışma kuralları (Level01)
 
-- **Tek doğruluk kaynağı, kayıtlı Blender sahnesidir:** `C:\Users\enfal_3mm7nhb\OneDrive\Masaüstü\Temari_Kitchen_recovered_v12.blend` (2026-12-13; v11 + Faz 2 mochi materyalleri ve un izleri). `_v11`, `_v10`, `_v9` ve `_v8` yedek olarak durur. Bu dosya kullanıcının elle yaptığı son düzenlemeleri içerir.
+- **Tek doğruluk kaynağı, kayıtlı Blender sahnesidir:** `C:\Users\enfal_3mm7nhb\OneDrive\Masaüstü\Temari_Kitchen_recovered_v13.blend` (2026-12-14; v12 + hero sakura shell hizası). `_v12`, `_v11`, `_v10`, `_v9` ve `_v8` yedek olarak durur. Bu dosya kullanıcının elle yaptığı son düzenlemeleri içerir.
   - `../Blender/Temari_Kitchen.blend` eskidir (Faz 8, 2026-12-09); referans alınmaz. Dosyanın yerini veya adını yalnızca kullanıcı değiştirir.
 - **Elle yapılan düzenlemeler korunur:** eklemeler, silmeler, transformlar ve geometri. Faz script'leri (özellikle `temari_kitchen_phase10_terrace.py`) sahnedeki objeleri yeniden üretir ve bu düzenlemeleri siler. Bu yüzden **mevcut objelere karşı tekrar çalıştırılmaz.** Gerekirse yalnızca belirli bir obje için, kullanıcı onayıyla ve önce yedek alınarak hedefli değişiklik yapılır.
 - Script'lerdeki ve bu dosyanın eski sürümlerindeki ölçüler **geçersizdir**. Konum ve ölçü her zaman sahneden okunur.
