@@ -18,18 +18,33 @@ MonoBehaviour:
   angularDrag: 0.15
   material: {fileID: 13400000, guid: 3da81add07405d1468d6539dc56c27b0, type: 2}
   rollingResistance: 0.35
-  adhesion: 6
-  adhesionReleaseSpeed: 2.5
+  adhesion: 10
+  adhesionReleaseSpeed: 3
   adhesionMaxSlope: 40
-  landingAbsorbTime: 0.1
-  landingAbsorb: 0.7
+  landingAbsorbTime: 0.12
+  landingAbsorb: 0.85
   lateralGrip: 8
   reverseAccelBoost: 0.5
   accelerationScale: 1
-  accelerationFalloff: 0.25
+  accelerationFalloff: 0
   dashExitSpeedKeep: 1
   dashExitDecayTime: 0.1
-  boostInAir: 0
-  jumpSpeedSoftCap: 7.7
+  boostInAir: 1
+  jumpSpeedSoftCap: 0
   jumpOverSpeedKeep: 0.7
   airOverSpeedDrag: 3
+  riseGravityScale: 1.6
+  freeRiseGravityScale: 1.25
+  fallGravityScale: 2.2
+  jumpReleaseGravityScale: 2.5
+  maxFallSpeed: 30
+  arcadeControl: 1
+  turnRateSlow: 720
+  turnRateFast: 300
+  turnSpeedLoss: 0.08
+  reverseAngle: 135
+  reverseBraking: 36
+  airAcceleration: 18
+  airTurnRate: 240
+  knockbackSteerScale: 0.35
+  spinSync: 1

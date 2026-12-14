@@ -68,4 +68,46 @@ public class RiceBallPhysicsSettings : ScriptableObject
     [Range(0f, 1f)] public float jumpOverSpeedKeep = 1f;
     [Tooltip("Zıpladıktan sonra havada, normal hız sınırının üstündeki yatay hızın sönme hızı (m/s²). Yokuştan kendiliğinden kopan topa uygulanmaz. Orijinal: 0.")]
     [Min(0f)] public float airOverSpeedDrag = 0f;
+
+    // SE417 arenası: ağırlık hissi. Varsayılanlar (1 / 0) orijinal davranıştır; Level01'in asset'inde değişmez.
+    // Yalnız havadayken uygulanır: yerdeki eğim momentumu, rampalar ve yuvarlanma etkilenmez.
+
+    [Header("Havada yerçekimi (1 = orijinal)")]
+    [Tooltip("Kendi zıplaması ve mochi fırlatmasında yükselirken yerçekimi çarpanı. Fırlatma hızı buna göre artar: tepe yüksekliği korunur, yükseliş kısalır.")]
+    [Min(0.1f)] public float riseGravityScale = 1f;
+    [Tooltip("Rampa, tümsek ya da savrulmayla (zıplamadan) yükselirken yerçekimi çarpanı. Fırlatma hızı değişmez; uçuş kısalır.")]
+    [Min(0.1f)] public float freeRiseGravityScale = 1f;
+    [Tooltip("Düşerken yerçekimi çarpanı. Büyüdükçe top daha ağır ve çabuk iner.")]
+    [Min(0.1f)] public float fallGravityScale = 1f;
+    [Tooltip("Zıplama tuşu yükselirken bırakılınca yerçekimi çarpanı (kısa dokunuş = alçak zıplama). Mochi fırlatmasına uygulanmaz. 1 = kapalı.")]
+    [Min(0.1f)] public float jumpReleaseGravityScale = 1f;
+    [Tooltip("En yüksek düşüş hızı (m/s). 0 = sınırsız.")]
+    [Min(0f)] public float maxFallSpeed = 0f;
+
+    // SE417 arenası: arcade kontrol. Kapalıyken (varsayılan, Level01) aşağıdaki alanlar kullanılmaz.
+    // Açıkken hız yönü doğrudan girdiye döndürülür (hız korunur), topun dönüşü yuvarlanmaya eşitlenir
+    // (sürtünme yönlendirmeyle savaşmaz) ve havada ayrı ivme/dönüş hızı kullanılır.
+    // Açıkken kullanılmayanlar: accelerationScale, accelerationFalloff, lateralGrip, reverseAccelBoost, TemariSettings.airControl.
+
+    [Header("Arcade kontrol (SE417)")]
+    [Tooltip("Açıkken arcade yönlendirme kullanılır. Kapalı = orijinal (Level01) kontrol.")]
+    public bool arcadeControl = false;
+    [Tooltip("Yerde, düşük hızda hız yönünün girdiye dönme hızı (derece/s).")]
+    [Min(0f)] public float turnRateSlow = 720f;
+    [Tooltip("Yerde, en yüksek hızda (maxSpeed) dönme hızı (derece/s). Arası hıza göre karışır.")]
+    [Min(0f)] public float turnRateFast = 300f;
+    [Tooltip("Dönüşte kaybedilen hız: her 90° dönüşte hızın bu oranı (0 = hiç kayıp yok).")]
+    [Range(0f, 0.5f)] public float turnSpeedLoss = 0.08f;
+    [Tooltip("Girdi hızla bu açıdan (derece) fazla ters ise dönmek yerine önce sert fren yapılır (S ile anında geri dönüş).")]
+    [Range(90f, 180f)] public float reverseAngle = 135f;
+    [Tooltip("Ters yöne basınca fren (m/s²).")]
+    [Min(0f)] public float reverseBraking = 36f;
+    [Tooltip("Havada, istenen yöndeki ivme (m/s²).")]
+    [Min(0f)] public float airAcceleration = 18f;
+    [Tooltip("Havada hız yönünün girdiye dönme hızı (derece/s).")]
+    [Min(0f)] public float airTurnRate = 240f;
+    [Tooltip("Savrulma (çubuk, mochi) sonrası koruma süresinde yönlendirme çarpanı.")]
+    [Range(0f, 1f)] public float knockbackSteerScale = 0.35f;
+    [Tooltip("Yerdeyken topun dönüşünün yuvarlanma dönüşüne eşitlenme oranı (her fizik adımında). 1 = sürtünme yönlendirmeye hiç karşı koymaz.")]
+    [Range(0f, 1f)] public float spinSync = 1f;
 }

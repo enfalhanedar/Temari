@@ -100,6 +100,47 @@ Temporary priority (from 2026-12-14): a standalone open-arena level for the SE41
      - Playable edge, two staggered rows: front (~108 m) rock clusters, clipped shrubs (karikomi, green and azalea pink), bamboo clumps and 6 tsuiji garden walls, with gaps; back row on the safety ring (118.5 m). A final pass fills spots where the ball would reach the invisible wall first: 712/720 directions now hit a visible object first (8 narrow single-ray gaps remain).
      - Materials: new `M_Perimeter_*` (Standard) in `Assets/Art/Arena/Materials`; reused Level01 `KM_Stone`, `KM_Bamboo`, `KM_GardenGrass`, `KM_SakuraBark` (unchanged). Sky, fog and lighting not changed (teammate); the arena has no fog yet.
    - v6 short check (Unity MCP, 2026-12-15): rice bottom 6 mm into the ground at rest (was 15 cm above); a 3 s forward input reached 7.4 m/s (slight downhill), 4.9 m/s after 0.33 s; camera framing screenshot; Play Mode with the perimeter: hearts 5, Playing, Console clean. Not tested: manual play, boost/dash/jump feel, the mochi and shortcut routes with the bigger ball, frame rate in a build.
+   - **v7 weight pass (user, 2026-12-15):** the ball felt floaty. Cause: plain 9.81 m/s² gravity with a bigger, faster ball (a 1.1 m jump spent ~0.95 s in the air). No mass change.
+     - New `RiceBallPhysicsSettings` fields (defaults 1 / 0 = original; Level01's asset keeps them, so Level01 is unchanged), applied only in the air and never inside steam:
+       - `riseGravityScale` (own jump and mochi);
+       - `freeRiseGravityScale` (ramps, crests, knockback);
+       - `fallGravityScale`;
+       - `jumpReleaseGravityScale` (releasing Space early gives a lower hop);
+       - `maxFallSpeed`.
+     - The jump and the mochi launch use `TemariController.LaunchSpeedFor(height)`, so the apex height stays the same under the stronger rise gravity. `MochiBounce` calls the new `Knockback(v, true)`; the old `Knockback(v)` is unchanged. Ground gravity is unchanged, so slope momentum and ramps keep working.
+     - Arena values (`RiceBallPhysics_Arena`): rise 1.5, free rise 1.25, fall 2.0, release 2.2, max fall 28 m/s, adhesion 6 → 12, adhesion release 2.5 → 3 m/s, landing absorb 0.7 / 0.1 s → 0.9 / 0.12 s, air over-speed drag 3 → 4.
+     - `TemariSettings_Arena`: jump height 1.1 → 1.2 m, air control 0.5 → 0.42.
+     - Landing squash: new `SoftBodySettings_Arena.asset` (assigned only in the arena):
+       - impact threshold 1.5 → 2.5 m/s, squash 0.07 → 0.028 per m/s, max 0.22 → 0.2, stiffness 260 → 300, damping 0.85 → 0.9;
+       - air stretch 0.014 → 0.009, max stretch 0.16 → 0.14.
+       - A normal jump landing gives about 12 % squash instead of always hitting the cap; big drops reach 20 %.
+     - Mochi (shared `PropSettings`), boost and dash were not changed: the mochi apex is preserved and the flights are only shorter.
+     - Short check (Unity MCP, Play Mode): a standing jump reached 1.18 m, stayed 0.71 s in the air (was ~0.95 s) and landed at 6.6 m/s. Console clean. Not tested: manual feel, mochi route, kickers, chopstick knockback, Level01 (it was checked only by reading the code; its asset values stay at the neutral defaults).
+   - **v8 arcade controls (user, 2026-12-15):** the user's manual tuning still felt bad: slow movement, hard steering, weak jump, and W+A/D barely turned the ball. Before this pass the user had set `RiceBallPhysics_Arena` back to gravity scales 1, adhesion 6, falloff 0, boostInAir on and jump soft cap 5.5.
+     - Causes found in the controller (not the values):
+       1. Movement pushed the ball's center with a force while the Rigidbody kept spinning in its old direction. Contact friction pulled the velocity back to the old rolling direction, so turning and braking fought the spin. A centered force on a rolling sphere also only gets ~70 % through.
+       2. Turning relied on `lateralGrip` (8 m/s²): about 0.6 s to bend 45° at full speed.
+       3. The jump was 1.2 m for a 1.46 m ball, and the soft cap (5.5 m/s) cut the speed of every jump taken at full speed.
+       4. Air control was only 0.42 × acceleration, and only while slower than the cap.
+     - Fix: new `arcadeControl` mode in `RiceBallPhysicsSettings` (off by default; Level01 keeps the original path). When on, `TemariController.ApplyArcadeMovement`:
+       - rotates the velocity direction toward the camera-relative input at `turnRateSlow` 720°/s → `turnRateFast` 300°/s, keeping speed (small `turnSpeedLoss` 0.08 per 90°);
+       - brakes hard (`reverseBraking` 36 m/s²) when the input points more than `reverseAngle` 135° backwards;
+       - accelerates up to the cap on the ground (TemariSettings acceleration) and in the air (`airAcceleration` 18 m/s², `airTurnRate` 240°/s);
+       - steers at `knockbackSteerScale` 0.35 during knockback grace;
+       - keeps ground control for the coyote time when the ball leaves the ground without jumping (bumps);
+       - syncs the spin to rolling on the ground (`spinSync` 1), so friction no longer fights the input.
+       - Slope gravity, over-cap momentum decay, braking, rolling resistance, boost, dash and the air gravity scales work as before. With spin sync, slopes accelerate the ball slightly more than real rolling.
+     - Values (`TemariSettings_Arena`):
+       - max speed 7 → 9, acceleration 28 → 32, braking 11 → 20;
+       - boost 11.2 → 13 m/s, boost acceleration 40 → 45;
+       - dash 3.2 → 3.6 m, jump 1.2 → 2.0 m, jump forgiveness 0.1 → 0.12 s.
+     - Values (`RiceBallPhysics_Arena`):
+       - gravity: rise 1.6, free rise 1.25, fall 2.2, release 2.5, max fall 30;
+       - jump soft cap off (0);
+       - adhesion 10 (release 3 m/s), landing absorb 0.85 / 0.12 s.
+       - The user's falloff 0 and boostInAir on are kept.
+     - The jump (2.0 m center rise) still cannot skip a 2.3 m mochi step.
+     - Short check (Unity MCP, simulated input; editor unfocused, so timings are coarse): 9 m/s reached; W+D turned the heading 45° within 0.5 s with no speed loss; S+A reversed the direction in 0.2 s; standing jump apex 1.98 m. Console clean. Not tested: manual feel, slopes, mochi, kickers, chopsticks, Level01 (the arcade path is off there; checked by reading the code).
 2. Wasabi arena variant, chopsticks, mochi platforms, pickups placement
 3. Difficulty system (`Configure()` + visual menu) and regression checks
 4. River behaviour (provisional penalties)

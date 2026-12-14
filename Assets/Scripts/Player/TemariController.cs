@@ -63,6 +63,8 @@ public class TemariController : MonoBehaviour, ISlowable
     float landingTimer;                 // inişten sonra geri sekmenin söndürüldüğü süre
     bool dashExiting;                   // dash bitti, kalan fazla hız yumuşakça sönüyor (pirinç topu)
     bool jumpAirborne;                  // zıplayarak havalandı (havada fazla hız sönümü yalnız bunda)
+    bool launchRise;                    // kendi zıplaması ya da mochi: yükseliş yerçekimi riseGravityScale (hız buna göre)
+    bool ownJump;                       // kendi zıplaması: tuş bırakılınca jumpReleaseGravityScale
 
     // Pirinç topu fiziği açılınca değişen Rigidbody/collider değerlerinin orijinalleri (kapatınca geri yüklenir).
     float origMass, origAngularDrag;
@@ -133,6 +135,7 @@ public class TemariController : MonoBehaviour, ISlowable
         ApplyMomentumDecay(dt);
         SettleSpin(dt, moveDir);
         ApplyAdhesion(dt);
+        ApplyAirGravity();
         UpdateJump(dt);
 
         // Fizik adımından hemen önceki hız: çarpışma çözülünce değişeceği için burada saklanır.
@@ -154,7 +157,7 @@ public class TemariController : MonoBehaviour, ISlowable
         {
             UpdateSurface(groundHit.collider);
             CarryWithGround(groundHit.collider);
-            jumpAirborne = false;
+            jumpAirborne = launchRise = ownJump = false;
         }
 
         // İniş: havadayken en yüksek düşüş hızı izlenir, yere değince bir kez bildirilir.
@@ -202,6 +205,7 @@ public class TemariController : MonoBehaviour, ISlowable
         // Özel zemin (toprak) yalnızca yerdeyken etkiler.
         SurfaceSettings.Surface surface = IsGrounded ? Surface : null;
         RiceBallPhysicsSettings rice = Rice;
+        if (rice != null && rice.arcadeControl) { ApplyArcadeMovement(moveDir, rice, surface); return; }
         bool boostPush = IsBoosting && (IsGrounded || rice == null || rice.boostInAir);
         float cap = MoveCap(boostPush);
         float accel = boostPush ? settings.boostAcceleration : settings.acceleration;
@@ -283,6 +287,94 @@ public class TemariController : MonoBehaviour, ISlowable
         float newSpeed = Mathf.MoveTowards(speed, target, brake * Time.fixedDeltaTime);
         // Yalnızca yüzey boyunca olan hız değişir; yüzeye dik bileşen (yerçekimi, temas) korunur.
         Velocity = Velocity - surfaceVelocity + surfaceVelocity / speed * newSpeed;
+    }
+
+    /// <summary>
+    /// Arcade kontrol (SE417 arenası). Orijinal kontrolde kuvvet merkeze uygulanır; dönen top ise sürtünmeyle
+    /// eski yönünde yuvarlanmaya devam eder (yön değişimi ve fren dönüşle savaşır). Burada:
+    /// 1) hız yönü girdiye belirli bir açısal hızla döndürülür, hız korunur (W+A/D anında kıvrılır);
+    /// 2) ters yöne basınca önce sert fren yapılır;
+    /// 3) istenen yönde sınırın altındaki hız ivmeyle artar (yerde ve havada ayrı);
+    /// 4) yerde topun dönüşü yuvarlanmaya eşitlenir; böylece sürtünme hıza karışmaz.
+    /// Eğimdeki yerçekimi momentumu, sınır üstü hızın yavaş sönmesi ve frenler orijinaldeki gibi kalır.
+    /// </summary>
+    void ApplyArcadeMovement(Vector3 moveDir, RiceBallPhysicsSettings rice, SurfaceSettings.Surface surface)
+    {
+        float dt = Time.fixedDeltaTime;
+        // Kendi zıplaması olmadan zeminden bir anlığına ayrılan top (tümsek) yer kontrolünü korur.
+        bool grounded = IsGrounded || (coyoteTimer > 0f && !ownJump && !launchRise);
+        bool boostPush = IsBoosting && (grounded || rice.boostInAir);
+        float cap = MoveCap(boostPush);
+        float accel = grounded ? (boostPush ? settings.boostAcceleration : settings.acceleration) : rice.airAcceleration;
+        if (surface != null)
+        {
+            cap *= surface.maxSpeedMultiplier;
+            accel *= surface.accelerationMultiplier;
+        }
+
+        Vector3 up = IsGrounded ? groundNormal : Vector3.up;
+        Vector3 v = Velocity;
+        Vector3 planar = Vector3.ProjectOnPlane(v, up);
+        Vector3 normalPart = v - planar;
+        float speed = planar.magnitude;
+        float input = moveDir.magnitude;
+
+        if (input > 0.01f)
+        {
+            Vector3 want = Vector3.ProjectOnPlane(moveDir, up).normalized;
+            float steer = knockbackTimer > 0f ? rice.knockbackSteerScale : 1f;
+            if (speed > 0.05f)
+            {
+                Vector3 dir = planar / speed;
+                float angle = Vector3.Angle(dir, want);
+                if (grounded && angle > rice.reverseAngle)
+                    speed = Mathf.MoveTowards(speed, 0f, rice.reverseBraking * input * steer * dt);
+                else
+                {
+                    float t = Mathf.Clamp01(speed / Mathf.Max(0.1f, settings.maxSpeed));
+                    float rate = grounded ? Mathf.Lerp(rice.turnRateSlow, rice.turnRateFast, t) : rice.airTurnRate;
+                    float turn = Mathf.Min(angle, rate * input * steer * dt);
+                    dir = Vector3.RotateTowards(dir, want, turn * Mathf.Deg2Rad, 0f);
+                    if (grounded) speed *= 1f - rice.turnSpeedLoss * turn / 90f;
+                }
+                planar = dir * speed;
+            }
+
+            // İstenen yöndeki hız sınırın altındaysa ivmelen (sınırın üstündeki momentuma dokunmaz).
+            float along = Vector3.Dot(planar, want);
+            float target = cap * input;
+            if (along < target)
+                planar += want * Mathf.Min(accel * steer * dt, target - along);
+        }
+
+        // Frenler (yalnız yerde, savrulma koruması bitince): orijinal kurallar.
+        if (IsGrounded && knockbackTimer <= 0f)
+        {
+            speed = planar.magnitude;
+            if (speed > 0.01f)
+            {
+                float brake = 0f, target = 0f;
+                if (speed > cap)
+                {
+                    brake = settings.overSpeedBraking * (surface != null ? surface.overSpeedBrakingMultiplier : 1f);
+                    target = cap;
+                }
+                else if (input <= 0.01f)
+                    brake = settings.braking * (1f - Mathf.Clamp01(SlopeAngle / Mathf.Max(0.01f, settings.coastSlopeAngle)));
+                if (surface != null) brake += surface.rollingResistance;
+                brake += rice.rollingResistance * (1f - Mathf.Clamp01(SlopeAngle / Mathf.Max(0.01f, settings.coastSlopeAngle)));
+                if (brake > 0f) planar = planar / speed * Mathf.MoveTowards(speed, target, brake * dt);
+            }
+        }
+
+        Velocity = planar + normalPart;
+
+        // Dönüşü yuvarlanmaya eşitle: temas noktası kaymaz, sürtünme hızı eski yöne çekmez.
+        if (IsGrounded && rice.spinSync > 0f && radius > 0.01f)
+        {
+            Vector3 roll = Vector3.Cross(up, planar) / radius;
+            rb.angularVelocity = Vector3.Lerp(rb.angularVelocity, roll, rice.spinSync);
+        }
     }
 
     /// <summary>Hız sınırı: boost, yavaşlama ve dış çarpan dahil (zemin türü hariç).</summary>
@@ -408,6 +500,38 @@ public class TemariController : MonoBehaviour, ISlowable
             Velocity -= groundNormal * (away * rice.landingAbsorb);
     }
 
+    /// <summary>
+    /// Havada ek yerçekimi (pirinç topu ayarındaki çarpanlar; hepsi 1 ise hiçbir şey yapmaz).
+    /// Yükselişte riseGravityScale (zıplama/mochi) ya da freeRiseGravityScale, düşüşte fallGravityScale.
+    /// Buharın içinde uygulanmaz (buhar kendi kaldırma kuvvetini Physics.gravity'ye göre hesaplar).
+    /// </summary>
+    void ApplyAirGravity()
+    {
+        RiceBallPhysicsSettings rice = Rice;
+        if (rice == null || IsGrounded || SteamVent.AnyPlayerInside) return;
+        float vy = Velocity.y;
+        float scale;
+        if (vy > 0f)
+        {
+            scale = launchRise ? rice.riseGravityScale : rice.freeRiseGravityScale;
+            if (ownJump && !TemariInput.JumpHeld) scale = Mathf.Max(scale, rice.jumpReleaseGravityScale);
+        }
+        else scale = rice.fallGravityScale;
+        if (!Mathf.Approximately(scale, 1f)) rb.AddForce(Physics.gravity * (scale - 1f), ForceMode.Acceleration);
+        if (rice.maxFallSpeed > 0f && vy < -rice.maxFallSpeed)
+            Velocity = new Vector3(Velocity.x, -rice.maxFallSpeed, Velocity.z);
+    }
+
+    /// <summary>
+    /// Verilen tepe yüksekliğine (m) çıkmak için gereken dikey hız; yükseliş yerçekimi çarpanını hesaba katar.
+    /// Pirinç topu ayarı yoksa ya da çarpan 1 ise orijinal formül (√(2gh)).
+    /// </summary>
+    public float LaunchSpeedFor(float height)
+    {
+        float scale = Rice != null ? Mathf.Max(0.1f, Rice.riseGravityScale) : 1f;
+        return Mathf.Sqrt(2f * Mathf.Abs(Physics.gravity.y) * scale * Mathf.Max(0f, height));
+    }
+
     // ------------------------------------------------------------------ zıplama
 
     void UpdateJump(float dt)
@@ -415,7 +539,7 @@ public class TemariController : MonoBehaviour, ISlowable
         jumpBufferTimer -= dt;
         if (jumpBufferTimer > 0f && coyoteTimer > 0f)
         {
-            float jumpVelocity = Mathf.Sqrt(2f * Mathf.Abs(Physics.gravity.y) * settings.jumpHeight);
+            float jumpVelocity = LaunchSpeedFor(settings.jumpHeight);
             Vector3 v = Velocity;
             v.y = jumpVelocity;
             Velocity = v;
@@ -424,6 +548,7 @@ public class TemariController : MonoBehaviour, ISlowable
             coyoteTimer = 0f;
             groundIgnoreTimer = 0.15f;
             IsGrounded = false;
+            launchRise = ownJump = true;
             if (Rice != null) LimitJumpSpeed(Rice);
             Jumped?.Invoke();
         }
@@ -503,18 +628,25 @@ public class TemariController : MonoBehaviour, ISlowable
         rb.position = position;
         transform.position = position;
         dashTimer = 0f;
-        dashExiting = jumpAirborne = false;
+        dashExiting = jumpAirborne = launchRise = ownJump = false;
     }
 
     /// <summary>
     /// Tehlikeler çağırır: topun hızını verilen hızla değiştirir, dash'i keser.
     /// Ardından knockbackGrace süresince fren uygulanmaz.
     /// </summary>
-    public void Knockback(Vector3 velocity)
+    public void Knockback(Vector3 velocity) => Knockback(velocity, false);
+
+    /// <summary>
+    /// launch true: dikey hız LaunchSpeedFor ile hesaplandı (ör. mochi); yükselişte riseGravityScale uygulanır
+    /// ve tepe yüksekliği korunur. false: savrulma, yükseliş freeRiseGravityScale ile.
+    /// </summary>
+    public void Knockback(Vector3 velocity, bool launch)
     {
         Velocity = velocity;
         dashTimer = 0f;
-        dashExiting = jumpAirborne = false;
+        dashExiting = jumpAirborne = ownJump = false;
+        launchRise = launch;
         knockbackTimer = settings != null ? settings.knockbackGrace : 0f;
     }
 

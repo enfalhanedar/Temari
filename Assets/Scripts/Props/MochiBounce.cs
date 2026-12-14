@@ -48,10 +48,11 @@ public class MochiBounce : MonoBehaviour
         if (temari.transform.position.y < col.bounds.max.y + 0.15f) return;
 
         float height = TemariInput.JumpHeld ? settings.mochiHeldBounceHeight : settings.mochiBounceHeight;
-        float up = Mathf.Sqrt(2f * Mathf.Abs(Physics.gravity.y) * height);
+        // Yükseliş yerçekimi çarpanı varsa (SE417 arenası) hız ona göre artar; tepe yüksekliği aynı kalır.
+        float up = temari.LaunchSpeedFor(height);
         Vector3 v = temari.CurrentVelocity;
         v = new Vector3(v.x * settings.mochiKeepHorizontal, up, v.z * settings.mochiKeepHorizontal);
-        temari.Knockback(v);
+        temari.Knockback(v, true);
 
         // Ezilme: düşüş hızı arttıkça biraz daha basık.
         float impact = Mathf.Clamp01(-temari.PreStepVelocity.y / 8f);

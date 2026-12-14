@@ -12,23 +12,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 500041c102bef9446945d4011336789b, type: 3}
   m_Name: TemariSettings_Arena
   m_EditorClassIdentifier: 
-  maxSpeed: 7
-  acceleration: 28
-  braking: 11
-  airControl: 0.5
+  maxSpeed: 9
+  acceleration: 32
+  braking: 20
+  airControl: 0.42
   overSpeedBraking: 2.5
   coastSlopeAngle: 12
   knockbackGrace: 0.6
   spinBraking: 30
   restSpeed: 0.1
-  jumpHeight: 1.1
-  jumpForgiveness: 0.1
-  boostSpeed: 11.2
-  boostAcceleration: 40
+  jumpHeight: 2
+  jumpForgiveness: 0.12
+  boostSpeed: 13
+  boostAcceleration: 45
   staminaSeconds: 4
   staminaRegenDelay: 1
   staminaRefillSeconds: 3.5
-  dashDistance: 3.2
+  dashDistance: 3.6
   dashDuration: 0.18
   dashCooldown: 1.8
   surfaces: {fileID: 11400000, guid: a7b716a5b3e7c864ca570f68f066fc36, type: 2}
