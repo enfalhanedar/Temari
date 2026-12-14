@@ -1,0 +1,413 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28ee8bc73afe8b8478c0b3fe0f630c3a, type: 3}
+  m_Name: ArenaLayout
+  m_EditorClassIdentifier: 
+  layoutVersion: 15
+  lockTerrain: 0
+  terrainSize: 270
+  terrainHeight: 40
+  groundOffset: 8
+  heightmapResolution: 1025
+  noiseAmplitude: 0.3
+  noiseScale: 0.03
+  warpAmount: 4
+  warpScale: 0.03
+  seed: 17
+  boundaryRadius: 88
+  boundaryRadiusVariation: 4
+  boundaryEllipse: 0.1
+  boundaryEllipseAngle: 35
+  boundaryMinHeight: 3
+  boundaryMaxHeight: 10
+  boundaryMinWidth: 12
+  boundaryMaxWidth: 22
+  safetyWallRadius: 118
+  plateauHeight: 10.5
+  plateauRadius: 6.5
+  plateauSkirt: 10
+  hills:
+  - position: {x: -38.5, y: 35}
+    height: 1.4
+    radius: 15
+    stretch: 1.4
+    angle: 30
+  - position: {x: 52.5, y: -21}
+    height: 1.2
+    radius: 14
+    stretch: 1.5
+    angle: 60
+  - position: {x: -7, y: 59.5}
+    height: 1
+    radius: 13
+    stretch: 1.8
+    angle: 90
+  - position: {x: 85, y: 72}
+    height: 6
+    radius: 16
+    stretch: 1.3
+    angle: 135
+  - position: {x: -84, y: -44}
+    height: 5
+    radius: 15
+    stretch: 1.2
+    angle: 30
+  - position: {x: -55, y: 86}
+    height: 7
+    radius: 17
+    stretch: 1.4
+    angle: 60
+  routes:
+  - name: Safe path
+    points:
+    - {x: 16.454483, y: 0.3, z: -9.5}
+    - {x: 16, y: 1.6, z: 0}
+    - {x: 12.297561, y: 3.1, z: 7.1}
+    - {x: 6.3999996, y: 4.6, z: 11.085126}
+    - {x: -0.00000050268096, y: 6.1, z: 11.5}
+    - {x: -5.1000004, y: 7.6, z: 8.833459}
+    - {x: -7.6210237, y: 9, z: 4.4000006}
+    - {x: -7.172601, y: 10.2, z: 0.6275223}
+    - {x: -4.9809737, y: 10.5, z: -0.43577906}
+    halfWidth: 2.4
+    shoulder: 5
+    bank: 0.3
+    fadeIn: 0.1
+    raiseOnly: 0
+  - name: Momentum shortcut
+    points:
+    - {x: 7.246934, y: 0.3, z: -27.045923}
+    - {x: 5.69402, y: 3.2, z: -21.250368}
+    - {x: 4.141105, y: 6.3, z: -15.454813}
+    - {x: 2.5881908, y: 9.4, z: -9.659258}
+    - {x: 1.423505, y: 10.5, z: -5.312592}
+    halfWidth: 1.9
+    shoulder: 2.5
+    bank: 0
+    fadeIn: 0.2
+    raiseOnly: 1
+  channels: []
+  riverPoints:
+  - {x: -68.25, y: 52.5}
+  - {x: -59.5, y: 38.5}
+  - {x: -66.5, y: 21}
+  - {x: -71.75, y: 3.5}
+  - {x: -64.75, y: -17.5}
+  - {x: -52.5, y: -35}
+  - {x: -35, y: -50.75}
+  - {x: -14, y: -61.25}
+  - {x: 7, y: -66.5}
+  - {x: 28, y: -61.25}
+  - {x: 47.25, y: -66.5}
+  - {x: 61.25, y: -57.75}
+  riverBedHalfWidth: 3.2
+  riverBankHalfWidth: 9
+  riverWidthVariation: 0.45
+  riverBedY: -1.6
+  riverPondRadius: 9
+  riverEndPondRadius: 7.5
+  riverWaterY: -0.55
+  riverPetalRate: 1.2
+  riverPetalSpeed: 0.7
+  riverPetalSize: {x: 0.12, y: 0.22}
+  bridges:
+  - near: {x: -66.5, y: 21}
+    width: 3.2
+    arch: 1.4
+    rails: 1
+  - near: {x: -68.25, y: -8.75}
+    width: 1.4
+    arch: 0.4
+    rails: 0
+  - near: {x: -24.5, y: -56}
+    width: 4
+    arch: 1.1
+    rails: 1
+  - near: {x: 7, y: -66.5}
+    width: 3.4
+    arch: 1.3
+    rails: 1
+  - near: {x: 38.5, y: -63}
+    width: 3
+    arch: 2.2
+    rails: 1
+  kickers:
+  - position: {x: -45.5, y: 5.25}
+    yaw: 270
+    length: 6
+    height: 1.6
+    width: 4
+    runout: 3
+    shoulder: 2.5
+  - position: {x: -21, y: 50.75}
+    yaw: 80
+    length: 5
+    height: 1.3
+    width: 4
+    runout: 3
+    shoulder: 2.5
+  props:
+  - kind: 11
+    position: {x: 0, y: 0, z: 0}
+    yaw: 45
+    size: {x: 8, y: 0, z: 8}
+    variant: 0
+  - kind: 0
+    position: {x: -6.3961015, y: 0, z: 0.22335649}
+    yaw: 116
+    size: {x: 1, y: 1, z: 1}
+    variant: 0
+  - kind: 0
+    position: {x: 15.856733, y: 0, z: -11.520591}
+    yaw: 357
+    size: {x: 1, y: 1, z: 1}
+    variant: 0
+  - kind: 0
+    position: {x: -10.776764, y: 0, z: -23.11085}
+    yaw: 25
+    size: {x: 1, y: 1, z: 1}
+    variant: 0
+  - kind: 0
+    position: {x: 7.505753, y: 0, z: -28.011848}
+    yaw: 345
+    size: {x: 1, y: 1, z: 1}
+    variant: 0
+  - kind: 9
+    position: {x: -9.720218, y: 0, z: -20.84508}
+    yaw: 25
+    size: {x: 1, y: 1, z: 1}
+    variant: 0
+  - kind: 9
+    position: {x: -8.241055, y: 2.3, z: -17.673002}
+    yaw: 40
+    size: {x: 1, y: 1, z: 1}
+    variant: 1
+  - kind: 9
+    position: {x: -6.761891, y: 4.6, z: -14.500925}
+    yaw: 10
+    size: {x: 1, y: 1, z: 1}
+    variant: 0
+  - kind: 9
+    position: {x: -5.2827272, y: 6.9, z: -11.328848}
+    yaw: 60
+    size: {x: 1, y: 1, z: 1}
+    variant: 1
+  - kind: 9
+    position: {x: -4.0148726, y: 9.2, z: -8.609924}
+    yaw: 30
+    size: {x: 1, y: 1, z: 1}
+    variant: 0
+  - kind: 10
+    position: {x: 4.9175625, y: 0.05, z: -18.35259}
+    yaw: 0
+    size: {x: 1, y: 1, z: 1}
+    variant: 0
+  - kind: 10
+    position: {x: 3.3646479, y: 0.05, z: -12.557035}
+    yaw: 90
+    size: {x: 1.2, y: 1, z: 1}
+    variant: 0
+  - kind: 4
+    position: {x: 12.8, y: 0, z: -11.3}
+    yaw: 0
+    size: {x: 1, y: 1, z: 1}
+    variant: 0
+  - kind: 4
+    position: {x: 20.4, y: 0, z: -11.7}
+    yaw: 0
+    size: {x: 1, y: 1, z: 1}
+    variant: 0
+  - kind: 0
+    position: {x: 12, y: 0, z: 51}
+    yaw: 180
+    size: {x: 1, y: 1, z: 1}
+    variant: 0
+  - kind: 0
+    position: {x: 12, y: 0, z: 48.5}
+    yaw: 180
+    size: {x: 1, y: 1, z: 1}
+    variant: 0
+  - kind: 0
+    position: {x: 12, y: 0, z: 46}
+    yaw: 180
+    size: {x: 1, y: 1, z: 1}
+    variant: 0
+  - kind: 0
+    position: {x: 12, y: 0, z: 43.5}
+    yaw: 180
+    size: {x: 1, y: 1, z: 1}
+    variant: 0
+  - kind: 7
+    position: {x: 42, y: 0, z: 35}
+    yaw: 20
+    size: {x: 7, y: 0.3, z: 7}
+    variant: 0
+  - kind: 7
+    position: {x: -42, y: 0, z: 31.5}
+    yaw: -10
+    size: {x: 6.5, y: 0.3, z: 6.5}
+    variant: 0
+  - kind: 8
+    position: {x: -51.8, y: 0.25, z: -21.525}
+    yaw: 55
+    size: {x: 2.6, y: 0.3, z: 8}
+    variant: 0
+  - kind: 8
+    position: {x: 57.75, y: 0.3, z: -43.75}
+    yaw: 20
+    size: {x: 5, y: 0.3, z: 4}
+    variant: 0
+  - kind: 1
+    position: {x: -52.5, y: -0.2, z: 52.5}
+    yaw: 30
+    size: {x: 1, y: 1, z: 1}
+    variant: 0
+  - kind: 1
+    position: {x: 63, y: -0.2, z: 17.5}
+    yaw: 160
+    size: {x: 1, y: 1, z: 1}
+    variant: 0
+  - kind: 1
+    position: {x: 54.25, y: -0.2, z: -28}
+    yaw: 250
+    size: {x: 1, y: 1, z: 1}
+    variant: 0
+  - kind: 1
+    position: {x: -26, y: -0.2, z: 64}
+    yaw: 100
+    size: {x: 1, y: 1, z: 1}
+    variant: 0
+  - kind: 1
+    position: {x: 50, y: -0.2, z: 50}
+    yaw: 200
+    size: {x: 1, y: 1, z: 1}
+    variant: 0
+  - kind: 2
+    position: {x: -74, y: -0.3, z: 70}
+    yaw: 0
+    size: {x: 0.85, y: 1, z: 1}
+    variant: 0
+  - kind: 2
+    position: {x: 77, y: -0.3, z: -52}
+    yaw: 90
+    size: {x: 0.8, y: 1, z: 1}
+    variant: 1
+  - kind: 2
+    position: {x: 63, y: -0.3, z: 73}
+    yaw: 200
+    size: {x: 0.75, y: 1, z: 1}
+    variant: 2
+  - kind: 2
+    position: {x: -88, y: -0.3, z: -21}
+    yaw: 300
+    size: {x: 0.8, y: 1, z: 1}
+    variant: 3
+  - kind: 2
+    position: {x: 15, y: -0.3, z: -86}
+    yaw: 140
+    size: {x: 0.8, y: 1, z: 1}
+    variant: 0
+  - kind: 3
+    position: {x: 92, y: -0.3, z: 6}
+    yaw: 0
+    size: {x: 1, y: 1, z: 1}
+    variant: 0
+  - kind: 3
+    position: {x: -8, y: -0.3, z: 92}
+    yaw: 90
+    size: {x: 1, y: 1, z: 1}
+    variant: 0
+  - kind: 4
+    position: {x: 33.25, y: 0, z: 43.75}
+    yaw: 20
+    size: {x: 1, y: 1, z: 1}
+    variant: 0
+  - kind: 4
+    position: {x: 51.625, y: 0, z: 26.25}
+    yaw: 20
+    size: {x: 1, y: 1, z: 1}
+    variant: 0
+  - kind: 4
+    position: {x: -45.5, y: 0, z: -14}
+    yaw: 55
+    size: {x: 1, y: 1, z: 1}
+    variant: 0
+  - kind: 4
+    position: {x: 52.5, y: 0, z: -39.375}
+    yaw: 20
+    size: {x: 1, y: 1, z: 1}
+    variant: 0
+  - kind: 4
+    position: {x: 16, y: 0, z: 58}
+    yaw: 0
+    size: {x: 1, y: 1, z: 1}
+    variant: 0
+  - kind: 4
+    position: {x: 4, y: 0, z: 58}
+    yaw: 0
+    size: {x: 1, y: 1, z: 1}
+    variant: 0
+  - kind: 5
+    position: {x: 12.698665, y: -0.35, z: 58.268707}
+    yaw: 128.45372
+    size: {x: 1, y: 1, z: 1}
+    variant: 0
+  - kind: 5
+    position: {x: 15.831108, y: -0.35, z: 55.781178}
+    yaw: 173.45372
+    size: {x: 1, y: 1, z: 1}
+    variant: 1
+  - kind: 5
+    position: {x: 18.96355, y: -0.35, z: 53.29365}
+    yaw: 218.45372
+    size: {x: 1, y: 1, z: 1}
+    variant: 2
+  - kind: 5
+    position: {x: 22.095995, y: -0.35, z: 50.80612}
+    yaw: 258.45374
+    size: {x: 1, y: 1, z: 1}
+    variant: 3
+  - kind: 6
+    position: {x: -54.25, y: 0, z: -43.75}
+    yaw: 30
+    size: {x: 1.8, y: 1, z: 1}
+    variant: 0
+  - kind: 6
+    position: {x: 21, y: 0, z: -54.25}
+    yaw: 80
+    size: {x: 2.4, y: 1, z: 1}
+    variant: 0
+  - kind: 6
+    position: {x: 47.25, y: 0, z: -47.25}
+    yaw: 140
+    size: {x: 2, y: 1, z: 1}
+    variant: 0
+  - kind: 6
+    position: {x: -31.5, y: 0, z: 12.25}
+    yaw: 200
+    size: {x: 1.6, y: 1, z: 1}
+    variant: 0
+  - kind: 6
+    position: {x: 45.5, y: 0, z: 7}
+    yaw: 250
+    size: {x: 1.8, y: 1, z: 1}
+    variant: 0
+  - kind: 6
+    position: {x: 66.5, y: 0, z: -7}
+    yaw: 310
+    size: {x: 2.4, y: 1, z: 1}
+    variant: 0
+  - kind: 6
+    position: {x: 3.5, y: 0, z: -52.5}
+    yaw: 10
+    size: {x: 1.6, y: 1, z: 1}
+    variant: 0

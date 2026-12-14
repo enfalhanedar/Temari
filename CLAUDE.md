@@ -47,6 +47,14 @@ Team Sushi tarafından geliştirilen, Unity tabanlı 3D platform oyunu. Oyuncu b
 
 Her level bir sipariş fişiyle başlar. Oyuncu fişteki malzemeleri toplar; tarif tamamlandığında servis tabağı aktifleşir ve süre dolmadan tabağa girilmesi gerekir.
 
+**Oyun modları** (2026-12-14 kararı)
+
+- **Adventure:** mevcut Level01 ve Level02 ile ileride eklenecek hikâye levelleri. Level01 giriş ve tutorial levelidir. Zorluk seçimi yoktur; zorluk levelden levele doğal olarak artar. Mevcut sahneler, menüler ve ilerleme korunur.
+- **Challenge:** bağımsız, tekrar oynanabilir açık arenalar: serbest keşif, malzeme toplama, momentum ve düşmandan kaçış. Easy, Normal, Hard ve Impossible zorluk preset'leri vardır. Zorluk ayarları Adventure'dan yalıtılmıştır.
+  - İlk Challenge arenası `SE417_OpenArena`'dır.
+- **SE417 teslimi:** ayrı bir `SE417_MainMenu` (Play, Difficulty, Settings, Quit) mevcut menü görselleri ve UI sistemleriyle yapılır. Build'e yalnız bu menü ve arena girer.
+- Challenge'ın Temari ana menüsüne alınması teslimden sonraya ertelendi. Liderlik tablosu, ek arena ya da yeni mod kapsam dışıdır.
+
 **Kontroller**
 
 | Girdi | Eylem |
@@ -149,6 +157,15 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
 - **Nijiriguchi:** kōshi duvarın doğu yüzü (x 28.95, y −16.3..−20.2, eşik 12). Engawa üstü 7.0, ocak (`GP_SteamHearth`) 7.78.
 
 ## Güncel durum (2026-12-14)
+
+- **Geçici öncelik: SE417 (2026-12-14).** Level01 roadmap'i duraklatıldı. Ekip (2 kişi, 10 gün) SE417 üniversite projesi için Temari içinde yeni, bağımsız bir açık arena leveli yapıyor.
+  - Faz 1–4 tamamlandı ve korunur. Mevcut leveller (MainMenu, Level01, Level02) değiştirilmez.
+  - Faz 5 ertelendi. Planı `LEVEL01_ROADMAP.md` Faz 5'te kayıtlı. `InteractiveProp` ve `MeshIslandSplitter` henüz yazılmadı. Faz 5'e yalnız kullanıcı onayıyla dönülür.
+  - **SE417 planı ve kararları:** [`SE417_ARENA.md`](SE417_ARENA.md).
+    - Kullanıcı oynanış ve level tasarımının sahibidir. Takım arkadaşı ortam görselleri, materyaller, ışık (bake ve light probe serbest) ve sesten sorumludur.
+    - Zorluk değerleri ve nehir cezaları geçicidir.
+    - Zorluk için onaylanan yol: mevcut bileşenlere küçük, geriye uyumlu `Configure()` metotları eklenir; Level01 ve Level02 için regresyon kontrolü yapılır.
+    - Arena ilk Challenge arenasıdır (bkz. "Oyun modları"). Menü ve zorluk, greybox onaylandıktan sonra yapılır.
 
 - **Git (2026-12-12):** Önceki tüm Level01 çalışması (Faz 8 makisu tezgâhı, yumuşak top, pirinç topu fiziği, v11 entegrasyonu) checkpoint commit `42ad275` ile, hareketli senbei `23546ac` ile `origin/main`'de. İki commit'teki Claude co-author satırı kullanıcı onayıyla kaldırıldı (içerik, yazar ve tarih aynı; force-with-lease). Eski haller yalnız yerel `backup/before-trailer-removal` dalında (`d202e6f`), GitHub'a gönderilmedi.
 - **Senbei + Sakura Terrace + Seiro bölümü:** Faz 10 v8'in üzerine kullanıcının elle yaptığı düzenlemeler eklendi.
@@ -258,6 +275,12 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - `Unity_Level01_before_phase3_lighting_20261214_051034/`
     - `Unity_Level01_before_golden_hour_*`
     - `Unity_Level01_before_phase3_materials_*`
+- **Faz 4 tamamlandı (2026-12-14):** etkileşimli soya sosu. Ayrıntılar `LEVEL01_ROADMAP.md` Faz 4'te; değerler `SoySauceSettings.asset`'te. Level01 sahnesi kaydedildi; Build Level çalıştırılmadı.
+  - **Görünüm korunur:** sakin, parlak yüzey ve topun sürdüğü geniş dalgalar (okyanus gibi küçük dalga yok). Kullanıcı görünümü onayladı.
+  - **Dalış yalnız görseldir.** Kasenin collider kapağı (10.23) korunur: görsel ~7 cm batar, fizik değişmez. Bu kapak yüzünden tezgâhtan 8 m/s ile gelen top kaseyi aşıyor; bu eski bir durum.
+  - **Sıçrama ve damla:** GPU instancing ile çizilir.
+  - **Pirinç kaplaması:** tane tane boyanır ve geçicidir (`coatingSeconds` 10 s, tane başına gecikmeli solma, yeniden dalışta tazelenir). Kaplama bileşeni topa oyun sırasında eklenir.
+  - Yedek: `../Blender/backups/Unity_Level01_before_phase4_soy_20261214_184922/`.
 - **Açık noktalar:**
   - Hero sakura gövdesinin zemin kısmında (≈ 43.2, −6.1, z < 5.5) collider yok; düşme bölgesinde olduğu için oynanışı etkilemiyor. Eski durum.
   - `Pieces_Senbei_01/04/06` (+ Crumbs) tutucuları sahnede artık senbei'si olmadan duruyor; parçaları kapalı, görünmez. Silinmedi.

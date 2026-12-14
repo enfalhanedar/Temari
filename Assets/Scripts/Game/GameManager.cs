@@ -41,6 +41,9 @@ public class GameManager : MonoBehaviour
     public bool HasMainMenu => levelList != null && !string.IsNullOrEmpty(levelList.mainMenuScene) &&
                                Application.CanStreamedLevelBeLoaded(levelList.mainMenuScene);
 
+    /// <summary>Açıkken süre akmaz ve süre bitimiyle kaybedilmez. Varsayılan kapalı; yalnız test modları açar.</summary>
+    public bool TimerPaused { get; set; }
+
     float wonTimer;
 
     void Awake()
@@ -78,6 +81,7 @@ public class GameManager : MonoBehaviour
 
         if (State == GameState.Playing)
         {
+            if (TimerPaused) return;
             TimeLeft -= Time.deltaTime;
             if (TimeLeft <= 0f)
             {

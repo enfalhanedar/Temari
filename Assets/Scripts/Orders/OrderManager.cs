@@ -76,6 +76,16 @@ public class OrderManager : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Yalnız test modları için: tarifi toplamadan tamamlanmış sayar, tabak aktifleşir (OrderCompleted yayınlanır).
+    /// </summary>
+    public void CompleteForTesting()
+    {
+        if (IsComplete || IsDelivered) return;
+        IsComplete = true;
+        OrderCompleted?.Invoke();
+    }
+
     bool CheckComplete()
     {
         foreach (Recipe.Entry e in recipe.ingredients)

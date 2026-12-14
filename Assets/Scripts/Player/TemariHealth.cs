@@ -25,6 +25,13 @@ public class TemariHealth : MonoBehaviour
     public int MaxHearts => maxHearts;
     public bool IsInvulnerable => invulnerableTimer > 0f;
     public bool IsDead { get; private set; }
+    /// <summary>
+    /// Açıkken hasar ve düşme kalp götürmez (düşen top yine respawn olur). Varsayılan kapalı; yalnız test modları açar
+    /// (ör. SE417 arenasının free-roam modu).
+    /// </summary>
+    public bool DamageDisabled { get; set; }
+    /// <summary>Düşme yüksekliği. Varsayılan Inspector değeridir; sahneye özel kurulumlar (ör. ArenaSession) değiştirir.</summary>
+    public float FallY { get => fallY; set => fallY = value; }
 
     /// <summary>Kalan kalp sayısı ile çağrılır (HUD için).</summary>
     public event Action<int> HeartsChanged;
@@ -56,7 +63,7 @@ public class TemariHealth : MonoBehaviour
     /// </summary>
     public bool TakeDamage(int amount = 1)
     {
-        if (IsDead || IsInvulnerable) return false;
+        if (IsDead || IsInvulnerable || DamageDisabled) return false;
         LoseHearts(amount);
         if (!IsDead) invulnerableTimer = invulnerableSeconds;
         return true;
@@ -81,6 +88,7 @@ public class TemariHealth : MonoBehaviour
     void FallOut()
     {
         // Düşmek, hasar almama süresinde olsa bile kalp götürür.
+        if (DamageDisabled) { Respawn(); return; }
         LoseHearts(1);
         if (!IsDead) Respawn();
     }

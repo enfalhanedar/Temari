@@ -17,8 +17,8 @@ Planned refinement work for `Level01_Kitchen`, after the M1/M2 mechanics.
 | 1 | Player Physics | Completed (approved after manual playtest, 2026-12-13) |
 | 2 | Blender Art | Completed 2026-12-14 (Mochi, Wasabi and Sakura shell integrated into Unity) |
 | 3 | Lighting & Materials | Completed 2026-12-14 (golden-hour sky, lighting, post-processing and material pass) |
-| 4 | Soy Sauce | Planned |
-| 5 | Interactive Environment | Planned |
+| 4 | Soy Sauce | Completed 2026-12-14 (visual immersion, calm surface, splashes, temporary rice coating, drips) |
+| 5 | Interactive Environment | Deferred 2026-12-14 (plan saved; paused for the SE417 open-arena level) |
 | 6 | Ingredients & Recipes | Planned |
 | 7 | Tutorial & HUD | Planned |
 | 8 | Character Animation | Planned (Wasabi model approved 2026-12-14; animation refinements deferred here) |
@@ -154,14 +154,80 @@ Notes (2026-12-12, approved 2026-12-13; these are the approved settings — do n
 
 ## Phase 4 — Soy Sauce
 
-- [ ] Interactive liquid physics, displacement, splashes and partial immersion instead of simple circular ripples.
-- [ ] Soy sauce coating on rice grains, wetness, gloss and dripping.
+Completed 2026-12-14. All values are in `Assets/Settings/SoySauceSettings.asset` (`SoySauceSettings`). Player physics, bowl geometry and collider, lighting and Level02 are unchanged.
+
+- [x] Interactive liquid physics, displacement, splashes and partial immersion instead of simple circular ripples.
+- [x] Soy sauce coating on rice grains, wetness, gloss and dripping.
+
+**Liquid (`SoySauceSurface` on `GP_SoySauce_Liquid`, shader `Temari/SoySauce`, material `AM_SoySauce`):**
+- Surface at y 10.20, below the rim (10.235). Heightfield waves: broad, damped displacement driven by the ball, with surface tension and blurred sources. The resting surface is nearly flat and glossy (single weak micro-ripple octave). Max wave height 0.03.
+- **Visual-only immersion** (user-approved option 1): the bowl collider lid is kept, so the ball physically rolls on it. The visual (`ToppingAnchor` and `TemariSoftBody.VisualOffset`) sinks smoothly about 7 cm and is clamped against the bowl's inner profile (no clipping through the bottom or rim). Ingredients and soft-body deformation stay in sync. Rigidbody, collider, movement and camera are unchanged.
+- `TemariSoftBody` got `VisualOffset`, `FloatWeight` and `VisualRadius`. With the default values its behaviour is unchanged.
+
+**Splashes and drips (`SoyDroplets`, `M_SoyDroplet`):** speed-dependent splashes above 1.2 m/s, plus an entry ring. Drops falling back into the sauce dent the surface; drops landing elsewhere flatten and fade. Drawn with GPU instancing (no GameObjects, colliders or Rigidbodies). After the ball leaves the bowl, the lowest wet grains drip for about 3 s.
+
+**Rice coating (`TemariSoyCoating`, shader `Temari/RiceSoyCoat`):**
+- Added to the Temari at runtime and set up on first contact; until then the rice is unchanged.
+- The 922 grains are tracked individually, and only grains below the liquid surface are stained.
+- Stain builds up with repeated dips. Per-grain absorption gives an organic look.
+- Stored in vertex colours, so the coating follows rotation and soft-body deformation.
+- **Temporary:** after leaving the sauce, each grain fades with a random delay (wet gloss first, then the brown stain). The rice is fully restored within `coatingSeconds` (10 s). Re-entering refreshes the coating.
+- Ingredients and `TemariDirt` are not touched.
+
+**Tested (Unity MCP, Play Mode, scripted driver):**
+- Immersion of 0.070 m; the rim clamp is smooth.
+- Coverage builds up with rolling (0 → 0.42 in 4 s).
+- Fade: 448 stained grains → 0 about 9.5 s after exit. Re-entry re-coats immediately.
+- Console clean.
+
+**Not tested:** real keyboard play, coating with collected ingredients on the ball, per-frame cost.
+
+**Known:** the bowl collider lid (10.23) makes a fast entry from the counter (8 m/s) bounce over the bowl. This is unchanged.
+
+**Backup:** `../Blender/backups/Unity_Level01_before_phase4_soy_20261214_184922/`
 
 ## Phase 5 — Interactive Environment
+
+**Status: deferred (2026-12-14).** Paused before any implementation so the team can prioritise the SE417 university project (a new standalone open-arena level). No Phase 5 code or scene changes were made. Resume from the plan below only after user approval.
 
 - [ ] Scatterable Prep Mochi decorations and boxes on Dansu Steps.
 - [ ] Soft collision reactions.
 - [ ] Interactive salon furniture and decorations.
+
+**Inspection (2026-12-14):**
+- **Prep Mochi:** `KIT_Wagashi_Set` (on Dansu Step1, y 12) is one mesh: 11 small mochi (≈0.47 × 0.30 m), two trays, a large display mochi and flour dusts. Its collider (`KIT_Wagashi_Set_COL`) is 3 boxes around the trays and the display.
+- **Dansu:** both steps share one top at y 12. The route enters from the east ramp to `GP_Mochi_01` (−25.9, −7.5) and `Checkpoint_04`. Guards on the west and north. `Push_MasuBox_01` is a gameplay box on the counter and stays unchanged. The masu mesh (`GP_MasuBox_01` visual) can be reused.
+- **Salon:** `KIT_Salon_Furniture` is one mesh with 75 islands: 6 zabuton, 2 low tables with tea sets, a floor lacquer tray, a standing shoji screen, an ikebana vase, a bonsai and a bamboo basket. Its collider has 6 boxes (tables, screen, vase, bonsai, basket); the zabuton have none. The andon lanterns are separate objects. Wasabi patrols the salon.
+
+**Saved plan (each step needs separate approval):**
+1. **Shared system (new files).**
+   - `InteractiveProp`: Rigidbody preset, return-home, impact events for audio, soft squash.
+   - `MeshIslandSplitter`: splits chosen islands out of a combined mesh at runtime. The remainder stays static, and their static collider boxes are removed. FBX and Blender are untouched; the component survives Build Level as a scene override.
+   - Values go in a new `InteractivePropSettings.asset`. Material presets:
+
+     | Preset | Mass | Friction | Bounce | Behaviour |
+     |---|---|---|---|---|
+     | Mochi | 0.15 | 0.9 | 0.1 | squash, flour puff |
+     | Wooden box | 2–4 | 0.5 | 0.05 | can topple |
+     | Ceramic | 0.3 | 0.4 | 0.15 | — |
+     | Cushion | 0.8 | 0.9 | 0 | no tipping, squash |
+     | Table | 25 | 0.8 | 0 | slides only |
+
+   - Safety: capped `maxDepenetrationVelocity` and sleep thresholds. Props that fall off, or enter `ZONE_PlateDais` or the koshi entrance, return home after a delay while the ball is away.
+2. **Prep Mochi:** the 11 small mochi scatter, squash and puff flour (existing puff). They return home if they fall off the dansu. Trays, the display mochi and the flour dusts stay static.
+3. **Dansu boxes:** 3 scaled masu boxes stacked in the west corner of Step1 (≈ −27.8, −12; off route). They can be pushed and toppled, and return home if they fall. `PushableBox` is unchanged.
+4. **Salon:**
+   - Zabuton can be pushed and squash when rolled over.
+   - Tea sets and trays topple and can fall off the tables.
+   - Tables are heavy and slide only slightly.
+   - The shoji screen, vase, basket and andon lanterns wobble on a spring (with a slight light flicker on the lanterns).
+   - The bonsai and `KIT_Salon_Byobu` stay static.
+   - Check that the route, Wasabi's NavMesh and the path to the plate stay clear.
+5. **Test (Unity MCP, Play Mode):** bot impacts, route sweep (plate and High Shelf), stability and a gameplay preview. Save the scene only after approval.
+
+Preserve player physics, soy sauce, lighting, Blender, FBX and Level02. No Build Level, commit or push.
+
+**Backup:** `../Blender/backups/Unity_Level01_before_phase5_interactive_20261214_214741/` (scene, `PropSettings`, Props scripts, `KitchenSetupTool`).
 
 ## Phase 6 — Ingredients & Recipes
 
