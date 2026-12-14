@@ -48,7 +48,7 @@ Temporary priority (from 2026-12-14): a standalone open-arena level for the SE41
 
 ## Steps
 
-1. **Isolated scene and playable terrain greybox** ← current (v5 built 2026-12-15: 150 m arena, free-roam test mode; awaiting the user's manual playtest)
+1. **Isolated scene and playable terrain greybox** ← current (v5 layout approved 2026-12-15; v6 player and perimeter built the same day, awaiting the user's manual playtest)
    - Generator: **Temari > SE417 > Generate Arena Greybox** (only runs in `SE417_OpenArena`), layout values in `Assets/Settings/Arena/ArenaLayout.asset` (`layoutVersion` 15; an older asset is reset to the code defaults). Output in `Assets/Art/Arena/Greybox/`. Re-running rebuilds the terrain, bridges, river, safety wall, `Arena_Dressing` and `Arena_Gameplay`; hand-placed objects go outside these groups. Turn on `lockTerrain` before sculpting the terrain by hand.
    - **Terrain direction (user, 2026-12-15):** a spacious Japanese garden, mostly flat, with occasional gameplay features; not a skatepark or a mountainous landscape. No themed zones, no clutter, no excessive bumps.
    - **Design revision (user, 2026-12-15, v4):** a Sakura-pink river instead of soy; a taller central serving hill (9–12 m) with several ascent routes; a Japanese landmark on the summit; Japanese pavilions, torii, wooden decks, sakura, bamboo, rocks and interesting pickup spots. Reuse existing assets and greybox placeholders.
@@ -77,6 +77,7 @@ Temporary priority (from 2026-12-14): a standalone open-arena level for the SE41
      - v2: `../Blender/backups/Unity_SE417_greybox_v2_20261215_001313/`
      - v3: `../Blender/backups/Unity_SE417_greybox_v3_20261215_003803/`
      - v4: `../Blender/backups/Unity_SE417_greybox_v4_20261215_010725/`
+     - v5: `../Blender/backups/Unity_SE417_greybox_v5_20261215_013216/`
    - The old kicker meshes `Assets/Art/Arena/Greybox/Meshes/Arena_Kicker_01..03.asset` and `M_Greybox_Soy.mat` are no longer used and can be deleted.
    - v4 short check (Unity MCP, Play Mode, 2026-12-15):
      - The bot reached the plate via the safe path at normal speed (11.8 s).
@@ -84,6 +85,21 @@ Temporary priority (from 2026-12-14): a standalone open-arena level for the SE41
      - Mochi colliders sit at the visual tops (partial convex hull warning on the mochi mesh, top unaffected). **The mochi route was not playtested.**
      - Console clean. Bridges, kickers and pickups were not tested again.
    - v5 short check (Unity MCP, Play Mode, 2026-12-15): hearts stay 5 at spawn and after a forced fall (respawn works), state Playing, timer frozen at 150 s, FREE ROAM label shown, river and bridges visible, Console clean. Not tested: manual play, the routes after the expansion, bridges, kickers, pickups, Level01/Level02 (the new hooks are off by default; checked by reading the code only).
+   - **v6 (user, 2026-12-15):** v5 layout approved; terrain, structures and routes preserved. Arena player refined and a non-playable perimeter added. Everything is arena-only.
+   - **Arena player:** `ArenaPlayer` on the arena Temari, values in `Assets/Settings/Arena/ArenaPlayer.asset`; movement in the arena copies `TemariSettings_Arena.asset` and `RiceBallPhysics_Arena.asset` (assigned only in `SE417_OpenArena`). The shared `TemariSettings`, `RiceBallPhysics` and `SoftBodySettings` and Level01/Level02 are unchanged.
+     - Size: physics radius 0.6 → 0.73 m (diameter +22 %). `ArenaPlayer` sets the scale in Awake, before `TemariController` reads the radius.
+     - Ground-contact gap (cause): the dish model sits under `ToppingAnchor`, which cancels the ball's scale, so the rice surface stayed at its modelled ~0.45 m while the collider was 0.6 m (≈15 cm floating). `ArenaPlayer` now scales the dish so the average rice radius matches the collider (`dishRadiusRatio` 1). Toppings scale with the dish; soft body, rice grains and dirt read the scaled mesh or the collider radius.
+     - Movement (shared → arena): max speed 5 → 7, acceleration 20 × 0.85 → 28 × 1, braking 8 → 11, lateral grip 6 → 8, boost 8 → 11.2 m/s (accel 30 → 40, stamina 3 → 4 s, refill 3 → 3.5 s), dash 2 m / 0.15 s → 3.2 m / 0.18 s (cooldown 2 → 1.8 s), jump 1 → 1.1 m, jump soft cap 5.5 → 7.7 m/s. Air control, rolling resistance, adhesion and dash exit unchanged.
+     - Camera: distance 7.2 → 8.6 m, pivot 1.2 → 1.45 m (`TemariCamera.Configure()`, backward-compatible; Level01/Level02 keep their Inspector values).
+     - Compatibility (by geometry, not playtested): bridges 3.4 m and the 3.8 m shortcut ramp are wider than the 1.46 m ball; mochi caps 2.7 m; the pier 2.6 m. The mochi steps (2.3 m) still depend on the mochi bounce, not on the jump.
+   - **Perimeter:** **Temari > SE417 > Build Arena Perimeter**, values in `Assets/Settings/Arena/ArenaPerimeter.asset` (seed 417). Rebuilds only the scene-root group `Arena_Perimeter`; reads the existing terrain and never regenerates it. Generate Arena Greybox does not touch this group; re-run the perimeter after a layout change. Unused `Perimeter_*` meshes from earlier builds are deleted automatically.
+     - Outer ground from the terrain edge to 900 m, rising gently with soft hills (hides the map edge).
+     - Three broken mountain layers (300–390, 470–560, 650–760 m) in sage, lavender and pale pink haze; materials partly emissive for aerial perspective. No shadows.
+     - Mid distance: 8 Level01 hills (`KIT_Hill`), distant sakura/green tree clusters, a tree belt along the terrain's square edge, 24 Level01 far sakura (`ART_Sakura_Far_*`) outside the safety ring.
+     - Three village silhouettes (gabled houses, warm lit windows); a five-tier pagoda in the sunset-side village (300°).
+     - Playable edge, two staggered rows: front (~108 m) rock clusters, clipped shrubs (karikomi, green and azalea pink), bamboo clumps and 6 tsuiji garden walls, with gaps; back row on the safety ring (118.5 m). A final pass fills spots where the ball would reach the invisible wall first: 712/720 directions now hit a visible object first (8 narrow single-ray gaps remain).
+     - Materials: new `M_Perimeter_*` (Standard) in `Assets/Art/Arena/Materials`; reused Level01 `KM_Stone`, `KM_Bamboo`, `KM_GardenGrass`, `KM_SakuraBark` (unchanged). Sky, fog and lighting not changed (teammate); the arena has no fog yet.
+   - v6 short check (Unity MCP, 2026-12-15): rice bottom 6 mm into the ground at rest (was 15 cm above); a 3 s forward input reached 7.4 m/s (slight downhill), 4.9 m/s after 0.33 s; camera framing screenshot; Play Mode with the perimeter: hearts 5, Playing, Console clean. Not tested: manual play, boost/dash/jump feel, the mochi and shortcut routes with the bigger ball, frame rate in a build.
 2. Wasabi arena variant, chopsticks, mochi platforms, pickups placement
 3. Difficulty system (`Configure()` + visual menu) and regression checks
 4. River behaviour (provisional penalties)

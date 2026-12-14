@@ -43,6 +43,13 @@ public class TemariCamera : MonoBehaviour
     bool initialized;
     readonly RaycastHit[] hits = new RaycastHit[8];
 
+    /// <summary>Level'e özel kamera mesafesi (ör. SE417 arenası). Çağrılmazsa Inspector değerleri kullanılır.</summary>
+    public void Configure(float newDistance, float newPivotHeight)
+    {
+        distance = Mathf.Max(minDistance, newDistance);
+        pivotHeight = newPivotHeight;
+    }
+
     void Start()
     {
         yaw = transform.eulerAngles.y;

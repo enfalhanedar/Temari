@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e4fcfd2277af3a541859d90bc0b9e316, type: 3}
+  m_Name: ArenaPerimeter
+  m_EditorClassIdentifier: 
+  seed: 417
+  groundColor: {r: 0.6, g: 0.68, b: 0.48, a: 1}
+  groundRise: 0.08
+  groundHills: 14
+  groundOuterRadius: 900
+  mountains:
+  - radiusMin: 300
+    radiusMax: 390
+    heightMin: 35
+    heightMax: 75
+    count: 16
+    color: {r: 0.46, g: 0.56, b: 0.56, a: 1}
+    haze: 0.35
+  - radiusMin: 470
+    radiusMax: 560
+    heightMin: 70
+    heightMax: 130
+    count: 14
+    color: {r: 0.58, g: 0.58, b: 0.72, a: 1}
+    haze: 0.45
+  - radiusMin: 650
+    radiusMax: 760
+    heightMin: 110
+    heightMax: 190
+    count: 12
+    color: {r: 0.82, g: 0.71, b: 0.82, a: 1}
+    haze: 0.65
+  hillCount: 12
+  hillRadius: {x: 200, y: 320}
+  forestCount: 10
+  forestRadius: {x: 160, y: 330}
+  forestPinkShare: 0.65
+  forestPink: {r: 0.96, g: 0.7, b: 0.8, a: 1}
+  forestGreen: {r: 0.3, g: 0.42, b: 0.32, a: 1}
+  seamForest: 1
+  villages:
+  - angle: 300
+    radius: 225
+    houses: 12
+    pagoda: 1
+  - angle: 65
+    radius: 245
+    houses: 9
+    pagoda: 0
+  - angle: 165
+    radius: 260
+    houses: 8
+    pagoda: 0
+  windowGlow: {r: 1, g: 0.7, b: 0.38, a: 1}
+  sakuraBeltCount: 24
+  sakuraBeltRadius: {x: 124, y: 150}
+  sakuraBeltScale: {x: 0.5, y: 0.8}
+  barrierFrontRadius: 108
+  barrierBackRadius: 118.5
+  wallSegments: 6
+  rockShare: 0.45
+  shrubShare: 0.35
+  avoidRadius: 7
+  shrubGreen: {r: 0.27, g: 0.42, b: 0.24, a: 1}
+  shrubPink: {r: 0.93, g: 0.56, b: 0.7, a: 1}
+  bambooLeaf: {r: 0.47, g: 0.6, b: 0.27, a: 1}

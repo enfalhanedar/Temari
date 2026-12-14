@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 500041c102bef9446945d4011336789b, type: 3}
+  m_Name: TemariSettings_Arena
+  m_EditorClassIdentifier: 
+  maxSpeed: 7
+  acceleration: 28
+  braking: 11
+  airControl: 0.5
+  overSpeedBraking: 2.5
+  coastSlopeAngle: 12
+  knockbackGrace: 0.6
+  spinBraking: 30
+  restSpeed: 0.1
+  jumpHeight: 1.1
+  jumpForgiveness: 0.1
+  boostSpeed: 11.2
+  boostAcceleration: 40
+  staminaSeconds: 4
+  staminaRegenDelay: 1
+  staminaRefillSeconds: 3.5
+  dashDistance: 3.2
+  dashDuration: 0.18
+  dashCooldown: 1.8
+  surfaces: {fileID: 11400000, guid: a7b716a5b3e7c864ca570f68f066fc36, type: 2}

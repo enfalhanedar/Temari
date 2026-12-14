@@ -819,6 +819,7 @@ public static partial class ArenaGreyboxTool
         readonly List<Vector3> verts = new List<Vector3>();
         readonly List<Vector2> uvs = new List<Vector2>();
         readonly List<int> tris = new List<int>();
+        public int Count => verts.Count;
 
         public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
         {

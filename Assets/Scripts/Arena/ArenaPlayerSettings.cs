@@ -1,0 +1,26 @@
+using UnityEngine;
+
+/// <summary>
+/// SE417 arenasındaki Temari'nin boyut, görsel hizası ve kamera ayarları. Yalnız SE417_OpenArena'daki ArenaPlayer kullanır.
+/// Hareket değerleri arenaya ait kopyalardadır: Assets/Settings/Arena/TemariSettings_Arena.asset ve
+/// RiceBallPhysics_Arena.asset (sahnede TemariController'a atanır). Level01/Level02'nin asset'leri değişmez.
+/// </summary>
+[CreateAssetMenu(menuName = "Temari/SE417/Arena Player", fileName = "ArenaPlayer")]
+public class ArenaPlayerSettings : ScriptableObject
+{
+    [Header("Boyut")]
+    [Tooltip("Topun fizik yarıçapı (m). Temari objesinin ölçeği buna göre ayarlanır; collider, zemin kontrolü ve atalet ölçekle birlikte değişir. v5: 0.6.")]
+    [Min(0.1f)] public float ballRadius = 0.73f;
+
+    [Header("Görsel hiza")]
+    [Tooltip("Yemek modelini (pirinç ve malzemeler) collider'a oturacak şekilde ölçekler. Kapalıysa model kendi boyutunda kalır.")]
+    public bool fitDishToCollider = true;
+    [Tooltip("Pirinç yüzeyinin ortalama yarıçapının collider yarıçapına oranı. 1 = yüzey collider'la aynı; taneler zemine hafifçe gömülür, yumuşak gövde yassılması teması gösterir.")]
+    [Range(0.85f, 1.1f)] public float dishRadiusRatio = 1f;
+
+    [Header("Kamera")]
+    [Tooltip("Kameranın topa uzaklığı (m). v5: 7.2.")]
+    [Min(1f)] public float cameraDistance = 8.6f;
+    [Tooltip("Kameranın baktığı noktanın top merkezinden yüksekliği (m). v5: 1.2.")]
+    public float cameraPivotHeight = 1.45f;
+}
