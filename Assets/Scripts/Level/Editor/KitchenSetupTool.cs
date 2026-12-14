@@ -895,7 +895,19 @@ public static class KitchenSetupTool
         int liquids = 0;
         foreach (Renderer r in root.GetComponentsInChildren<Renderer>(true))
         {
-            if (r.sharedMaterial == null || r.sharedMaterial.shader.name != "Temari/Liquid") continue;
+            if (r.sharedMaterial == null) continue;
+            // Faz 4: soya sosu kendi shader'ını ve dalga simülasyonunu kullanır (LiquidSurface derinlik dokusunu açar).
+            if (r.sharedMaterial.shader.name == "Temari/SoySauce")
+            {
+                SetRef(Ensure<LiquidSurface>(r.gameObject), "settings", ambience);
+                var soy = Ensure<SoySauceSurface>(r.gameObject);
+                var soySettings = AssetDatabase.LoadAssetAtPath<SoySauceSettings>("Assets/Settings/SoySauceSettings.asset");
+                if (soySettings != null) SetRef(soy, "settings", soySettings);
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                liquids++;
+                continue;
+            }
+            if (r.sharedMaterial.shader.name != "Temari/Liquid") continue;
             var surface = Ensure<LiquidSurface>(r.gameObject);
             SetRef(surface, "settings", ambience);
             r.shadowCastingMode = ShadowCastingMode.Off;

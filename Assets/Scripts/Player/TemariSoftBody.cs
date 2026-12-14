@@ -46,6 +46,13 @@ public class TemariSoftBody : MonoBehaviour
 
     const float SubStep = 1f / 120f;
 
+    /// <summary>Görselin fizik merkezine göre dünya uzayındaki kayması (ör. soya sosunda batma). Deformasyon merkezi buna göre kayar.</summary>
+    public Vector3 VisualOffset { get; set; }
+    /// <summary>0..1: görsel bir yüzeye değmiyorsa (sıvıda yüzüyorsa) temas yassılması bu oranda azalır.</summary>
+    public float FloatWeight { get; set; }
+    /// <summary>Pirinç görselinin yarıçapı (m). Kurulumdan önce 0'dır.</summary>
+    public float VisualRadius => initialized ? radius : 0f;
+
     void Awake()
     {
         rb = GetComponent<Rigidbody>();
@@ -131,7 +138,8 @@ public class TemariSoftBody : MonoBehaviour
                 biggest = t.rest.Length;
                 float r = 0f;
                 Matrix4x4 l = f.transform.localToWorldMatrix;
-                foreach (Vector3 v in t.rest) r = Mathf.Max(r, (l.MultiplyPoint3x4(v) - transform.position).magnitude);
+                Vector3 c0 = transform.position + VisualOffset;
+                foreach (Vector3 v in t.rest) r = Mathf.Max(r, (l.MultiplyPoint3x4(v) - c0).magnitude);
                 radius = Mathf.Max(0.05f, r);
             }
         }
@@ -261,10 +269,10 @@ public class TemariSoftBody : MonoBehaviour
 
     void Apply()
     {
-        Vector3 center = transform.position;
+        Vector3 center = transform.position + VisualOffset;
         float speed = rb.velocity.magnitude;
 
-        float flat = settings.contactFlatten * contactWeight *
+        float flat = settings.contactFlatten * contactWeight * (1f - Mathf.Clamp01(FloatWeight)) *
                      Mathf.Lerp(1f, 0.4f, Mathf.Clamp01(speed * settings.flattenSpeedFalloff));
         float stretchAmount = stretch.magnitude;
 

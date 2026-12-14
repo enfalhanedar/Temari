@@ -25675,6 +25675,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 2473420682785796001, guid: f47a1af6da52aec459e8b110fd7ceafd, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1446960422}
+    - targetCorrespondingSourceObject: {fileID: 2473420682785796001, guid: f47a1af6da52aec459e8b110fd7ceafd, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1446960427}
   m_SourcePrefab: {fileID: 100100000, guid: f47a1af6da52aec459e8b110fd7ceafd, type: 3}
 --- !u!4 &971842792 stripped
 Transform:
@@ -42968,6 +42971,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   settings: {fileID: 11400000, guid: 073d34b014ede5345aac5870a445d5df, type: 2}
+--- !u!114 &1446960427
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 971842793}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37cf0cee369fc4e4c8ef1bfa3c712da0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  settings: {fileID: 11400000, guid: 25d816e3c2b8e7749967d9dbccb92af2, type: 2}
+  bowl: {fileID: 0}
 --- !u!1 &1451698149
 GameObject:
   m_ObjectHideFlags: 0

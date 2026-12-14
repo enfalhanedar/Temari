@@ -16,7 +16,7 @@ Planned refinement work for `Level01_Kitchen`, after the M1/M2 mechanics.
 |---|---|---|
 | 1 | Player Physics | Completed (approved after manual playtest, 2026-12-13) |
 | 2 | Blender Art | Completed 2026-12-14 (Mochi, Wasabi and Sakura shell integrated into Unity) |
-| 3 | Lighting & Materials | Planned |
+| 3 | Lighting & Materials | Completed 2026-12-14 (golden-hour sky, lighting, post-processing and material pass) |
 | 4 | Soy Sauce | Planned |
 | 5 | Interactive Environment | Planned |
 | 6 | Ingredients & Recipes | Planned |
@@ -82,10 +82,75 @@ Notes (2026-12-12, approved 2026-12-13; these are the approved settings — do n
 
 ## Phase 3 — Lighting & Materials
 
-- [ ] Remove unwanted foggy, dark and washed-out appearance.
-- [ ] Improve natural lighting, shadows, shaders and material richness.
-- [ ] Reduce the dry appearance of surfaces.
-- [ ] Improve collectible ingredient visibility and highlights.
+**Completed 2026-12-14 (Level01 only; Level02 and MainMenu do not reference any of the assets below).**
+
+**Art direction (keep):** cozy golden hour / early sunset. Peach, pink and lavender sky with soft clouds; low golden sun with long, soft shadows; cool ambient shadows to balance the warm sunlight; noticeable warm lantern and window glow; lush green distant hills with light atmospheric depth. Avoid strong orange grading, heavy fog, crushed shadows and overexposure. Warmth comes from the lights, not from colour grading.
+
+- [x] Remove unwanted foggy, dark and washed-out appearance.
+- [x] Improve natural lighting, shadows, shaders and material richness.
+- [x] Reduce the dry appearance of surfaces.
+- [x] Improve collectible ingredient visibility and highlights. Only colours and gloss were tuned. Collectibles are still placeholder shapes; new models come in Phase 6.
+
+**Sky:** new shader `Assets/Art/Shaders/TemariStylizedSky.shader` (`Temari/StylizedSky`, no textures) with material `Assets/Art/Materials/Environment/M_Sky_Level01.mat`, used as Level01 `RenderSettings.skybox`.
+- Gradient and sun glow.
+- Domain-warped clouds that shade themselves and drift slowly.
+- Two hazy ridge layers of distant mountains.
+- Golden-hour values:
+  - Sky gradient: zenith (0.46, 0.52, 0.78), horizon (1, 0.76, 0.64), power 0.45.
+  - Sun: colour (1, 0.78, 0.52), glow 1.1.
+  - Clouds: lit (1, 0.82, 0.78), shadow (0.66, 0.58, 0.78), coverage 0.44.
+  - Mountains: far (0.42, 0.58, 0.50), near (0.27, 0.46, 0.30), height 0.11, haze 0.38.
+- If the procedural sky ever looks artificial, use a ready-made stylized skybox asset instead of refining it again; ask before importing.
+
+**Lighting (Level01 scene):**
+- Sun: elevation 20° (yaw 325), colour (1, 0.82, 0.62), intensity 1.15, shadow strength 0.72.
+- Ambient (Trilight):
+  - Sky (0.52, 0.54, 0.70).
+  - Equator (0.66, 0.58, 0.56).
+  - Ground (0.30, 0.26, 0.26).
+- Fog (ExponentialSquared): colour (0.88, 0.74, 0.70), density 0.0032.
+- Lanterns: 10 interior and street lanterns plus 2 andon, colour (1, 0.70–0.72, 0.44–0.46), intensity ×1.35. Hearth and kamado fire lights unchanged.
+- `Kitchen_ReflectionProbe` re-rendered.
+- `KitchenSetupTool.SetupEnvironment` writes environment values only once (ledger), so Build Level keeps these values.
+
+**Post-processing (`Assets/Settings/Kitchen_PostProcess.asset`):**
+- Bloom: 1.2, threshold 1.0.
+- Colour grading (Neutral tonemapper):
+  - Temperature +3, tint +2.
+  - Saturation 12, contrast 12.
+  - Post exposure 0.05.
+- AO: MSVO 0.5, colour (0.10, 0.09, 0.12).
+- Vignette: 0.18.
+
+**Materials (`Assets/Art/Materials/Blender`):** `KitchenSetupTool` configures each material only once (label `TemariKitchenPreset_v4`), so Build Level keeps these edits. This was confirmed from the code; Build Level was not run.
+- `KM_GardenGrass`: colour (0.66, 0.86, 0.50). This turns the far hills green, together with `KIT_Hill_01–04` and `KIT_Ground_Garden`.
+- Window and lantern glow:
+  - `KM_Shoji`: emission (1, 0.80, 0.55) × 0.62.
+  - `KM_LanternPaper`: emission (1, 0.78, 0.52) × 1.7.
+- Wood smoothness:
+  - Hinoki/HinokiAlt/DarkWood/TerracePlanks/EngawaPlanks 0.2.
+  - CounterTop/CounterRim/PaleBoard 0.34.
+  - `M_WoodHoney`/`M_WoodDark` 0.32.
+- Ceramic: glazes and ceramics 0.8; `M_PlateCeramic` 0.6 (at 0.8 the sun glare washed the plate out).
+- Fabric: `M_SakuraFabric` 0.1.
+- Food:
+  - Brighter colours and fresh gloss on carrot, persimmon, eggplant, kabocha, cabbage, sweet potato and negi.
+  - Small gloss increase on daikon, shiitake and avocado.
+
+**Tested (Unity MCP, Play Mode):**
+- Three fixed camera views (kitchen interior, Sakura terrace, serving area). Screenshots are in `Library/ClaudeCaptures/phase3/`; the final set is `*_mat`.
+- Console clean.
+- Not tested: real keyboard play-through, performance profiling.
+
+**Unresolved: foliage preview issue.** In positioned (fixed-camera) captures through `manage_camera`, the hero sakura canopy renders pure white. This happens both in Edit Mode and in Play Mode with a positioned camera. The same canopy renders pink in the normal gameplay camera.
+- The white canopy stays even with all old lighting, ambient, fog and post values restored and the default skybox, so the Phase 3 changes did not cause it.
+- Root cause not found. The most likely cause is a camera or capture-path difference affecting the `Temari/Foliage` shader, for example the global `_TemariWind` or a camera depth/HDR setting.
+- Judge foliage only from the gameplay camera until this is investigated.
+
+**Backups:**
+- `../Blender/backups/Unity_Level01_before_phase3_lighting_20261214_051034/`
+- `Unity_Level01_before_golden_hour_*`
+- `Unity_Level01_before_phase3_materials_*` (all 136 `Materials/Blender` assets)
 
 ## Phase 4 — Soy Sauce
 

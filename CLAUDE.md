@@ -242,6 +242,22 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
   - Sahnedeki `Wasabi` adı korunur. Build Level onu yalnız `SPAWN_Wasabi`'ye taşır ve `ZoneConstraint`'ini kurar, prefab'ı değiştirmez. Eski **Temari > Apply Blender Visuals** Level01'de çalıştırılmaz (`Hazard_Wasabi`'yi sahnedeki objeden yeniden yazar).
   - `Assets/Art/Shaders/TemariCharacterUV1.shader` kullanılmıyor; kullanıcı silecek.
   - Faz 8 yüz varlıkları yalnız `Wasabi.blend` ve `../Blender/textures/custom/Wasabi` içinde kalır. Yedek: `../Blender/backups/Unity_Level01_before_wasabi_kitchen_20261214_045330/`.
+- **Faz 3 tamamlandı (2026-12-14):** Level01'in ışığı, gökyüzü, post-processing ve materyalleri yenilendi; ayrıntı ve değerler `LEVEL01_ROADMAP.md` Faz 3'te. Level01 sahnesi kaydedildi; Build Level çalıştırılmadı. Level02 ve MainMenu bu asset'leri kullanmaz.
+  - **Sanat yönü (korunur):** sıcak, cozy gün batımı / altın saat.
+    - Gökyüzü şeftali, pembe ve lavanta tonlarında, yumuşak bulutlu.
+    - Güneş alçak (20°) ve altın renkli; gölgeler uzun ve yumuşak. Ortam ışığı serin, sıcak güneşi dengeler.
+    - Fener ve pencere ışığı belirgin; uzak tepeler yemyeşil.
+    - Sıcaklığı color grading değil, ışık verir: turuncu filtre, ağır sis, ezik gölge ve aşırı pozlama yok.
+  - **Yeni asset'ler:** gökyüzü shader'ı `Temari/StylizedSky` (`Assets/Art/Shaders/TemariStylizedSky.shader`) ve materyali `M_Sky_Level01.mat` (`Assets/Art/Materials/Environment`).
+  - **Değişen asset'ler:**
+    - `Kitchen_PostProcess.asset`.
+    - `Materials/Blender` altındaki materyaller: `KM_GardenGrass` ile uzak tepeler yeşil, shoji ve fener ışığı arttı, ahşap/seramik parlaklığı ayarlandı, yiyecek renkleri canlandı.
+    - Build Level bu değerleri ezmez: ortam ayarlarını ledger, materyalleri `TemariKitchenPreset_v4` etiketi korur.
+  - **Çözülmemiş sorun:** `manage_camera` ile sabit konumdan alınan görüntülerde (Edit ve Play Mode) hero sakura tacı bembeyaz çıkıyor. Oyun kamerasında pembe ve doğru görünüyor; eski ışık ayarlarıyla da beyaz kaldığı için Faz 3'ten kaynaklanmıyor. Nedeni bulunmadı; yaprakları yalnız oyun kamerasında değerlendir.
+  - **Yedekler** (`../Blender/backups/` altında):
+    - `Unity_Level01_before_phase3_lighting_20261214_051034/`
+    - `Unity_Level01_before_golden_hour_*`
+    - `Unity_Level01_before_phase3_materials_*`
 - **Açık noktalar:**
   - Hero sakura gövdesinin zemin kısmında (≈ 43.2, −6.1, z < 5.5) collider yok; düşme bölgesinde olduğu için oynanışı etkilemiyor. Eski durum.
   - `Pieces_Senbei_01/04/06` (+ Crumbs) tutucuları sahnede artık senbei'si olmadan duruyor; parçaları kapalı, görünmez. Silinmedi.

@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: AM_SoySauce
-  m_Shader: {fileID: 4800000, guid: ff317af566bd8ec449540be1db2cf628, type: 3}
+  m_Shader: {fileID: 4800000, guid: cffd3a1771410ec428748262c2f9820c, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -59,17 +59,23 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _SoyHeightTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _AmberDepth: 0.02
     - _BumpScale: 1
     - _ContactRadius: 2.5
     - _ContactRings: 0.9
+    - _ContactSoftness: 0.012
     - _Cutoff: 0.5
     - _DepthRange: 0.1
     - _DetailNormalMapScale: 1
     - _DstBlend: 0
     - _EdgeWidth: 0.12
-    - _Gloss: 0.92
+    - _Gloss: 0.95
     - _GlossMapScale: 1
     - _Glossiness: 0.96000004
     - _GlossyReflections: 1
@@ -77,18 +83,20 @@ Material:
     - _Mode: 0
     - _OcclusionStrength: 1
     - _Parallax: 0.02
-    - _Reflection: 0.35
-    - _RippleScale: 0.9
-    - _RippleSpeed: 0.35
-    - _RippleStrength: 0.18
+    - _Reflection: 0.6
+    - _RippleScale: 1.5
+    - _RippleSpeed: 0.06
+    - _RippleStrength: 0.01
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
     - _SrcBlend: 1
     - _UVSec: 0
+    - _WaveNormal: 0.7
     - _ZWrite: 1
     m_Colors:
+    - _AmberColor: {r: 0.62, g: 0.27, b: 0.07, a: 0.8}
     - _Color: {r: 0.33183, g: 0.20598412, b: 0.11207492, a: 1}
-    - _DeepColor: {r: 0.15999997, g: 0.049999982, b: 0.02, a: 0.95}
+    - _DeepColor: {r: 0.06, g: 0.018, b: 0.008, a: 1}
     - _EdgeColor: {r: 1, g: 0.85, b: 0.7, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 0}
     - _ShallowColor: {r: 0.54999995, g: 0.31999996, b: 0.17999998, a: 0.55}
