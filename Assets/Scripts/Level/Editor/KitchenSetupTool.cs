@@ -42,6 +42,7 @@ public static class KitchenSetupTool
     const string TextureFolder = "Assets/Art/Blender/Textures";
     /// <summary>Materyal ayar sürümü: kurallar değişince artırılır, AM_/KM_ materyalleri bir kez yeniden ayarlanır.</summary>
     const string PresetLabel = "TemariKitchenPreset_v4";
+    const string MochiPresetLabel = "TemariMochiPreset_v1";
     public const string ModelFolder = "Assets/Art/Blender/Level01_Kitchen";
     const string MaterialFolder = "Assets/Art/Materials/Blender";
     const string ChopstickPrefab = "Assets/Prefabs/Hazards/Hazard_ChopstickPair.prefab";
@@ -1377,10 +1378,14 @@ public static class KitchenSetupTool
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null) continue;
             string[] labels = AssetDatabase.GetLabels(m);
-            if (labels.Contains(PresetLabel)) continue;
+            // Faz 2 mochi materyalleri kendi etiketiyle bir kez daha kurulur (eski hali TemariKitchenPreset ile etiketli).
+            bool mochi = IsMochiMaterial(name);
+            if (labels.Contains(mochi ? MochiPresetLabel : PresetLabel)) continue;
             Configure(m, name);
             EditorUtility.SetDirty(m);
-            AssetDatabase.SetLabels(m, labels.Where(l => !l.StartsWith("TemariKitchenPreset")).Append(PresetLabel).ToArray());
+            var newLabels = labels.Where(l => !l.StartsWith("TemariKitchenPreset")).Append(PresetLabel);
+            if (mochi) newLabels = newLabels.Where(l => l != MochiPresetLabel).Append(MochiPresetLabel);
+            AssetDatabase.SetLabels(m, newLabels.ToArray());
             count++;
         }
         AssetDatabase.SaveAssets();
@@ -1452,6 +1457,8 @@ public static class KitchenSetupTool
         Set(m, "_Metallic", metal);
 
         if (name == "AM_Glass") StandardTransparent(m, 0.3f, 0.95f);
+        if (name.StartsWith("KM_Mochi")) MochiStarch(m, name);
+        if (name == "KM_FlourDust") FlourDust(m);
 
         switch (name)
         {
@@ -1514,6 +1521,98 @@ public static class KitchenSetupTool
         m.renderQueue = (int)RenderQueue.Transparent;
         Color c = m.GetColor("_Color"); c.a = alpha; m.SetColor("_Color", c);
         Set(m, "_Glossiness", smooth);
+    }
+
+    // ------------------------------------------------------------------ Faz 2: mochi nişastası ve un izleri
+
+    static bool IsMochiMaterial(string name) => name.StartsWith("KM_Mochi") || name == "KM_FlourDust";
+
+    /// <summary>
+    /// Mochi (Standard, Metallic): renk + MetallicSmoothness (R 0, A smoothness) + normal haritası.
+    /// Blender UV'leri dünya metresinde olduğundan tiling 1/1. Değerler LEVEL01_ROADMAP.md Faz 2 tablosundan.
+    /// </summary>
+    static void MochiStarch(Material m, string name)
+    {
+        string albedo = name == "KM_MochiSakura" ? "T_MochiStarch_Sakura"
+                      : name == "KM_MochiYomogi" ? "T_MochiStarch_Yomogi"
+                      : "T_MochiStarch_White";
+        Texture2D main = MochiTexture(albedo, MochiTex.Albedo);
+        Texture2D gloss = MochiTexture("T_MochiStarch_MetallicSmoothness", MochiTex.Data);
+        Texture2D normal = MochiTexture("T_MochiStarch_Normal", MochiTex.Normal);
+        if (main == null || gloss == null || normal == null) return;
+
+        m.shader = Shader.Find("Standard");
+        m.SetTexture("_MainTex", main);
+        m.SetTextureScale("_MainTex", Vector2.one);
+        m.SetTextureOffset("_MainTex", Vector2.zero);
+        m.SetColor("_Color", Color.white);                // renk dokudan gelir; FBX'in taban rengi ikinci kez boyamasın
+        m.SetTexture("_MetallicGlossMap", gloss);
+        m.EnableKeyword("_METALLICGLOSSMAP");
+        Set(m, "_SmoothnessTextureChannel", 0f);           // Metallic Alpha
+        Set(m, "_GlossMapScale", 1f);
+        m.DisableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A");
+        m.SetTexture("_BumpMap", normal);
+        Set(m, "_BumpScale", 0.7f);
+        m.EnableKeyword("_NORMALMAP");
+    }
+
+    /// <summary>Wagashi tabağı ve tepsideki un izleri: Fade, neredeyse mat, gölge atmaz.</summary>
+    static void FlourDust(Material m)
+    {
+        Texture2D tex = MochiTexture("T_FlourDust", MochiTex.Decal);
+        m.shader = Shader.Find("Standard");
+        if (tex != null) m.SetTexture("_MainTex", tex);
+        m.SetTextureScale("_MainTex", Vector2.one);
+        m.SetColor("_Color", Color.white);
+        m.SetFloat("_Mode", 2f);                           // Fade
+        m.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+        m.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+        m.SetInt("_ZWrite", 0);
+        m.DisableKeyword("_ALPHATEST_ON");
+        m.EnableKeyword("_ALPHABLEND_ON");
+        m.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+        m.SetOverrideTag("RenderType", "Transparent");
+        m.renderQueue = (int)RenderQueue.Transparent;
+        Set(m, "_Glossiness", 0.05f);
+        Set(m, "_Metallic", 0f);
+        // İzler KIT_Wagashi_Set mesh'inin alt parçası: gölge renderer'da değil, materyalde kapatılır.
+        m.SetShaderPassEnabled("ShadowCaster", false);
+    }
+
+    enum MochiTex { Albedo, Data, Normal, Decal }
+
+    /// <summary>Faz 2 dokusunu yükler ve import ayarlarını roadmap'e göre bir kez düzeltir.</summary>
+    static Texture2D MochiTexture(string file, MochiTex kind)
+    {
+        string path = $"{TextureFolder}/{file}.png";
+        if (AssetImporter.GetAtPath(path) is TextureImporter ti)
+        {
+            bool normal = kind == MochiTex.Normal;
+            bool srgb = kind == MochiTex.Albedo || kind == MochiTex.Decal;
+            int size = kind == MochiTex.Decal ? 512 : 1024;
+            var wrap = kind == MochiTex.Decal ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+            var type = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+            bool dirty = ti.textureType != type || ti.sRGBTexture != srgb || ti.maxTextureSize != size
+                      || ti.wrapMode != wrap || !ti.mipmapEnabled || ti.anisoLevel != 4;
+            if (kind == MochiTex.Data || kind == MochiTex.Decal)
+                dirty |= ti.alphaSource != TextureImporterAlphaSource.FromInput;
+            if (kind == MochiTex.Decal) dirty |= !ti.alphaIsTransparency;
+            if (dirty)
+            {
+                ti.textureType = type;
+                if (!normal) ti.sRGBTexture = srgb;
+                ti.maxTextureSize = size;
+                ti.wrapMode = wrap;
+                ti.mipmapEnabled = true;
+                ti.anisoLevel = 4;
+                if (kind == MochiTex.Data || kind == MochiTex.Decal) ti.alphaSource = TextureImporterAlphaSource.FromInput;
+                if (kind == MochiTex.Decal) ti.alphaIsTransparency = true;
+                ti.SaveAndReimport();
+            }
+        }
+        var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        if (tex == null) Debug.LogWarning($"Mochi dokusu bulunamadı: {path}");
+        return tex;
     }
 
     static void Set(Material m, string prop, float v)

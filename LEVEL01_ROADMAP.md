@@ -15,7 +15,7 @@ Planned refinement work for `Level01_Kitchen`, after the M1/M2 mechanics.
 | Phase | Topic | Status |
 |---|---|---|
 | 1 | Player Physics | Completed (approved after manual playtest, 2026-12-13) |
-| 2 | Blender Art | In progress — Mochi (v12) and Wasabi (`Wasabi.blend`) art complete, not exported; Sakura cleanup next |
+| 2 | Blender Art | Completed 2026-12-14 (Mochi, Wasabi and Sakura shell integrated into Unity) |
 | 3 | Lighting & Materials | Planned |
 | 4 | Soy Sauce | Planned |
 | 5 | Interactive Environment | Planned |
@@ -40,7 +40,7 @@ Notes (2026-12-12, approved 2026-12-13; these are the approved settings — do n
 
 ## Phase 2 — Blender Art
 
-- [x] Soft, organic Mochi shapes with visible flour/starch textures. **Completed in Blender (approved 2026-12-13); Unity material integration pending.** Shapes saved to v11 at 05:09 (backup `../Blender/backups/Temari_Kitchen_v11_before_phase2_mochi_20261213_041441.blend`); the approved materials and decals are saved as `Temari_Kitchen_recovered_v12.blend`. v11 is unchanged and kept as the backup. Not exported to Unity.
+- [x] Soft, organic Mochi shapes with visible flour/starch textures. **Completed in Blender (approved 2026-12-13); integrated into Unity 2026-12-14 (Build Level, materials verified; bot bounce test 6/6).** Shapes saved to v11 at 05:09 (backup `../Blender/backups/Temari_Kitchen_v11_before_phase2_mochi_20261213_041441.blend`); the approved materials and decals are saved as `Temari_Kitchen_recovered_v12.blend`. v11 is unchanged and kept as the backup. Not exported to Unity.
   - 2026-12-13 material refinement (approved, saved to v12): finer, less patchy starch maps, a weaker normal map, and `KM_FlourDust` residue decals on the Wagashi plate and tray (inside `KIT_Wagashi_Set`, 3 mm above the wood, no collider). Backup `../Blender/backups/Temari_Kitchen_v11_before_mochi_material_refine_20261213_053427.blend`.
   - **Unity material setup (for later integration, Standard shader):**
 
@@ -53,13 +53,12 @@ Notes (2026-12-12, approved 2026-12-13; these are the approved settings — do n
 
     - Texture import: albedo sRGB on; MetallicSmoothness sRGB **off** with Alpha Source "Input Texture Alpha"; Normal type Normal map (OpenGL, no flip); all 1024 px, Mipmaps on, Aniso 4. `T_FlourDust` 512 px, Alpha Is Transparency on, Wrap **Clamp**.
     - Tiling 1/1: the Blender UVs are in world metres (1 tile ≈ 1 m on gameplay mochi; the decals use one quarter of the atlas each).
-    - `KitchenSetupTool.Configure` currently sets only `_MainTex` and `_Glossiness 0.04` for `KM_Mochi*`. Integration must add `_MetallicGlossMap`, `_BumpMap` (+ `_NORMALMAP`, `_METALLICGLOSSMAP` keywords) and the Fade setup for `KM_FlourDust`, or these values are overwritten on the next Build Level.
+    - `KitchenSetupTool` applies this table once per material (`MochiStarch`, `FlourDust`, label `TemariMochiPreset_v1`); later manual edits in Unity are kept.
     - `T_MochiStarch_Rough` is the Blender roughness map (= 1 − smoothness); Unity does not need it.
-- [x] Larger, lighter-green and more threatening Wasabi design. **Completed in Blender (approved 2026-12-14); not exported. Remaining animation refinements are deferred to Phase 8.** Approved design: the Tripo mesh `wasabi character 3d model.006` in `C:\Users\enfal_3mm7nhb\OneDrive\Masaüstü\Wasabi.blend`, with the face painted into its texture. The earlier `PROP_Wasabi_Kitchen` / shape-keyed face attempts are superseded. Level02 `Hazard_Wasabi` is unchanged.
+- [x] Larger, lighter-green and more threatening Wasabi design. **Completed in Blender (approved 2026-12-14); integrated into Unity 2026-12-14 (see below). Remaining animation refinements are deferred to Phase 8.** Approved design: the Tripo mesh `wasabi character 3d model.006` in `C:\Users\enfal_3mm7nhb\OneDrive\Masaüstü\Wasabi.blend`, with the face painted into its texture. The earlier `PROP_Wasabi_Kitchen` / shape-keyed face attempts are superseded. Level02 `Hazard_Wasabi` is unchanged.
   - **Texture face layers (done, saved 2026-12-14 00:24):** `UV_Face` + 4K base, 11 straight-alpha layers (`T_WasabiFace_*`, 2048 px), masks and pivots; geometry, UV0 and the original texture untouched.
   - **2026-12-14 (pack + animation material, saved):**
     - All `T_Wasabi*` images packed into `Wasabi.blend`; the external PNGs in `../Blender/textures/custom/Wasabi` are kept (eye layers and masks rewritten there; previous versions in `../Blender/backups/Wasabi_face_layers_png_before_anim_20261214_003536/`). Blender backup: `Wasabi_before_pack_anim_20261214_002614.blend`.
-    - UV order (FBX → Unity): UV0 `…_NewUVMap` (Tripo, original) = TEXCOORD0, `UV_Wasabi` (4K base) = TEXCOORD1, `UV_Face` (face layers) = TEXCOORD2. A Unity face shader must read the face layers from TEXCOORD2 (uv3). TEXCOORD1 would only matter for lightmaps, which a dynamic character does not use.
     - Eye layers rebuilt for animation (same look): the iris is an ellipse fit, separated from the static upper line, with fill behind it. Rest matches the approved face (texture error mean 0.09/255; render diff vs the original material mean 0.09/255, edge pixels max 36/255).
     - `M_Wasabi_FaceAnim` (object-linked slot; mesh material unchanged): object properties `face_blink` 0..1, `face_look_x`/`face_look_y` −1..1. Look shifts pupil + highlight inside the eye clip mask. Blink lowers the upper line using `T_WasabiFace_LidMap` (float EXR, Non-Color: R = lid edge − v, G = lid travel, UV units). CPU reference: scratchpad `wasabi_face_anim_sim.py`.
     - Preview: 72 frames at 24 fps (look right, blink, look left, look up, blink), action `Wasabi_FacePreview` (fake user, not assigned). Output in `Library/ClaudeCaptures/wasabi_face_anim/`.
@@ -69,7 +68,16 @@ Notes (2026-12-12, approved 2026-12-13; these are the approved settings — do n
     - Textures (both eyes): line scratch islands and thin hooks under the pupil removed; clip mask (`T_WasabiFace_Masks` R/G) smoothed + anti-aliased with the same shape and limited to the painted eye; eye-white holes filled and the white hidden under the pupil recoloured from the visible white; pupil scraps outside the iris ellipse removed, interior patches smoothed (dark median kept); EyeR pupil alpha ring under the highlight closed. Highlight layers untouched. All 14 `T_WasabiFace_*` packed images match their external PNGs (verified, ≤ 0.5/255).
     - Gaze: the shared UV offset (0.035 / 0.022 per unit) was replaced by per-eye offsets from each eye's surface direction, so both pupils move toward the same world target. Ranges (world cm at ±1): nasal 0.28, temporal 0.45, up 0.15, down 0.40; highlight follows the pupil at 25 % so it never leaves the pupil or the clip. Values are on `M_Wasabi_FaceAnim` as `gaze_*` custom properties (UV vectors per eye/direction) for the Unity shader.
     - Checked: center / left −1 / right +1 renders. Texture-space check: pupil-on-white ≥ 84 % of rest and highlight ≥ 99 % in all 8 directions. Vertical and diagonal gaze were not rendered.
-- [x] Inspect and remove unintended geometry inside Sakura foliage. **Done 2026-12-14 (saved as `_v13.blend`, not exported):** `ART_Sakura_Hero_Shell` had been left at x 0 when the hero wood and cards moved +3.862 m in v10; only 42% of it sat under the cards and dark blobs showed over the roof. Shifted +3.862 x (object location only; mesh, UVs, wind colours and materials unchanged), so coverage is now 95%. No stray or embedded geometry was found in the other trees; the root pieces and knot are intentional and kept.
+  - **Unity integration (2026-12-14, Level01 scene saved; no Build Level):**
+    - `Assets/Art/Blender/Characters/Wasabi_Kitchen.fbx` + `Textures/T_WasabiKitchen_BaseColor.png` (matches `T_Wasabi_Base_4K` in `Wasabi.blend`, mean diff 0.003).
+    - **Exported UV mapping (verified in the FBX and Unity mesh):** `UV_Wasabi` (4K base) = TEXCOORD0, `UV_Face` (face layers) = TEXCOORD1, `UV_Tripo` (original Tripo UV) = TEXCOORD2. The export order differs from the layer order in `Wasabi.blend`.
+    - `M_Wasabi_Kitchen.mat`: Standard shader, base texture on TEXCOORD0, smoothness 0.3, metallic 0. (A first attempt read TEXCOORD1 and scrambled the face; fixed.)
+    - `Assets/Prefabs/Hazards/Hazard_Wasabi_Kitchen.prefab`: variant of `Hazard_Wasabi`. Model at scale 5 (≈ 1.49 m wide, 1.28 m tall; the ball is 1.2 m). SphereCollider radius 0.62 (slightly inside the 0.745 visual half-width). The old PROP visuals are inactive only in the variant. `RiceCling.surfaceRoot` = the new model (ellipsoid fallback; mesh not Read/Write).
+    - `Assets/Settings/WasabiSettings_Kitchen.asset` (Level01 only): navAgentHeight 0.9 → 1.3. NavMesh roam area 142 → 117 m². `Hazard_Wasabi`, `WasabiSettings` and Level02 are unchanged.
+    - The scene's `Wasabi` keeps its name, so Build Level still finds it: it only moves it to `SPAWN_Wasabi` (ledger rules) and ensures its `ZoneConstraint` (`Zone_Wasabi`, forbidden `Zone_PlateDais`; restored after the swap). Build Level never re-instantiates it. **Do not run the old Temari > Apply Blender Visuals in Level01:** it rebuilds `Hazard_Wasabi` from the scene's `Wasabi` object.
+    - Play-mode tests (Unity MCP): the face renders correctly at runtime; smoke test Notice → Chase → hit in 1.7 s, hearts 5 → 4, knockback 3.8 m/s, Console clean. Not tested: longer chases, the rice-throw slow, Level02.
+    - Phase 8 assets stay only in `Wasabi.blend` and `../Blender/textures/custom/Wasabi` (face layers, `M_Wasabi_FaceAnim`, `Wasabi_FacePreview`); nothing of them was imported.
+- [x] Inspect and remove unintended geometry inside Sakura foliage. **Done 2026-12-14 (saved as `_v13.blend`, not exported):** `ART_Sakura_Hero_Shell` had been left at x 0 when the hero wood and cards moved +3.862 m in v10; only 42% of it sat under the cards and dark blobs showed over the roof. Shifted +3.862 x (object location only; mesh, UVs, wind colours and materials unchanged), so coverage is now 95%. Exported 2026-12-14 03:09 and integrated; in Unity the shell bounds sit ≈ 0.15 m from the cards (static check). No stray or embedded geometry was found in the other trees; the root pieces and knot are intentional and kept.
 - [ ] New ingredient and appetizing completed sushi models.
 
 ## Phase 3 — Lighting & Materials
@@ -104,10 +112,10 @@ Notes (2026-12-12, approved 2026-12-13; these are the approved settings — do n
 
 ## Phase 8 — Character Animation (future)
 
-The Level01 Wasabi model was approved on 2026-12-14 (Phase 2); this phase starts with its export. Level02 keeps its original `Hazard_Wasabi`.
+The Level01 Wasabi model was approved and integrated on 2026-12-14 (Phase 2: `Hazard_Wasabi_Kitchen`). Level02 keeps its original `Hazard_Wasabi`.
 
-- [ ] Import the approved Wasabi FBX (three UV sets) and build the dedicated prefab.
-- [ ] Built-in face shader (`Assets/Art/Shaders`) reproducing `M_Wasabi_FaceAnim`: base on TEXCOORD1, face layers + masks + lid map on TEXCOORD2.
+- [x] Import the approved Wasabi FBX (three UV sets) and build the dedicated prefab (done in Phase 2).
+- [ ] Built-in face shader (`Assets/Art/Shaders`) reproducing `M_Wasabi_FaceAnim`: base on TEXCOORD0 (`UV_Wasabi`), face layers + masks + lid map on TEXCOORD1 (`UV_Face`). It replaces Standard on `M_Wasabi_Kitchen.mat`.
 - [ ] Facial controller driven by the existing `WasabiAnimator` / AI states: blink loop through `face_blink` (no new expressions).
 - [ ] Pupil tracking toward the player through `face_look_x/y` (clamped).
 - [ ] Verify that the face follows body squash, stretch, hop and yaw without clipping or detaching.

@@ -2,6 +2,7 @@ fileFormatVersion: 2
 guid: a31627bad937d10458325d72c95b0f4b
 labels:
 - TemariKitchenPreset_v4
+- TemariMochiPreset_v1
 NativeFormatImporter:
   externalObjects: {}
   mainObjectFileID: 2100000

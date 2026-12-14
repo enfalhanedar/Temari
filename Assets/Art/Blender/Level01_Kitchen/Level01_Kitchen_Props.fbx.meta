@@ -237,6 +237,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: KM_FlourDust
+    second: {fileID: 2100000, guid: 1f9b169f35cc8c341a314549727f2ac1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: KM_Hinoki
     second: {fileID: 2100000, guid: 19bb8c42b5b783c4891c93eff8a6d551, type: 2}
   - first:
@@ -259,6 +264,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: KM_MochiSakura
     second: {fileID: 2100000, guid: a31627bad937d10458325d72c95b0f4b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: KM_MochiYomogi
+    second: {fileID: 2100000, guid: ffa4c82c25489544a956f58825cf4f6b, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
