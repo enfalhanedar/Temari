@@ -19,6 +19,18 @@ Temporary priority (from 2026-12-14): a standalone open-arena level for the SE41
 - **Out of scope:** leaderboards, additional arenas, new game modes.
 - **Order:** greybox first (awaiting the user's playtest feedback), then menu and difficulty.
 
+## Challenge Mode design direction (user, 2026-12-15)
+
+Temari Challenge is a **momentum-driven Japanese fantasy playground**.
+
+- **Movement vision:** fast, smooth rolling with responsive steering; momentum-based long jumps; mochi bounce and movement chaining; landing on the ground restores aerial abilities; freedom without unlimited flight.
+  - **Proposed, not final:** double jump and air dash. Nothing is implemented and player physics is unchanged. The layout must work without them (single jump + mochi as the baseline); they only add faster or higher optional lines.
+  - Core movement abilities are the same on all four difficulties.
+- **World:** about 60 % open movement space, 25 % momentum terrain, 15 % dense landmark areas. Wide acceleration corridors, generous landing zones, interconnected routes. Ramps, rooftops, terraces, castles and natural jump opportunities.
+  - Avoid clutter, narrow corridors, excessive obstacles and forced linear parkour.
+  - Collectibles reward exploration and creative movement.
+- The v02 terrain and natural boundaries are kept; structures are planned around the intended movement.
+
 ## Decisions (revised plan, 2026-12-14)
 
 - **One cohesive, organic open arena** with interconnected routes. No themed quadrants.
@@ -48,7 +60,7 @@ Temporary priority (from 2026-12-14): a standalone open-arena level for the SE41
 
 ## Steps
 
-1. **Isolated scene and playable terrain greybox** ← current (v5 layout approved 2026-12-15; v6 player and perimeter built the same day, awaiting the user's manual playtest)
+1. **Isolated scene and playable terrain greybox** (v5 layout approved 2026-12-15; v6 player and perimeter built the same day, awaiting the user's manual playtest)
    - Generator: **Temari > SE417 > Generate Arena Greybox** (only runs in `SE417_OpenArena`), layout values in `Assets/Settings/Arena/ArenaLayout.asset` (`layoutVersion` 15; an older asset is reset to the code defaults). Output in `Assets/Art/Arena/Greybox/`. Re-running rebuilds the terrain, bridges, river, safety wall, `Arena_Dressing` and `Arena_Gameplay`; hand-placed objects go outside these groups. Turn on `lockTerrain` before sculpting the terrain by hand.
    - **Terrain direction (user, 2026-12-15):** a spacious Japanese garden, mostly flat, with occasional gameplay features; not a skatepark or a mountainous landscape. No themed zones, no clutter, no excessive bumps.
    - **Design revision (user, 2026-12-15, v4):** a Sakura-pink river instead of soy; a taller central serving hill (9–12 m) with several ascent routes; a Japanese landmark on the summit; Japanese pavilions, torii, wooden decks, sakura, bamboo, rocks and interesting pickup spots. Reuse existing assets and greybox placeholders.
@@ -141,11 +153,12 @@ Temporary priority (from 2026-12-14): a standalone open-arena level for the SE41
        - The user's falloff 0 and boostInAir on are kept.
      - The jump (2.0 m center rise) still cannot skip a 2.3 m mochi step.
      - Short check (Unity MCP, simulated input; editor unfocused, so timings are coarse): 9 m/s reached; W+D turned the heading 45° within 0.5 s with no speed loss; S+A reversed the direction in 0.2 s; standing jump apex 1.98 m. Console clean. Not tested: manual feel, slopes, mochi, kickers, chopsticks, Level01 (the arcade path is off there; checked by reading the code).
-2. Wasabi arena variant, chopsticks, mochi platforms, pickups placement
-3. Difficulty system (`Configure()` + visual menu) and regression checks
-4. River behaviour (provisional penalties)
-5. Environment art, lighting and audio (teammate)
-6. Balance, course build, report
+2. **Terrain & world layout (Blender Phase 1)** ← current: themed landmark layout built in Blender as v03, **awaiting the user's approval; nothing applied to Unity** (see Phase 1c)
+3. Gameplay relocation on the new layout: serving plate, mochi route, chopsticks, pickups; Wasabi arena variant; many collectibles and encounters (final objective and scoring TBD)
+4. Difficulty system (`Configure()` + visual menu, Easy / Normal / Hard / Impossible) and regression checks
+5. River behaviour (provisional penalties)
+6. Landmark blockouts in the reserved areas (castle, temple, village rooftops, platforms), then environment art, lighting and audio (teammate)
+7. Balance, course build, report
 
 ## Blender workflow (2026-12-15)
 
@@ -163,6 +176,146 @@ The arena is now edited in Blender; generators are locked so they cannot overwri
 - **Generator lock:** `Assets/Settings/Arena/ArenaBlenderSync.asset` → `generatorsLocked`. Generate Arena Greybox and Build Arena Perimeter refuse to run while it is on (Toggle Generator Lock to change; back up first).
 - **Verified 2026-12-15 (round trip without edits):** terrain 0.00 mm, 391 meshes 0.00 mm and same triangle count, 780 transforms max 0.034 mm, 0° rotation, 0 scale difference; a normal export reports 0 changes.
 - Backup before this work: `../Blender/backups/Unity_SE417_before_blender_workflow_20261215_024218/`.
+
+## Phase 1 — Terrain & world layout (2026-12-15, Blender only)
+
+Vision (user): a large Japanese fantasy playground for free exploration, smooth rolling, momentum, jumping and collectible gathering. Every terrain feature serves gameplay or composition; no arbitrary slopes, clutter or disconnected parkour islands.
+
+- **Files:** `Desktop/Temari_SE417_Arena_v02.blend` (from v01; v01 kept). Script `../Blender/scripts/temari_se417_phase1_layout.py` (`build` / `preview`). Backup `../Blender/backups/Temari_SE417_Arena_v01_before_phase1_20261215_041009.blend`. Previews and `phase1_report.json` in `../Blender/SE417_Arena/previews/phase1/` (`v01_*` = before, `v02_*` = after). A discarded earlier attempt is kept as `backups/Temari_SE417_Arena_v02_discarded_attempt_0350.blend`.
+- **Terrain (same object, grid, `unity_id` and 1:1 scale; only heights change):**
+  - Bowl rim removed: the ground stays flat or gently undulating (±0.5 m) up to an organic **playable boundary at r 91–102 m** (was a rim rising from ~80 m). The playable area grows to about 190 m across.
+  - Boundary: a 3 m rock bank with 51 blockout rock clusters (`SE417_New_BoundaryRocks`, `KM_Stone`, MeshCollider in Unity), then a gentle shelf carrying the existing perimeter shrubs, bamboo and walls, then the mountain foot. The terrain edge still meets the perimeter ground; distant scenery is unchanged. Safety wall (r 118) unchanged.
+  - The 10.5 m central hill is replaced by distributed features (highest point in play 6.3 m):
+    - **Castle Mound** (centre): 3 m plateau, r ≈ 15, four broad ramps (N, E, S, W). Reserve: castle and rooftop route.
+    - **Temple Hill** (NE, 50/58): 6 m plateau r 11, long gentle ramp toward the centre, steep back merging into the boundary. Reserve: temple.
+    - **Lookout Ridge** (E): curved ridge, crest up to 4.8 m, for momentum runs.
+    - **Rolling Waves** (SE): 0.85 m swells across the castle → river line.
+    - **Lantern Knoll** (S): 3.3 m, joins the castle's south ramp.
+    - Flat reserve pads: **Village Flat** (NW, −26/30, r 12: houses, rooftop routes) and **Platform Field** (W, −36/−16, r 14: jump platforms, obstacles). Open meadows (E, N) are kept for chases and encounters.
+    - Kept as they were: spawn, torii tunnel, both kickers, the river channel, the pier and the three remaining bridges' banks.
+  - **River crossings:** arched bridge (W), log bridge (W), high-arch bridge (SE) kept. `Arena_Bridge_03` → shallow **ford** (bed −0.8 m under −0.55 m water); `Arena_Bridge_04` → **stepping-stone shallows** (bed −1.0 m; stones to be added later). Deleted bridges are only disabled in Unity.
+- **Objects:** 181 dressing/perimeter groups moved only vertically to the new ground (no horizontal or rotation changes). Plan overlay `SE417_Layout_Plan` (zone rings, labels, boundary line) is curves/text only and never exported. Notes in the text block `SE417_Phase1_Notes`.
+- **Gameplay objects to relocate** (protected, not moved):
+  - `ServingPlate`: 7.3 m in the air (old summit). Candidate: castle plateau or temple terrace.
+  - `Mochi_01–05` (+ `MochiPost_06–09`): the route led to the old summit; 3 are buried, 2 float. Rebuild against a new target.
+  - `Chopsticks_06/07`: float 3.1 / 5.8 m (old shortcut ramp removed).
+  - `Pickup_Nori`: 2.5 m under the temple ramp.
+  - OK: `SpawnPoint`, `Temari`, `Pickup_Avocado`, `Pickup_Shrimp`, safety wall, camera, light.
+  - Dressing that lost its purpose: `SummitShrine` and `Torii_02` (now on the castle plateau), route gates `Torii_03/04/05`, lanterns `StoneLantern_10/11`.
+- **Sync check (dry run, nothing applied):** Blender export → Unity Check Blender Edits read v02 correctly: terrain 829,603 cells changed (max 13.0 m, no height clamping), 573 transforms (vertical only, 0° rotation, 0 scale change), 51 new rock objects, 2 bridges to disable, 0 protected changes. Unity scene unchanged.
+- **To apply after approval:** in v02 run `SE417_Export_To_Unity.py`, then Unity Check → Apply Blender Edits → save the scene. NavMesh follows the colliders at runtime.
+
+## Phase 1b — Movement-driven layout plan (2026-12-15, plan only)
+
+A grey-box spatial plan on the unchanged v02 terrain, sized from the current arena movement values. **Superseded by Phase 1c** (the user found the box layout too generic); the movement metrics and rules below still apply.
+
+- **Files:** `Desktop/Temari_SE417_Arena_v02_movement_plan.blend` (a copy of v02 plus the collection `SE417_Movement_Plan`). It is a reference only: **never run the Unity export from it** (its blockout meshes would be exported as new objects). v02 itself is unchanged.
+  - Script: `../Blender/scripts/temari_se417_movement_plan.py` (`plan` / `preview`).
+  - Previews and `movement_plan.json` (metrics, area split, structures, collectible spots): `../Blender/SE417_Arena/previews/movement_plan/`.
+- **Sizing from the current arena values** (read from `TemariSettings_Arena`, `RiceBallPhysics_Arena`, `PropSettings`):
+
+  | Move | Apex | Airtime | Flat distance (9 / 13 m/s) |
+  |---|---|---|---|
+  | Single jump (current) | 2.0 m | 0.94 s | 8.4 / 12.2 m |
+  | Mochi, held bounce (current) | 3.0 m | 1.15 s | — |
+  | Double jump (proposed, 2nd jump at apex) | 4.0 m | 1.62 s | 14.6 / 21.0 m |
+  | + air dash (proposed, 3.6 m) | — | — | ≈ 24.6 m |
+
+  - Rules: a ledge for everyone ≤ 1.6 m; with a mochi ≤ 3.5 m; with the proposed double jump ≤ 3.2 m. Gaps for everyone ≤ 6.3 m (running) / 9.1 m (boost). Landing zones ≥ 8 m deep, corridors ≥ 12 m, rooftops ≥ 5 m. Turning circle at boost speed ≈ 2.5 m, so wide corridors are about flow, not steering.
+- **Measured area split** (playable ground 25,477 m², water excluded): open 60.5 %, momentum terrain 25.3 % (designed relief, kickers, crossings), landmarks 14.2 %.
+- **Landmarks:**
+  - **Castle** (centre, on the 3 m mound): 18 m stone base with a deck at +3 m reached by two 6 m stone gate ramps (W 17°, E 15°) — everyone. Keep galleries at +6.5 / +9.5 m (3 m wide, mochi on the deck and on the first gallery, or double jump); crown +11.5 m (double jump only). The base deck is the serving-plate candidate.
+  - **Temple Hill** (NE): main hall with a roof deck at +3.6 m (mochi), five-tier pagoda as the NE beacon (13 m), three wide torii on the 30 m approach ramp, and a timber stage at +6 m facing west: a downhill long-jump launch into a 9 m landing meadow near spawn.
+  - **Village** (NW): six machiya in two rows along a 12 m main street that **is part of the loop road**. Roofs 3.35–4.55 m with 2.9 m gaps (one jump at running speed); a 4 m roof bridge over the street; a 10° back-lane ramp from the north sweep onto the highest outer roof (everyone); a street mochi; a 7 m fire tower (mochi on roof In1).
+  - **Matsuri Grounds** (W pad): four grounded festival decks (1.2 / 2.2 / 3.1 / 3.9 m, 3 m gaps, one jump each) spiral to a 4.5 m yagura; the loop road passes the open east half. Grass under every gap. The yagura roof (+7 m) needs the double jump or a mochi (not placed yet).
+  - Small: Ridge Lookout pavilion on the ridge crest (roof +3.8 m), Knoll Shrine (hokora) as the jump-off toward the stepping stones.
+- **Momentum:** castle mound ramps, temple ramp, Lookout Ridge run, Rolling Waves, Lantern Knoll, the two existing kickers (W, N) and two new ones (Ridge north end → Open Meadow; Waves → castle south), each with a marked landing zone.
+- **Routes:** a 14 m **loop road** around the castle (through the village street, past Matsuri, across the waves, by the Open Meadow) plus the Spawn Run (16 m), Temple Approach, Ridge Run, North Sweep and River Bank corridors (12–14 m). Encounter meadows: Open Meadow (E), North Meadow (moved to −34/74), South Meadow (by the ford).
+- **River crossings:** arch, log and high-arch bridges; the ford; 3 stepping stones in the shallows (3.6 m apart, single hops).
+- **Collectible plan (47 spots, count and objective TBD):** 15 trail (on corridors, visible), 12 flow (jump arcs over ramps, crests and launches), 12 explorer (coves, under the stage, ford, stepping stones, back lanes), 8 mastery (castle galleries and crown, fire tower, yagura roof, temple roof, pagoda, ridge lookout, roof bridge). Only the castle crown and the yagura roof need the proposed double jump.
+- **Gameplay objects (planned positions; protected objects not moved):** serving plate → castle base deck; 6 mochi pads (castle deck, castle T1, temple, village street, village roof In1, matsuri) — reuse `Mochi_01–05` + one more; chopsticks → castle N and S mound ramps (21 m wide, can be passed around); Nori → temple plateau.
+- **Existing dressing to review later:** a garden pavilion sits at the south-west end of the village street (on the loop road); the Phase 1 relocation list above still applies.
+- **Open questions for the user:** double jump / air dash yes or no (affects only the crown and yagura roof); castle gate ramp slope (15–17°) acceptable; whether the loop road should be marked on the ground (path material) or stay implicit.
+
+## Phase 1c — Themed landmark layout (2026-12-15, Blender v03, awaiting approval)
+
+Replaces the Phase 1b boxes with Japanese-themed landmarks shaped around rolling, boost, mochi bounces and momentum chains. Composition and level geometry only: no final materials, no decorative detail. Nothing is applied to Unity.
+
+- **Files:**
+  - `Desktop/Temari_SE417_Arena_v03.blend`: built from v02, which is unchanged. v01 and its user edit (`Arena_Terrain.001`) are not used.
+  - Script: `../Blender/scripts/temari_se417_themed_layout.py` (`build <v02> <v03>` / `preview`).
+  - Previews and `themed_layout.json` (stats, heights, protected check, moves): `../Blender/SE417_Arena/previews/themed_v03/`.
+- **Sync stays intact:**
+  - The terrain is edited in place.
+  - Moved dressing keeps its Unity id.
+  - New geometry is plain meshes in `SE417_New/SE417_New_<Landmark>` and reuses existing materials (KM_Stone, KM_Mochi, Greybox, KM_DarkWood, AM_LacquerRed).
+  - Plan overlays (routes, labels, collectible and mochi rings) are curves and text in `SE417_Themed_Plan`, so the export ignores them.
+  - Export dry run (scratch folder, not Unity): 128 new meshes (77 themed + 51 Phase 1 boundary rocks), 0 protected changed, the same 2 deleted objects as v02.
+- **Measured area split** (26,081 m² playable, water excluded): open 59.0 %, momentum terrain 24.7 %, landmarks 16.3 %. The flattened perimeter is unchanged, except in the NE sector, where the mountain's back slope meets the bank as a natural boundary.
+- **Landmarks** (Unity x, z; heights are world y):
+  - **Sakura Castle** (0, 0), on the mound:
+    - Battered ishigaki enclosures: ninomaru deck 7.3, honmaru deck 10.5.
+    - The serving plate (0, 10.56, 0) now sits in the honmaru courtyard, unmoved.
+    - Ascent routes:
+      - W and E gate ramps hugging the walls (everyone).
+      - An inner wooden ramp from the ninomaru to the honmaru.
+      - The existing `Mochi_01–05` stair, which now climbs through an open south notch in the ninomaru.
+      - A 1.5 m north bastion with a mochi.
+      - Mochi on the east ring and in the honmaru.
+    - Three-tier keep (13.7 / 16.9 / 18.7) with curved roof skirts. The roof bands are landings for the proposed double jump.
+  - **Mountain Shrine** (48, 58): a 22 m summit (was a 6 m temple hill).
+    - **Pilgrim road:** 7 m wide, climbs clockwise around the inner faces from the foot (64, 37) to the **Torii Terrace** (12.4 m, WNW shoulder), about 10°.
+    - **Rock terraces:** T2 15.6 and T3 18.8, with 3.2 m cliffs between them (mochi pads, or the proposed double jump).
+    - **Spawn-side ascent:** four rock steps, each about 3 m high with a mochi, lead from the senbon-torii tunnel to the Torii Terrace.
+    - The SummitShrine moved from the arena centre to the summit.
+  - **Momentum Hills:** the long descent.
+    - **Route:** Torii Terrace → down the pilgrim road → run-out channel → **halfpipe valley** (x ≈ 54, z 10 → −13; 3.4–3.8 m concave walls) → banked turn → exit west toward the Rolling Waves and the castle.
+    - The ridge, knoll and waves from Phase 1 stay.
+  - **Mochi Garden** (−38, −18), on the former Platform Field:
+    - A spiral of six oversized mochi on stone plinths, tops 1.0 → 5.0 (0.8 m apart, about 6.7 m spacing), ending at a giant **kagami mochi** (top 4.5, daidai orange).
+    - Three ground-level giant mochi.
+  - **Rooftop Village** (NW):
+    - Six machiya with gable roofs along a 12 m street.
+    - Monoboshi roof decks at 4.7–5.7, each one running jump from the next.
+    - A lacquered roof bridge over the street.
+    - A back-lane ramp onto the Out3 deck (everyone).
+    - A 7 m fire tower; a well platform with a street mochi.
+  - **Sakura River:**
+    - Four stepping stones across the shallows (2.9 m apart, single hops).
+    - **Koi Leap:** a 1.4 m launch lip on the north bank at 162°, framed by two rocks; jump the 13 m channel with boost, or with the proposed double jump.
+    - The three existing bridges stay.
+- **Torii only where they mean something:**
+  - The four-torii senbon tunnel leads from spawn to the mountain's rock steps.
+  - Shrine-route gates stand at the road foot, mid road, the Torii Terrace and the T3 summit gate.
+- **Dressing moved** (keeps its Unity ids):
+  - torii, SummitShrine, lanterns (castle gate, road foot, tunnel entrance);
+  - spawn stepping stones (now point toward the castle);
+  - Pavilion_16 → (37, 24), Pavilion_17 → (−49, −5);
+  - SakuraWeeping_21/22/23/24 and Rock_42/44/45 (out of the new geometry);
+  - the rest re-snapped to the new ground.
+- **Protected objects:** not moved.
+  - Plate, spawn, Temari, Avocado, Shrimp, mochi and chopsticks are clear.
+  - **Pickup_Nori (42, 1.1, 35) is now 3.8 m inside the mountain's lower slope.** It must be moved at Unity integration; candidate: the Torii Terrace or the halfpipe exit.
+- **New gameplay at Unity integration:** 12 mochi pads are placed as static `MochiPad_*` meshes (castle 3, mountain 7, village 2), and the 6+1+3 Mochi Garden mochi are KM_Mochi meshes. All of them must become the existing Mochi prefab (bounce); the meshes are placeholders.
+- **Collectible plan:** 45 spots (16 trail, 11 flow, 11 explore, 7 mastery); count and objective TBD.
+- **Proposed, not built:** double jump and air dash. Needed only for the keep roofs, the T2/T3 cliffs without a mochi and the short Koi Leap.
+
+### Tripo asset wishlist (to replace grey-box geometry; same footprint, colliders kept simple)
+
+| Asset | Use | Notes |
+|---|---|---|
+| Castle keep (tenshu), 3 tiers | Sakura Castle | Curved karahafu/chidori gables; collider from the grey-box tiers |
+| Ishigaki wall modules (straight, corner, gate) | Castle, bastion | Concave batter, large fitted stones |
+| Curved roof skirt / hip roof modules | Keep, gate houses | Tiled, flared corners |
+| Machiya house + monoboshi deck | Rooftop Village | Two widths; walkable deck on top |
+| Hinomi-yagura (fire tower) | Village | 7 m deck, bell |
+| Taikobashi roof bridge | Village | Lacquered arch |
+| Kagami mochi with daidai | Mochi Garden | 9 m wide |
+| Oversized mochi (3 shapes) + stone plinths | Mochi Garden, mountain, castle | Soft, slightly squashed |
+| Shrine haiden / honden | Summit | Could replace SummitShrine |
+| Rock terrace and cliff pieces | Mountain, Koi Leap | Stackable, flat tops |
+| Stepping stones (river) | Sakura River | Flat-topped, mossy |
+| Stone lanterns (tōrō), stone-stair pieces | Pilgrim road | Optional, after layout approval |
 
 ## Status
 
