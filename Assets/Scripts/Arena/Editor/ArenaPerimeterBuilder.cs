@@ -38,6 +38,8 @@ public static partial class ArenaGreyboxTool
             Debug.LogError($"ArenaGreyboxTool: yalnız {SceneName} sahnesinde çalışır (açık sahne: {scene.name}).");
             return;
         }
+        // Arena Blender akışına alındıysa üretici kilitlidir (elle yapılan düzenlemeleri ezmesin).
+        if (!ArenaBlenderBridge.GeneratorsAllowed("Build Arena Perimeter")) return;
         var terrainGo = GameObject.Find("Arena_Terrain");
         perimTerrain = terrainGo != null ? terrainGo.GetComponent<Terrain>() : null;
         if (perimTerrain == null) { Debug.LogError("ArenaGreyboxTool: Arena_Terrain bulunamadı; önce greybox üretilmeli."); return; }

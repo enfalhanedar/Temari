@@ -147,6 +147,23 @@ Temporary priority (from 2026-12-14): a standalone open-arena level for the SE41
 5. Environment art, lighting and audio (teammate)
 6. Balance, course build, report
 
+## Blender workflow (2026-12-15)
+
+The arena is now edited in Blender; generators are locked so they cannot overwrite manual edits.
+
+- **Blender file:** `Desktop/Temari_SE417_Arena_v01.blend` (built from Unity, nothing redesigned).
+  - Collections: `SE417_Terrain` (1025² terrain grid, 1 m = 1 m), `SE417_Greybox/*`, `SE417_Perimeter/*`, `SE417_Colliders` (hidden, separate MeshCollider meshes as `_COL`), `SE417_New` (put new objects here), `SE417_Protected_Refs` (player, spawn, plate, pickups, mochi/chopsticks, safety wall, camera, light: unselectable and locked).
+  - World coordinates match Unity: Unity = (−x_b, z_b, −y_b). Hierarchy, materials (Principled + Unity textures) and `unity_id` per object are kept.
+- **Unity → Blender:** Temari > SE417 > Blender > Export Arena To Blender (`../Blender/SE417_Arena/unity_export`), then `blender -b --factory-startup --python ../Blender/scripts/temari_se417_arena.py -- build <export dir> <out.blend>`.
+- **Blender → Unity:**
+  1. In the .blend, run the text block `SE417_Export_To_Unity.py` (writes only changed data to `../Blender/SE417_Arena/blender_export`).
+  2. Unity: Temari > SE417 > Blender > Check Blender Edits (dry run), then Apply Blender Edits (Undo-able), then save the scene.
+  - Terrain heights go into TerrainData (TerrainCollider follows). Edited meshes are saved under `Assets/Art/Arena/BlenderEdits/Meshes` and replace MeshFilter + the matching MeshCollider. New objects go under `Arena_BlenderEdits` with a MeshCollider (`_NOCOL`: none, `_COL`: collider only). Deleted objects are only disabled.
+  - Scripts, Rigidbodies and gameplay components are untouched; protected references are never applied (reported only). NavMesh is built at runtime from colliders (`LevelNavMesh`), so it follows new geometry.
+- **Generator lock:** `Assets/Settings/Arena/ArenaBlenderSync.asset` → `generatorsLocked`. Generate Arena Greybox and Build Arena Perimeter refuse to run while it is on (Toggle Generator Lock to change; back up first).
+- **Verified 2026-12-15 (round trip without edits):** terrain 0.00 mm, 391 meshes 0.00 mm and same triangle count, 780 transforms max 0.034 mm, 0° rotation, 0 scale difference; a normal export reports 0 changes.
+- Backup before this work: `../Blender/backups/Unity_SE417_before_blender_workflow_20261215_024218/`.
+
 ## Status
 
 See the "Güncel durum" section of `CLAUDE.md`.

@@ -42,6 +42,8 @@ public static partial class ArenaGreyboxTool
             Debug.LogError($"ArenaGreyboxTool: yalnız {SceneName} sahnesinde çalışır (açık sahne: {scene.name}).");
             return;
         }
+        // Arena Blender akışına alındıysa üretici kilitlidir (elle yapılan düzenlemeleri ezmesin).
+        if (!ArenaBlenderBridge.GeneratorsAllowed("Generate Arena Greybox")) return;
         EnsureFolder("Assets/Settings/Arena");
         EnsureFolder(ArtFolder);
         L = AssetDatabase.LoadAssetAtPath<ArenaLayoutSettings>(LayoutPath);

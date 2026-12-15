@@ -1,0 +1,916 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+/// <summary>
+/// SE417_OpenArena ↔ Blender düzenleme akışı. Yalnız SE417_OpenArena açıkken çalışır.
+///
+/// Unity → Blender (Temari > SE417 > Blender > Export Arena To Blender):
+///   unityExportFolder altına manifest.json (hiyerarşi, dünya matrisleri, materyaller, collider bilgisi, kategori),
+///   terrain_heights.f32 (terrain'in tam çözünürlüklü dünya yükseklikleri) ve meshes/*.tmsh (mesh başına ikili veri:
+///   konum, normal, UV0/UV1, köşe rengi, submesh üçgenleri) yazar. Hepsi Unity koordinatlarındadır;
+///   Blender script'i (../Blender/scripts/temari_se417_arena.py) Unity = (−x_b, z_b, −y_b) dönüşümünü uygular.
+///   İlk dışa aktarmada üreticiler kilitlenir (ArenaBlenderSync.asset → generatorsLocked).
+///
+/// Blender → Unity (Check / Apply Blender Edits): Blender'ın blenderExportFolder'a yazdığı edits.json'u okur.
+///   - Terrain: yükseklikler TerrainData'ya yazılır (TerrainCollider kendiliğinden güncellenir).
+///   - Taşınan objeler: dünya matrisi uygulanır. Bileşenler, script'ler ve fizik değişmez.
+///   - Düzenlenen mesh'ler: editedAssetFolder/Meshes altına kaydedilir; MeshFilter ve aynı mesh'i kullanan
+///     MeshCollider birlikte güncellenir (NavMesh çalışma anında collider'lardan üretildiği için kendiliğinden uyar).
+///   - Blender'da eklenen objeler newObjectsRoot altına MeshCollider ile kurulur (adı _NOCOL ile bitenler collider'sız,
+///     _COL ile bitenler yalnız collider).
+///   - Blender'da silinen objeler Unity'de silinmez, yalnız kapatılır.
+///   - Korunan referanslar (oyuncu, spawn, malzemeler, oyun objeleri, güvenlik duvarı, kamera, ışık) hiç değiştirilmez.
+/// Check yalnız rapor verir; Apply, Undo kaydıyla uygular ve sahneyi kirli işaretler (sahneyi kullanıcı kaydeder).
+/// </summary>
+public static class ArenaBlenderBridge
+{
+    const string SceneName = "SE417_OpenArena";
+    const string SettingsPath = "Assets/Settings/Arena/ArenaBlenderSync.asset";
+    const int FormatVersion = 1;
+
+    // Blender'a hiç gitmeyen kökler (yalnız script/UI).
+    static readonly HashSet<string> SkipRoots = new HashSet<string>
+        { "GameManager", "OrderManager", "Feedback", "EventSystem", "HUD", "GameMenus", "ArenaSession" };
+
+    // ------------------------------------------------------------------ JSON modelleri
+
+    [Serializable] public class Manifest
+    {
+        public int version = FormatVersion;
+        public string scene, exportedAt, projectPath;
+        public string axisNote = "Unity coordinates (left-handed, Y up). Blender = (-x_u, -z_u, y_u).";
+        public TerrainInfo terrain;
+        public List<MaterialInfo> materials = new List<MaterialInfo>();
+        public List<MeshInfo> meshes = new List<MeshInfo>();
+        public List<NodeInfo> nodes = new List<NodeInfo>();
+    }
+
+    [Serializable] public class TerrainInfo
+    {
+        public string id, name, terrainDataPath, heightsFile, layerTexture, layerName;
+        public float[] position, size, layerTileSize, layerColor;
+        public int resolution;
+        public float minHeight, maxHeight;
+    }
+
+    [Serializable] public class MaterialInfo
+    {
+        public string id, name, assetPath, shader, mainTex;
+        public float[] color, emission, tiling, offset;
+        public float metallic, smoothness, cutoff;
+        public int renderMode = -1;
+        public bool transparent;
+    }
+
+    [Serializable] public class MeshInfo
+    {
+        public string id, name, assetPath, file;
+        public int vertexCount;
+        public int[] indexCounts;
+        public bool normals, uv, uv1, colors;
+    }
+
+    [Serializable] public class NodeInfo
+    {
+        public string id, name, path, parent, collection, mesh, collider, colliderMesh, prefab, layer, tag;
+        public bool active, isProtected, trigger, rendererEnabled, isStatic;
+        public float[] world;   // Unity localToWorld, satır sırasıyla 16 değer
+        public List<string> materials = new List<string>();
+        public List<string> components = new List<string>();
+        public float[] colliderCenter, colliderSize;   // Box/Sphere/Capsule için bilgi
+    }
+
+    [Serializable] public class Edits
+    {
+        public int version;
+        public string source, exportedAt;
+        public bool verifyAll;
+        public TerrainEdit terrain;
+        public List<MeshEdit> meshes = new List<MeshEdit>();
+        public List<MaterialEdit> materials = new List<MaterialEdit>();
+        public List<ObjectEdit> objects = new List<ObjectEdit>();
+        public List<ObjectEdit> created = new List<ObjectEdit>();
+        public List<string> missing = new List<string>();
+        public List<string> protectedChanged = new List<string>();
+    }
+
+    [Serializable] public class TerrainEdit
+    {
+        public bool changed;
+        public string file, method;
+        public int resolution;
+        public float maxDelta;
+    }
+
+    [Serializable] public class MeshEdit
+    {
+        public string name, unityMesh, file;
+        public int vertexCount;
+        public int[] indexCounts;
+        public bool normals, uv, uv1, colors;
+        public List<string> materials = new List<string>();
+    }
+
+    [Serializable] public class MaterialEdit
+    {
+        public string key, unityMaterial, name;
+        public float[] color;
+    }
+
+    [Serializable] public class ObjectEdit
+    {
+        public string unityId, name, collection, mesh, role;   // role: "render", "collider", "colliderOnly", "nocollider"
+        public bool moved, meshChanged, hidden;
+        public float[] world;
+    }
+
+    // ------------------------------------------------------------------ menü
+
+    [MenuItem("Temari/SE417/Blender/Export Arena To Blender")]
+    public static void ExportMenu()
+    {
+        string report = Export();
+        if (report != null) EditorUtility.DisplayDialog("Export Arena To Blender", report, "OK");
+    }
+
+    [MenuItem("Temari/SE417/Blender/Check Blender Edits (dry run)")]
+    public static void CheckMenu() => Debug.Log(Import(null, false));
+
+    [MenuItem("Temari/SE417/Blender/Apply Blender Edits")]
+    public static void ApplyMenu()
+    {
+        string preview = Import(null, false);
+        if (preview == null) return;
+        if (!EditorUtility.DisplayDialog("Apply Blender Edits", preview + "\n\nUygulansın mı? (Undo ile geri alınabilir)", "Uygula", "Vazgeç"))
+            return;
+        Debug.Log(Import(null, true));
+    }
+
+    [MenuItem("Temari/SE417/Blender/Toggle Generator Lock")]
+    public static void ToggleLock()
+    {
+        var s = LoadSettings(true);
+        s.generatorsLocked = !s.generatorsLocked;
+        EditorUtility.SetDirty(s);
+        AssetDatabase.SaveAssets();
+        Debug.Log($"ArenaBlenderBridge: üretici kilidi {(s.generatorsLocked ? "AÇIK (Generate/Build Perimeter çalışmaz)" : "KAPALI")}.");
+    }
+
+    /// <summary>Üreticiler çağırır: kilitliyse hata yazar ve false döner.</summary>
+    public static bool GeneratorsAllowed(string tool)
+    {
+        var s = AssetDatabase.LoadAssetAtPath<ArenaBlenderSyncSettings>(SettingsPath);
+        if (s == null || !s.generatorsLocked) return true;
+        Debug.LogError($"{tool}: arena Blender akışına alındı; elle yapılan düzenlemeleri ezmemek için üretici kilitli. " +
+                       "Gerekirse önce Temari > SE417 > Blender > Toggle Generator Lock (ve yedek).");
+        return false;
+    }
+
+    static ArenaBlenderSyncSettings LoadSettings(bool create)
+    {
+        var s = AssetDatabase.LoadAssetAtPath<ArenaBlenderSyncSettings>(SettingsPath);
+        if (s == null && create)
+        {
+            s = ScriptableObject.CreateInstance<ArenaBlenderSyncSettings>();
+            AssetDatabase.CreateAsset(s, SettingsPath);
+        }
+        return s;
+    }
+
+    static bool InArena()
+    {
+        var scene = EditorSceneManager.GetActiveScene();
+        if (scene.name == SceneName) return true;
+        Debug.LogError($"ArenaBlenderBridge: yalnız {SceneName} sahnesinde çalışır (açık sahne: {scene.name}).");
+        return false;
+    }
+
+    static string ProjectRoot => Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+    static string Abs(string rel) => Path.GetFullPath(Path.Combine(ProjectRoot, rel));
+
+    // ================================================================== Unity → Blender
+
+    /// <summary>Arenayı dışa aktarır; outFolder boşsa ayardaki klasör. Rapor döner (hata varsa null).</summary>
+    public static string Export(string outFolder = null)
+    {
+        if (!InArena()) return null;
+        var s = LoadSettings(true);
+        string dir = Abs(string.IsNullOrEmpty(outFolder) ? s.unityExportFolder : outFolder);
+        string meshDir = Path.Combine(dir, "meshes");
+        if (Directory.Exists(meshDir))
+            foreach (string f in Directory.GetFiles(meshDir, "*.tmsh")) File.Delete(f);
+        Directory.CreateDirectory(meshDir);
+
+        var m = new Manifest
+        {
+            scene = SceneName,
+            exportedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+            projectPath = ProjectRoot.Replace('\\', '/')
+        };
+        var meshIds = new Dictionary<Mesh, string>();
+        var matIds = new Dictionary<Material, string>();
+        var usedFileNames = new HashSet<string>();
+
+        foreach (GameObject root in EditorSceneManager.GetActiveScene().GetRootGameObjects())
+        {
+            if (SkipRoots.Contains(root.name)) continue;
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+            {
+                var terrain = t.GetComponent<Terrain>();
+                if (terrain != null) { m.terrain = ExportTerrain(terrain, dir); }
+                m.nodes.Add(ExportNode(t, terrain != null, m, meshIds, matIds, meshDir, usedFileNames));
+            }
+        }
+
+        File.WriteAllText(Path.Combine(dir, "manifest.json"), JsonUtility.ToJson(m, true), new UTF8Encoding(false));
+        s.lastExport = m.exportedAt;
+        if (!s.generatorsLocked) s.generatorsLocked = true;
+        EditorUtility.SetDirty(s);
+        AssetDatabase.SaveAssets();
+
+        int prot = m.nodes.Count(n => n.isProtected);
+        return $"Dışa aktarıldı: {dir}\n{m.nodes.Count} obje ({prot} korunan referans), {m.meshes.Count} mesh, " +
+               $"{m.materials.Count} materyal, terrain {(m.terrain != null ? m.terrain.resolution + "²" : "yok")}.\n" +
+               "Üretici kilidi açık (Generate Arena Greybox ve Build Arena Perimeter çalışmaz).";
+    }
+
+    static string Collection(Transform t, out bool isProtected)
+    {
+        Transform root = t.root;
+        string r = root.name;
+        isProtected = false;
+        // Kökün altındaki ilk grup (ör. Arena_Greybox/Arena_Dressing).
+        Transform group = t == root ? null : t;
+        while (group != null && group.parent != root) group = group.parent;
+        string g = group != null ? group.name : null;
+
+        switch (r)
+        {
+            case "Temari":
+            case "SpawnPoint":
+                isProtected = true; return "SE417_Protected_Refs/Player";
+            case "ServingPlate":
+                isProtected = true; return "SE417_Protected_Refs/Gameplay";
+            case "Main Camera":
+            case "Directional Light":
+                isProtected = true; return "SE417_Protected_Refs/Scene";
+        }
+        if (r.StartsWith("Pickup_")) { isProtected = true; return "SE417_Protected_Refs/Ingredients"; }
+        if (r == "Arena_Greybox")
+        {
+            if (g == null) return "SE417_Greybox";
+            if (g == "Arena_Terrain") return "SE417_Terrain";
+            if (g == "Arena_Gameplay") { isProtected = true; return "SE417_Protected_Refs/Gameplay"; }
+            if (g == "Arena_SafetyWall") { isProtected = true; return "SE417_Protected_Refs/Boundary"; }
+            return "SE417_Greybox/" + g.Replace("Arena_", "Greybox_");
+        }
+        if (r == "Arena_Perimeter") return g == null ? "SE417_Perimeter" : "SE417_Perimeter/Perimeter_" + g;
+        if (r == LoadSettings(false)?.newObjectsRoot) return "SE417_New";
+        return "SE417_Other/" + r;
+    }
+
+    static NodeInfo ExportNode(Transform t, bool isTerrain, Manifest m, Dictionary<Mesh, string> meshIds,
+                               Dictionary<Material, string> matIds, string meshDir, HashSet<string> used)
+    {
+        var n = new NodeInfo
+        {
+            id = GlobalObjectId.GetGlobalObjectIdSlow(t.gameObject).ToString(),
+            name = t.name,
+            path = PathOf(t),
+            parent = t.parent != null ? GlobalObjectId.GetGlobalObjectIdSlow(t.parent.gameObject).ToString() : "",
+            active = t.gameObject.activeSelf,
+            isStatic = GameObjectUtility.GetStaticEditorFlags(t.gameObject) != 0,
+            layer = LayerMask.LayerToName(t.gameObject.layer),
+            tag = t.tag,
+            world = Rows(t.localToWorldMatrix),
+            collider = "", colliderMesh = "", mesh = "", prefab = ""
+        };
+        n.collection = Collection(t, out n.isProtected);
+        if (isTerrain) n.collection = "SE417_Terrain";
+
+        var src = PrefabUtility.GetCorrespondingObjectFromSource(t.gameObject);
+        if (src != null) n.prefab = AssetDatabase.GetAssetPath(src);
+        foreach (Component c in t.GetComponents<Component>())
+            if (c != null && !(c is Transform)) n.components.Add(c.GetType().Name);
+
+        var mf = t.GetComponent<MeshFilter>();
+        var mr = t.GetComponent<MeshRenderer>();
+        if (mf != null && mf.sharedMesh != null)
+        {
+            n.mesh = MeshId(mf.sharedMesh, m, meshIds, meshDir, used);
+            n.rendererEnabled = mr != null && mr.enabled;
+            if (mr != null)
+                foreach (Material mat in mr.sharedMaterials) n.materials.Add(MaterialId(mat, m, matIds));
+        }
+
+        var col = t.GetComponent<Collider>();
+        if (col != null && !(col is TerrainCollider))
+        {
+            n.collider = col.GetType().Name;
+            n.trigger = col.isTrigger;
+            if (col is MeshCollider mc && mc.sharedMesh != null)
+                n.colliderMesh = mf != null && mc.sharedMesh == mf.sharedMesh ? n.mesh : MeshId(mc.sharedMesh, m, meshIds, meshDir, used);
+            else if (col is BoxCollider bc) { n.colliderCenter = V(bc.center); n.colliderSize = V(bc.size); }
+            else if (col is SphereCollider sc) { n.colliderCenter = V(sc.center); n.colliderSize = new[] { sc.radius }; }
+            else if (col is CapsuleCollider cc) { n.colliderCenter = V(cc.center); n.colliderSize = new[] { cc.radius, cc.height, cc.direction }; }
+        }
+        return n;
+    }
+
+    static TerrainInfo ExportTerrain(Terrain terrain, string dir)
+    {
+        TerrainData td = terrain.terrainData;
+        int res = td.heightmapResolution;
+        float[,] h = td.GetHeights(0, 0, res, res);   // [z, x], 0..1
+        Vector3 pos = terrain.transform.position, size = td.size;
+        float min = float.MaxValue, max = float.MinValue;
+        using (var w = new BinaryWriter(File.Create(Path.Combine(dir, "terrain_heights.f32"))))
+        {
+            for (int z = 0; z < res; z++)
+                for (int x = 0; x < res; x++)
+                {
+                    float y = pos.y + h[z, x] * size.y;
+                    w.Write(y);
+                    if (y < min) min = y;
+                    if (y > max) max = y;
+                }
+        }
+        var info = new TerrainInfo
+        {
+            id = GlobalObjectId.GetGlobalObjectIdSlow(terrain.gameObject).ToString(),
+            name = terrain.name,
+            terrainDataPath = AssetDatabase.GetAssetPath(td),
+            heightsFile = "terrain_heights.f32",
+            position = V(pos), size = V(size),
+            resolution = res, minHeight = min, maxHeight = max,
+            layerTexture = "", layerName = ""
+        };
+        TerrainLayer layer = td.terrainLayers != null && td.terrainLayers.Length > 0 ? td.terrainLayers[0] : null;
+        if (layer != null)
+        {
+            info.layerName = layer.name;
+            if (layer.diffuseTexture != null) info.layerTexture = Path.GetFullPath(AssetDatabase.GetAssetPath(layer.diffuseTexture)).Replace('\\', '/');
+            info.layerTileSize = new[] { layer.tileSize.x, layer.tileSize.y };
+            info.layerColor = C(layer.diffuseRemapMax);
+        }
+        return info;
+    }
+
+    static string MeshId(Mesh mesh, Manifest m, Dictionary<Mesh, string> ids, string meshDir, HashSet<string> used)
+    {
+        if (ids.TryGetValue(mesh, out string id)) return id;
+        string baseName = Sanitize(mesh.name);
+        id = baseName;
+        for (int i = 2; used.Contains(id); i++) id = baseName + "_" + i;
+        used.Add(id);
+        ids[mesh] = id;
+
+        var info = new MeshInfo { id = id, name = mesh.name, assetPath = AssetDatabase.GetAssetPath(mesh), file = "meshes/" + id + ".tmsh" };
+        WriteMesh(Path.Combine(meshDir, id + ".tmsh"), mesh, info);
+        m.meshes.Add(info);
+        return id;
+    }
+
+    static string MaterialId(Material mat, Manifest m, Dictionary<Material, string> ids)
+    {
+        if (mat == null) return "";
+        if (ids.TryGetValue(mat, out string id)) return id;
+        string path = AssetDatabase.GetAssetPath(mat);
+        id = string.IsNullOrEmpty(path) ? "builtin:" + mat.name : path + (AssetDatabase.IsSubAsset(mat) ? "#" + mat.name : "");
+        ids[mat] = id;
+        var info = new MaterialInfo
+        {
+            id = id, name = mat.name, assetPath = path, shader = mat.shader.name, mainTex = "",
+            color = C(mat.HasProperty("_Color") ? mat.GetColor("_Color") : Color.white),
+            emission = C(mat.HasProperty("_EmissionColor") && mat.IsKeywordEnabled("_EMISSION") ? mat.GetColor("_EmissionColor") : Color.black),
+            tiling = new[] { 1f, 1f }, offset = new[] { 0f, 0f },
+            metallic = mat.HasProperty("_Metallic") ? mat.GetFloat("_Metallic") : 0f,
+            smoothness = mat.HasProperty("_Glossiness") ? mat.GetFloat("_Glossiness") : 0.5f,
+            cutoff = mat.HasProperty("_Cutoff") ? mat.GetFloat("_Cutoff") : 0.5f,
+            renderMode = mat.HasProperty("_Mode") ? Mathf.RoundToInt(mat.GetFloat("_Mode")) : -1,
+            transparent = mat.renderQueue >= 2450
+        };
+        if (mat.HasProperty("_MainTex") && mat.mainTexture != null)
+        {
+            string tp = AssetDatabase.GetAssetPath(mat.mainTexture);
+            if (!string.IsNullOrEmpty(tp)) info.mainTex = Path.GetFullPath(tp).Replace('\\', '/');
+            info.tiling = new[] { mat.mainTextureScale.x, mat.mainTextureScale.y };
+            info.offset = new[] { mat.mainTextureOffset.x, mat.mainTextureOffset.y };
+        }
+        m.materials.Add(info);
+        return id;
+    }
+
+    // ------------------------------------------------------------------ ikili mesh biçimi (.tmsh)
+    // "TMSH", int version, int vertexCount, int flags (1 normal, 2 uv0, 4 color, 8 uv1), int submeshCount,
+    // int[submeshCount] indexCount; ardından float3 pos[], float3 normal[], float2 uv0[], float4 color[], float2 uv1[],
+    // int index[] (submesh sırasıyla, üçgen listesi). Unity mesh-yerel koordinatları.
+
+    static void WriteMesh(string file, Mesh mesh, MeshInfo info)
+    {
+        var verts = new List<Vector3>(); mesh.GetVertices(verts);
+        var normals = new List<Vector3>(); mesh.GetNormals(normals);
+        var uv = new List<Vector2>(); mesh.GetUVs(0, uv);
+        var uv1 = new List<Vector2>(); mesh.GetUVs(1, uv1);
+        var colors = new List<Color>(); mesh.GetColors(colors);
+        int vc = verts.Count;
+        info.vertexCount = vc;
+        info.normals = normals.Count == vc;
+        info.uv = uv.Count == vc;
+        info.uv1 = uv1.Count == vc;
+        info.colors = colors.Count == vc;
+        var subs = new List<int[]>();
+        for (int i = 0; i < mesh.subMeshCount; i++)
+            subs.Add(mesh.GetTopology(i) == MeshTopology.Triangles ? mesh.GetTriangles(i) : new int[0]);
+        info.indexCounts = subs.Select(a => a.Length).ToArray();
+
+        using (var w = new BinaryWriter(File.Create(file)))
+        {
+            w.Write(Encoding.ASCII.GetBytes("TMSH"));
+            w.Write(FormatVersion);
+            w.Write(vc);
+            w.Write((info.normals ? 1 : 0) | (info.uv ? 2 : 0) | (info.colors ? 4 : 0) | (info.uv1 ? 8 : 0));
+            w.Write(subs.Count);
+            foreach (int[] s in subs) w.Write(s.Length);
+            foreach (Vector3 v in verts) { w.Write(v.x); w.Write(v.y); w.Write(v.z); }
+            if (info.normals) foreach (Vector3 v in normals) { w.Write(v.x); w.Write(v.y); w.Write(v.z); }
+            if (info.uv) foreach (Vector2 v in uv) { w.Write(v.x); w.Write(v.y); }
+            if (info.colors) foreach (Color c in colors) { w.Write(c.r); w.Write(c.g); w.Write(c.b); w.Write(c.a); }
+            if (info.uv1) foreach (Vector2 v in uv1) { w.Write(v.x); w.Write(v.y); }
+            foreach (int[] s in subs) foreach (int i in s) w.Write(i);
+        }
+    }
+
+    static Mesh ReadMesh(string file, string name)
+    {
+        using (var r = new BinaryReader(File.OpenRead(file)))
+        {
+            if (Encoding.ASCII.GetString(r.ReadBytes(4)) != "TMSH") throw new Exception("Geçersiz mesh dosyası: " + file);
+            r.ReadInt32();
+            int vc = r.ReadInt32(), flags = r.ReadInt32(), sc = r.ReadInt32();
+            var counts = new int[sc];
+            for (int i = 0; i < sc; i++) counts[i] = r.ReadInt32();
+            var mesh = new Mesh { name = name };
+            if (vc > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            var v3 = new Vector3[vc];
+            for (int i = 0; i < vc; i++) v3[i] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+            mesh.vertices = v3;
+            if ((flags & 1) != 0)
+            {
+                var n = new Vector3[vc];
+                for (int i = 0; i < vc; i++) n[i] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+                mesh.normals = n;
+            }
+            if ((flags & 2) != 0)
+            {
+                var uv = new Vector2[vc];
+                for (int i = 0; i < vc; i++) uv[i] = new Vector2(r.ReadSingle(), r.ReadSingle());
+                mesh.uv = uv;
+            }
+            if ((flags & 4) != 0)
+            {
+                var c = new Color[vc];
+                for (int i = 0; i < vc; i++) c[i] = new Color(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+                mesh.colors = c;
+            }
+            if ((flags & 8) != 0)
+            {
+                var uv = new Vector2[vc];
+                for (int i = 0; i < vc; i++) uv[i] = new Vector2(r.ReadSingle(), r.ReadSingle());
+                mesh.uv2 = uv;
+            }
+            mesh.subMeshCount = sc;
+            for (int s = 0; s < sc; s++)
+            {
+                var idx = new int[counts[s]];
+                for (int i = 0; i < idx.Length; i++) idx[i] = r.ReadInt32();
+                mesh.SetTriangles(idx, s, false);
+            }
+            mesh.RecalculateBounds();
+            if ((flags & 1) == 0) mesh.RecalculateNormals();
+            if ((flags & 2) != 0) mesh.RecalculateTangents();
+            return mesh;
+        }
+    }
+
+    // ================================================================== Blender → Unity
+
+    /// <summary>
+    /// Blender çıktısını okur. apply false: yalnız rapor (dry run). folder boşsa ayardaki klasör.
+    /// verifyAll ile yazılmış bir çıktıda (Blender doğrulama modu) tüm mesh ve objeler Unity'dekiyle karşılaştırılır.
+    /// </summary>
+    public static string Import(string folder, bool apply)
+    {
+        if (!InArena()) return null;
+        var s = LoadSettings(true);
+        string dir = Abs(string.IsNullOrEmpty(folder) ? s.blenderExportFolder : folder);
+        string file = Path.Combine(dir, "edits.json");
+        if (!File.Exists(file)) { Debug.LogError("ArenaBlenderBridge: Blender çıktısı yok: " + file); return null; }
+        var e = JsonUtility.FromJson<Edits>(File.ReadAllText(file));
+        var sb = new StringBuilder();
+        sb.AppendLine($"Blender çıktısı: {e.source} ({e.exportedAt}){(e.verifyAll ? " [doğrulama modu]" : "")}");
+        if (apply) Undo.IncrementCurrentGroup();
+        int undoGroup = Undo.GetCurrentGroup();
+
+        // ---- terrain
+        if (e.terrain != null && (e.terrain.changed || e.verifyAll) && !string.IsNullOrEmpty(e.terrain.file))
+            sb.AppendLine(ImportTerrain(Path.Combine(dir, e.terrain.file), e.terrain, apply, s));
+        else sb.AppendLine("Terrain: değişiklik yok.");
+
+        // ---- mesh'ler
+        var manifestMeshes = LoadManifestMeshes(s);
+        var newMeshes = new Dictionary<string, Mesh>();
+        var meshMats = new Dictionary<string, Material[]>();
+        float worstMesh = 0f; string worstMeshName = "";
+        int meshCompared = 0;
+        foreach (MeshEdit me in e.meshes)
+        {
+            Mesh mesh = ReadMesh(Path.Combine(dir, me.file), me.name);
+            Mesh original = FindOriginalMesh(me.unityMesh, manifestMeshes);
+            if (original != null)
+            {
+                float d = MeshDistance(original, mesh, out string why);
+                meshCompared++;
+                if (d > worstMesh) { worstMesh = d; worstMeshName = me.name + (why != null ? " (" + why + ")" : ""); }
+            }
+            if (apply)
+            {
+                mesh = SaveMeshAsset(mesh, me.name, s);
+                meshMats[me.name] = me.materials.Select(k => ResolveMaterial(k, e, s)).ToArray();
+            }
+            newMeshes[me.name] = mesh;
+        }
+        if (e.meshes.Count > 0)
+            sb.AppendLine($"Mesh: {e.meshes.Count} mesh geldi; {meshCompared} tanesi orijinalle karşılaştırıldı, " +
+                          $"en büyük köşe farkı {worstMesh * 1000f:F2} mm {worstMeshName}.");
+        else sb.AppendLine("Mesh: değişiklik yok.");
+
+        // ---- mevcut objeler
+        int moved = 0, meshSet = 0, compared = 0, notFound = 0;
+        float worstPos = 0f, worstRot = 0f, worstScale = 0f; string worstName = "";
+        foreach (ObjectEdit o in e.objects)
+        {
+            GameObject go = FindById(o.unityId);
+            if (go == null) { notFound++; continue; }
+            if (IsProtected(go)) continue;
+            Transform t = go.transform;
+            Matrix4x4 target = FromRows(o.world);
+            if (o.world != null && o.world.Length == 16 && o.role != "collider")
+            {
+                compared++;
+                Compare(t.localToWorldMatrix, target, out float dp, out float dr, out float ds);
+                if (dp > worstPos) { worstPos = dp; worstName = t.name; }
+                worstRot = Mathf.Max(worstRot, dr);
+                worstScale = Mathf.Max(worstScale, ds);
+                if (o.moved && (dp > s.positionTolerance || dr > 0.01f || ds > 0.0005f))
+                {
+                    moved++;
+                    if (apply) { Undo.RecordObject(t, "Apply Blender Edits"); SetWorld(t, target); }
+                }
+            }
+            if (!string.IsNullOrEmpty(o.mesh) && o.meshChanged && newMeshes.TryGetValue(o.mesh, out Mesh nm))
+            {
+                meshSet++;
+                if (apply) AssignMesh(go, nm, meshMats.TryGetValue(o.mesh, out var mats) ? mats : null, o.role);
+            }
+        }
+        sb.AppendLine($"Objeler: {e.objects.Count} kayıt, {compared} karşılaştırıldı, {moved} taşınacak/taşındı, {meshSet} mesh ataması" +
+                      (notFound > 0 ? $", {notFound} Unity'de bulunamadı" : "") + ".");
+        sb.AppendLine($"  En büyük fark: konum {worstPos * 1000f:F3} mm ({worstName}), dönüş {worstRot:F4}°, ölçek {worstScale:F5}.");
+
+        // ---- yeni objeler
+        if (e.created.Count > 0)
+        {
+            sb.AppendLine($"Yeni objeler: {e.created.Count} ({string.Join(", ", e.created.Take(8).Select(c => c.name))}{(e.created.Count > 8 ? "…" : "")}).");
+            if (apply)
+            {
+                var root = GameObject.Find(s.newObjectsRoot);
+                if (root == null) { root = new GameObject(s.newObjectsRoot); Undo.RegisterCreatedObjectUndo(root, "Apply Blender Edits"); }
+                foreach (ObjectEdit c in e.created) CreateObject(root.transform, c, newMeshes, meshMats);
+            }
+        }
+
+        // ---- silinenler (kapatılır)
+        if (e.missing.Count > 0)
+        {
+            var names = new List<string>();
+            foreach (string id in e.missing)
+            {
+                GameObject go = FindById(id);
+                if (go == null || IsProtected(go)) continue;
+                names.Add(go.name);
+                if (apply && go.activeSelf) { Undo.RecordObject(go, "Apply Blender Edits"); go.SetActive(false); }
+            }
+            if (names.Count > 0) sb.AppendLine($"Blender'da silinenler (Unity'de kapatılır, silinmez): {names.Count} ({string.Join(", ", names.Take(8))}).");
+        }
+        if (e.protectedChanged.Count > 0)
+            sb.AppendLine($"UYARI: korunan referanslar Blender'da değişmiş, uygulanmadı: {string.Join(", ", e.protectedChanged)}.");
+
+        if (apply)
+        {
+            Undo.CollapseUndoOperations(undoGroup);
+            s.lastImport = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " ← " + e.source;
+            s.generatorsLocked = true;
+            EditorUtility.SetDirty(s);
+            AssetDatabase.SaveAssets();
+            EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+            sb.AppendLine("Uygulandı. Sahneyi kaydetmeyi unutma. NavMesh çalışma anında collider'lardan üretilir; ek işlem gerekmez.");
+        }
+        else sb.AppendLine("(Dry run: hiçbir şey değişmedi.)");
+        return sb.ToString();
+    }
+
+    static string ImportTerrain(string file, TerrainEdit te, bool apply, ArenaBlenderSyncSettings s)
+    {
+        Terrain terrain = UnityEngine.Object.FindObjectsOfType<Terrain>().FirstOrDefault(x => x.gameObject.scene == EditorSceneManager.GetActiveScene());
+        if (terrain == null) return "Terrain: sahnede terrain yok.";
+        TerrainData td = terrain.terrainData;
+        int res = td.heightmapResolution;
+        if (te.resolution != res) return $"Terrain: çözünürlük farklı ({te.resolution} ≠ {res}); uygulanmadı.";
+        float[,] h = td.GetHeights(0, 0, res, res);
+        float baseY = terrain.transform.position.y, sy = td.size.y;
+        var nh = new float[res, res];
+        float maxDiff = 0f, sumDiff = 0f; int changed = 0, clamped = 0;
+        using (var r = new BinaryReader(File.OpenRead(file)))
+        {
+            for (int z = 0; z < res; z++)
+                for (int x = 0; x < res; x++)
+                {
+                    float y = r.ReadSingle();
+                    float cur = baseY + h[z, x] * sy;
+                    float d = Mathf.Abs(y - cur);
+                    sumDiff += d;
+                    if (d > maxDiff) maxDiff = d;
+                    if (d > s.heightTolerance) changed++;
+                    float n = (y - baseY) / sy;
+                    if (n < 0f || n > 1f) { clamped++; n = Mathf.Clamp01(n); }
+                    nh[z, x] = d > s.heightTolerance ? n : h[z, x];
+                }
+        }
+        string msg = $"Terrain ({te.method}): {changed} nokta değişmiş, en büyük fark {maxDiff * 1000f:F2} mm, ortalama {sumDiff / (res * res) * 1000f:F3} mm." +
+                     (clamped > 0 ? $" UYARI: {clamped} nokta terrain yükseklik aralığının ({baseY:F1}..{baseY + sy:F1} m) dışında, kırpıldı." : "");
+        if (apply && changed > 0)
+        {
+            Undo.RegisterCompleteObjectUndo(td, "Apply Blender Edits");
+            td.SetHeights(0, 0, nh);
+            EditorUtility.SetDirty(td);
+            var layout = AssetDatabase.LoadAssetAtPath<ArenaLayoutSettings>("Assets/Settings/Arena/ArenaLayout.asset");
+            if (layout != null && !layout.lockTerrain) { layout.lockTerrain = true; EditorUtility.SetDirty(layout); }
+            msg += " Uygulandı (TerrainCollider güncel).";
+        }
+        return msg;
+    }
+
+    /// <summary>Son Unity dışa aktarmasının mesh listesi (mesh kimliği → asset yolu ve adı).</summary>
+    static Dictionary<string, MeshInfo> LoadManifestMeshes(ArenaBlenderSyncSettings s)
+    {
+        var d = new Dictionary<string, MeshInfo>();
+        string file = Path.Combine(Abs(s.unityExportFolder), "manifest.json");
+        if (!File.Exists(file)) return d;
+        foreach (MeshInfo mi in JsonUtility.FromJson<Manifest>(File.ReadAllText(file)).meshes) d[mi.id] = mi;
+        return d;
+    }
+
+    static Mesh FindOriginalMesh(string id, Dictionary<string, MeshInfo> manifest)
+    {
+        if (string.IsNullOrEmpty(id) || !manifest.TryGetValue(id, out MeshInfo mi)) return null;
+        if (!string.IsNullOrEmpty(mi.assetPath))
+            foreach (var o in AssetDatabase.LoadAllAssetsAtPath(mi.assetPath))
+                if (o is Mesh m && m.name == mi.name) return m;
+        foreach (MeshFilter mf in UnityEngine.Object.FindObjectsOfType<MeshFilter>(true))
+            if (mf.sharedMesh != null && mf.sharedMesh.name == mi.name) return mf.sharedMesh;
+        return null;
+    }
+
+    /// <summary>Her yeni köşenin orijinal mesh'teki en yakın köşeye uzaklığının en büyüğü (yaklaşık; ızgara ile).</summary>
+    static float MeshDistance(Mesh a, Mesh b, out string why)
+    {
+        why = null;
+        Vector3[] va = a.vertices, vb = b.vertices;
+        if (va.Length == 0 || vb.Length == 0) { why = "boş"; return 0f; }
+        const float cell = 0.05f;
+        var grid = new Dictionary<Vector3Int, List<Vector3>>();
+        foreach (Vector3 v in va)
+        {
+            var k = Vector3Int.FloorToInt(v / cell);
+            if (!grid.TryGetValue(k, out var l)) grid[k] = l = new List<Vector3>();
+            l.Add(v);
+        }
+        float worst = 0f;
+        foreach (Vector3 v in vb)
+        {
+            var k = Vector3Int.FloorToInt(v / cell);
+            float best = float.MaxValue;
+            for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++)
+                if (grid.TryGetValue(k + new Vector3Int(x, y, z), out var l))
+                    foreach (Vector3 p in l) best = Mathf.Min(best, (p - v).sqrMagnitude);
+            float d = best == float.MaxValue ? cell * 2f : Mathf.Sqrt(best);
+            if (d > worst) worst = d;
+        }
+        int ta = 0, tb = 0;
+        for (int i = 0; i < a.subMeshCount; i++) ta += (int)a.GetIndexCount(i);
+        for (int i = 0; i < b.subMeshCount; i++) tb += (int)b.GetIndexCount(i);
+        if (ta != tb) why = $"üçgen sayısı {ta / 3} → {tb / 3}";
+        return worst;
+    }
+
+    static Mesh SaveMeshAsset(Mesh mesh, string name, ArenaBlenderSyncSettings s)
+    {
+        string folder = s.editedAssetFolder + "/Meshes";
+        EnsureFolder(folder);
+        string path = $"{folder}/{Sanitize(name)}.asset";
+        var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        if (existing == null) { AssetDatabase.CreateAsset(mesh, path); return mesh; }
+        // Var olan asset yerinde güncellenir: başka objelerdeki referanslar korunur.
+        Undo.RegisterCompleteObjectUndo(existing, "Apply Blender Edits");
+        existing.Clear();
+        existing.indexFormat = mesh.indexFormat;
+        existing.vertices = mesh.vertices;
+        if (mesh.normals.Length > 0) existing.normals = mesh.normals;
+        if (mesh.uv.Length > 0) existing.uv = mesh.uv;
+        if (mesh.uv2.Length > 0) existing.uv2 = mesh.uv2;
+        if (mesh.colors.Length > 0) existing.colors = mesh.colors;
+        if (mesh.tangents.Length > 0) existing.tangents = mesh.tangents;
+        existing.subMeshCount = mesh.subMeshCount;
+        for (int i = 0; i < mesh.subMeshCount; i++) existing.SetTriangles(mesh.GetTriangles(i), i, false);
+        existing.RecalculateBounds();
+        EditorUtility.SetDirty(existing);
+        UnityEngine.Object.DestroyImmediate(mesh);
+        return existing;
+    }
+
+    static Material ResolveMaterial(string key, Edits e, ArenaBlenderSyncSettings s)
+    {
+        MaterialEdit me = e.materials.FirstOrDefault(m => m.key == key);
+        if (me != null && !string.IsNullOrEmpty(me.unityMaterial))
+        {
+            string[] parts = me.unityMaterial.Split('#');
+            if (parts.Length == 1)
+            {
+                var mat = AssetDatabase.LoadAssetAtPath<Material>(parts[0]);
+                if (mat != null) return mat;
+            }
+            else
+                foreach (var o in AssetDatabase.LoadAllAssetsAtPath(parts[0]))
+                    if (o is Material m2 && m2.name == parts[1]) return m2;
+        }
+        // Blender'da yeni oluşturulan materyal: Standard, temel renkle (doku ve ince ayar Unity'de yapılır).
+        string folder = s.editedAssetFolder + "/Materials";
+        EnsureFolder(folder);
+        string name = Sanitize(me != null ? me.name : key);
+        string path = $"{folder}/{name}.mat";
+        var created = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (created == null)
+        {
+            created = new Material(Shader.Find("Standard")) { name = name };
+            if (me != null && me.color != null && me.color.Length >= 3)
+                created.color = new Color(me.color[0], me.color[1], me.color[2], me.color.Length > 3 ? me.color[3] : 1f);
+            AssetDatabase.CreateAsset(created, path);
+        }
+        return created;
+    }
+
+    static void AssignMesh(GameObject go, Mesh mesh, Material[] mats, string role)
+    {
+        if (role == "collider")
+        {
+            var mc = go.GetComponent<MeshCollider>();
+            if (mc != null) { Undo.RecordObject(mc, "Apply Blender Edits"); mc.sharedMesh = mesh; }
+            return;
+        }
+        var mf = go.GetComponent<MeshFilter>();
+        if (mf == null) return;
+        Mesh old = mf.sharedMesh;
+        Undo.RecordObject(mf, "Apply Blender Edits");
+        mf.sharedMesh = mesh;
+        var mr = go.GetComponent<MeshRenderer>();
+        if (mr != null && mats != null && mats.Length > 0)
+        {
+            Undo.RecordObject(mr, "Apply Blender Edits");
+            mr.sharedMaterials = mats;
+        }
+        // Görselle aynı mesh'i kullanan collider da güncellenir (fizik ve NavMesh görselle eşit kalır).
+        var col = go.GetComponent<MeshCollider>();
+        if (col != null && (col.sharedMesh == old || col.sharedMesh == null))
+        {
+            Undo.RecordObject(col, "Apply Blender Edits");
+            col.sharedMesh = mesh;
+        }
+    }
+
+    static void CreateObject(Transform root, ObjectEdit c, Dictionary<string, Mesh> meshes, Dictionary<string, Material[]> mats)
+    {
+        Transform t = root.Find(c.name);
+        GameObject go;
+        if (t == null)
+        {
+            go = new GameObject(c.name);
+            Undo.RegisterCreatedObjectUndo(go, "Apply Blender Edits");
+            go.transform.SetParent(root, false);
+        }
+        else { go = t.gameObject; Undo.RegisterFullObjectHierarchyUndo(go, "Apply Blender Edits"); }
+        SetWorld(go.transform, FromRows(c.world));
+        if (string.IsNullOrEmpty(c.mesh) || !meshes.TryGetValue(c.mesh, out Mesh mesh)) return;
+
+        bool colliderOnly = c.role == "colliderOnly";
+        var mf = go.GetComponent<MeshFilter>() ?? go.AddComponent<MeshFilter>();
+        var mr = go.GetComponent<MeshRenderer>() ?? go.AddComponent<MeshRenderer>();
+        mf.sharedMesh = mesh;
+        if (mats.TryGetValue(c.mesh, out var m) && m.Length > 0) mr.sharedMaterials = m;
+        mr.enabled = !colliderOnly;
+        var mc = go.GetComponent<MeshCollider>();
+        if (c.role == "nocollider") { if (mc != null) UnityEngine.Object.DestroyImmediate(mc); }
+        else { if (mc == null) mc = go.AddComponent<MeshCollider>(); mc.sharedMesh = mesh; }
+        GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic |
+            StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
+    }
+
+    static bool IsProtected(GameObject go)
+    {
+        Collection(go.transform, out bool p);
+        return p;
+    }
+
+    static GameObject FindById(string id)
+    {
+        if (string.IsNullOrEmpty(id) || !GlobalObjectId.TryParse(id, out GlobalObjectId gid)) return null;
+        return GlobalObjectId.GlobalObjectIdentifierToObjectSlow(gid) as GameObject;
+    }
+
+    // ------------------------------------------------------------------ matris yardımcıları
+
+    static float[] Rows(Matrix4x4 m)
+    {
+        var a = new float[16];
+        for (int r = 0; r < 4; r++) for (int c = 0; c < 4; c++) a[r * 4 + c] = m[r, c];
+        return a;
+    }
+
+    static Matrix4x4 FromRows(float[] a)
+    {
+        var m = Matrix4x4.identity;
+        if (a == null || a.Length != 16) return m;
+        for (int r = 0; r < 4; r++) for (int c = 0; c < 4; c++) m[r, c] = a[r * 4 + c];
+        return m;
+    }
+
+    static void Decompose(Matrix4x4 m, out Vector3 pos, out Quaternion rot, out Vector3 scale)
+    {
+        pos = m.GetColumn(3);
+        Vector3 x = m.GetColumn(0), y = m.GetColumn(1), z = m.GetColumn(2);
+        scale = new Vector3(x.magnitude, y.magnitude, z.magnitude);
+        if (Vector3.Dot(Vector3.Cross(x, y), z) < 0f) { scale.x = -scale.x; x = -x; }
+        rot = z.sqrMagnitude > 1e-12f && y.sqrMagnitude > 1e-12f ? Quaternion.LookRotation(z, y) : Quaternion.identity;
+    }
+
+    static void SetWorld(Transform t, Matrix4x4 world)
+    {
+        Matrix4x4 local = t.parent != null ? t.parent.worldToLocalMatrix * world : world;
+        Decompose(local, out Vector3 p, out Quaternion r, out Vector3 s);
+        t.localPosition = p;
+        t.localRotation = r;
+        t.localScale = s;
+    }
+
+    static void Compare(Matrix4x4 a, Matrix4x4 b, out float dPos, out float dRot, out float dScale)
+    {
+        Decompose(a, out Vector3 pa, out Quaternion ra, out Vector3 sa);
+        Decompose(b, out Vector3 pb, out Quaternion rb, out Vector3 sb);
+        dPos = (pa - pb).magnitude;
+        dRot = Quaternion.Angle(ra, rb);
+        dScale = (sa - sb).magnitude;
+    }
+
+    // ------------------------------------------------------------------ küçük yardımcılar
+
+    static float[] V(Vector3 v) => new[] { v.x, v.y, v.z };
+    static float[] C(Color c) => new[] { c.r, c.g, c.b, c.a };
+
+    static string PathOf(Transform t)
+    {
+        var parts = new List<string>();
+        for (; t != null; t = t.parent) parts.Insert(0, t.name);
+        return string.Join("/", parts);
+    }
+
+    static string Sanitize(string s)
+    {
+        var sb = new StringBuilder();
+        foreach (char ch in s) sb.Append(char.IsLetterOrDigit(ch) || ch == '_' || ch == '-' ? ch : '_');
+        return sb.Length > 0 ? sb.ToString() : "Mesh";
+    }
+
+    static void EnsureFolder(string path)
+    {
+        if (AssetDatabase.IsValidFolder(path)) return;
+        string parent = Path.GetDirectoryName(path).Replace('\\', '/');
+        EnsureFolder(parent);
+        AssetDatabase.CreateFolder(parent, Path.GetFileName(path));
+    }
+}

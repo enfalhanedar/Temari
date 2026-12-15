@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 962810b383657c143a947e8a95d7ec9d, type: 3}
+  m_Name: ArenaBlenderSync
+  m_EditorClassIdentifier: 
+  generatorsLocked: 1
+  unityExportFolder: ../Blender/SE417_Arena/unity_export
+  blenderExportFolder: ../Blender/SE417_Arena/blender_export
+  editedAssetFolder: Assets/Art/Arena/BlenderEdits
+  newObjectsRoot: Arena_BlenderEdits
+  positionTolerance: 0.001
+  heightTolerance: 0.002
+  lastExport: 2026-12-15 02:46:30
+  lastImport: 
