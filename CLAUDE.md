@@ -158,6 +158,15 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
 
 ## SE417 işbirliği (kalıcı kurallar)
 
+- **Tek ortak dal (2026-12-16 kararı):** iki geliştirici de doğrudan `se417/arena`'ya commit eder. Kişisel, feature ya da ortam dalı ve SE417 içi pull request yoktur; `main` Level01/Level02 için stabil kalır.
+  - **Önce pull:** çalışmaya başlamadan önce (Unity kapalıyken ya da yerel değişiklik yokken), her commit ve push'tan önce Fetch/Pull yapılır.
+  - **Sık commit:** her küçük, çalışır adım ayrı commit olur. En az 1–2 saatte bir ve gün sonunda commit edilip kısa sürede push edilir.
+  - **Push edilmiş geçmiş değiştirilmez:** rebase, amend ve force-push yapılmaz. Reddedilen push'ta önce pull (merge), sonra kontrol, sonra push.
+  - **Katı sahiplik:** her dosyanın tek sahibi vardır; herkes yalnız kendi dosyalarını commit eder, gerisini discard eder. Başkasının dosyasındaki değişikliği o dosyanın sahibi yapar.
+    - Kullanıcının dosyaları: arena sahnesi ve ışık klasörü, Greybox/TerrainData, BlenderEdits, `Assets/{Scripts,Settings,Data,Prefabs}`, `ProjectSettings`, `Packages`, `.gitattributes`/`.gitignore`, paylaşılan fontlar ve dokümanlar.
+    - Takım arkadaşının dosyaları: `ArtKit/**` ve `SE417_ArtSandbox`.
+  - **Çakışma önleme:** aynı dosyayı iki kişi düzenlemez. Binary/LFS dosyalarını yalnız sahibi değiştirir. Alan dışı bir dosyaya dokunmadan önce takım sohbetinde haber verilir. Çakışmada dosya sahibinin sürümü alınır.
+  - Ayrıntı: [`SE417_ARENA.md`](SE417_ARENA.md) "Git workflow", [`SE417_ONBOARDING.md`](SE417_ONBOARDING.md) bölüm 3 ve 6.
 - **Sahiplik:**
   - Kullanıcı: Blender/Tripo, level tasarımı ve geometri, terrain şekli ve collider'lar, senkron, `SE417_OpenArena` sahnesi, oynanış, düşmanlar, toplanabilirler, zorluk ve UI.
     - TerrainData (yükseklik ve boya) yalnız kullanıcınındır. Yüzey profilini arenaya yalnız kullanıcı uygular.
@@ -205,6 +214,7 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - "Apply Material Map To Arena" eklendi. Wasabi görsel profilleri eklendi.
     - Font prewarm yapıldı. Senkron bilgisi UserSettings'e taşındı.
     - Terrain tavanı 32 → 48 m yapıldı ve otomatik genişliyor. Yerleşim değişmedi.
+  - **2026-12-16 Git akışı:** kişisel dallar kaldırıldı; iki geliştirici de doğrudan `se417/arena`'da çalışıyor (bkz. "SE417 işbirliği").
 
 - **Git (2026-12-12):** Önceki tüm Level01 çalışması (Faz 8 makisu tezgâhı, yumuşak top, pirinç topu fiziği, v11 entegrasyonu) checkpoint commit `42ad275` ile, hareketli senbei `23546ac` ile `origin/main`'de. İki commit'teki Claude co-author satırı kullanıcı onayıyla kaldırıldı (içerik, yazar ve tarih aynı; force-with-lease). Eski haller yalnız yerel `backup/before-trailer-removal` dalında (`d202e6f`), GitHub'a gönderilmedi.
 - **Senbei + Sakura Terrace + Seiro bölümü:** Faz 10 v8'in üzerine kullanıcının elle yaptığı düzenlemeler eklendi.

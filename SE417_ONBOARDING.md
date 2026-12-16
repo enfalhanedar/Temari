@@ -9,7 +9,7 @@ You only need **Unity and Git**. Blender, Tripo and the Blender sync stay on the
    - Unity needs `git` on PATH: the Unity MCP package is a Git URL in `Packages/manifest.json`. Without Git on PATH the package fails to resolve and the project opens with errors.
    - GitHub Desktop alone is not enough: its Git is private and not on PATH. You can still use GitHub Desktop for daily work.
    - The package is pinned to one commit, so every machine gets the same version. Do not change it to `#main`.
-3. Install **GitHub Desktop** (or use Git directly). Clone the repository and switch to `se417/arena`.
+3. Install **GitHub Desktop** (or use Git directly). Clone the repository and switch to `se417/arena`. This is the only branch you work on (see section 3).
 4. Open the project in Unity and let it import. The required packages (Post Processing v2, TextMesh Pro, ProBuilder) come from `Packages/manifest.json`. Do not download any other package.
 5. Choose **Temari > SE417 > Role > Art Owner**. Your machine then:
    - does not save the level owner's files (the arena scene, its lighting folder and the arena TerrainData), and says so in the Console;
@@ -32,23 +32,31 @@ You only need **Unity and Git**. Blender, Tripo and the Blender sync stay on the
 | `Assets/Scenes/SE417_ArtSandbox.unity` | `Assets/Art/Arena/Greybox/**`, including `SE417_Arena_TerrainData.asset` (terrain heights **and** paint) |
 | The `Arena_Art` prefab (`ArtKit/Prefabs/`) | `Assets/Art/Arena/BlenderEdits/**` (geometry, colliders) |
 | | `Assets/Settings/Arena/**`, `Assets/Scripts/**`, `Assets/Prefabs/**`, `Assets/Data/**` |
+| | `ProjectSettings/**`, `Packages/**`, `.gitattributes`, `.gitignore`, the shared fonts `Assets/Art/UI/Fonts/**`, `CLAUDE.md` and the `SE417_*.md` docs |
 | | Gameplay, enemies, collectibles, difficulty, UI, the arena bake |
+
+Every file has exactly **one owner**. You commit only files in the left column. If you need a change in a file on the right (for example a Project Settings value or a gameplay hook), ask the level owner; they make it.
 
 Shared assets used by Level01/Level02 (for example `Assets/Art/Materials/**`) are **not** changed. Copy them into `ArtKit/Materials` first.
 
-## 3. Daily workflow
+## 3. Daily workflow (shared branch)
 
-1. In GitHub Desktop: **Fetch / Pull** on `se417/arena`.
-2. Create your branch: `se417/<name>-<topic>` (for example `se417/ayse-terrain-look`).
-3. Open the sandbox: **Temari > SE417 > Art > Open Art Sandbox**.
+Both developers commit directly to **`se417/arena`**. There are no personal or feature branches and no pull requests. Because you share one branch, the order below matters.
+
+1. **Pull first.** Close Unity, or make sure you have no local changes. In GitHub Desktop: **Fetch origin → Pull origin** on `se417/arena`. Then open Unity and let it reimport. The Console should be clean.
+2. Open the sandbox: **Temari > SE417 > Art > Open Art Sandbox**.
    - It shows a read-only copy of the whole arena, rebuilt each time it opens and never saved. Its terrain uses an in-memory copy of the TerrainData, so painting it never changes the real terrain.
    - Use **Refresh Arena Preview** after pulling new geometry.
-4. Make your changes in **Art Kit assets** and the **Arena_Art prefab** (open it from the sandbox Hierarchy or the Project window). The arena scene uses the same prefab and assets, so it updates automatically.
-5. Commit only your files together with their `.meta` files. Write commit messages in English Conventional Commits, for example `feat(art): add stylized grass terrain layers`. Push, then open a pull request into `se417/arena`.
-6. **Discard** changes you did not make on purpose, especially:
-   - the font assets in `Assets/Art/UI/Fonts`;
-   - the arena scene;
-   - the TerrainData.
+3. Make your changes in **Art Kit assets** and the **Arena_Art prefab** (open it from the sandbox Hierarchy or the Project window). The arena scene uses the same prefab and assets, so it updates automatically.
+4. **Commit often.** Commit each small working step, at least every 1–2 hours and before you stop for the day.
+   - Review the changed-files list in GitHub Desktop. Tick only files from your area, together with their `.meta` files.
+   - **Discard** everything else you did not make on purpose, especially:
+     - the font assets in `Assets/Art/UI/Fonts`;
+     - the arena scene;
+     - the TerrainData;
+     - `ProjectSettings`.
+   - Write commit messages in English Conventional Commits, for example `feat(art): add stylized grass terrain layers`.
+5. **Pull, then push.** Pull again right before pushing. Push soon after committing so the level owner sees your work. If the push is rejected, pull (merge), check Unity, then push again.
 
 ## 4. How each art area works
 
@@ -78,11 +86,25 @@ Shared assets used by Level01/Level02 (for example `Assets/Art/Materials/**`) ar
 - Keep source files (`.psd`, `.blend`, raw recordings) outside the repository unless they are needed.
 - Keep textures at the size they need (usually 1–2K).
 
-## 6. If something conflicts
+## 6. Preventing and resolving conflicts
 
-- **Arena scene, TerrainData or font asset conflict:** take the level owner's version. These files are not yours.
+**Prevent:**
+
+- Two people never edit the same file. Stay inside your area (section 2).
+- Pull before you start and before every push. Small, frequent commits keep each merge small.
+- Before you touch any file outside your area, say so in the team chat and wait for an answer.
+- Binary files (textures, audio, models, TerrainData, lighting data) cannot be merged. Only their owner changes them.
+
+**Resolve** (if a pull still reports a conflict):
+
+- **Arena scene, TerrainData, font asset, settings or script conflict:** take the level owner's version. These files are not yours.
 - **Your prefab or asset conflicts:** use Smart Merge, or take your version and re-check in the sandbox.
-- Never force-push, and never rewrite shared history.
+- After resolving:
+  1. Open Unity and check that the Console is clean.
+  2. Run **Check Project Setup**.
+  3. Commit the merge, then push.
+- If you are unsure, stop and ask before committing.
+- Never rebase, amend a pushed commit or force-push. Never rewrite shared history.
 
 ## 7. Contacts and rules
 

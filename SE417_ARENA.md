@@ -10,7 +10,10 @@ Temporary priority (from 2026-12-14): a standalone open-arena level for the SE41
 | Arena scene, TerrainData (heights and paint), Blender sync, arena bake and integration | User |
 | Materials, textures, terrain layers and surface profiles, sky, lighting and post (Art Kit and sandbox only), VFX, Wasabi visual profiles, audio | Teammate |
 
-Details and the guards that enforce this: "Collaboration fixes (2026-12-16)" below and [`SE417_ONBOARDING.md`](SE417_ONBOARDING.md).
+Each file has exactly one owner. Both developers work on the shared `se417/arena` branch.
+
+- File list and branch rules: "Git workflow" below.
+- Guards that enforce this: "Collaboration fixes (2026-12-16)" below and [`SE417_ONBOARDING.md`](SE417_ONBOARDING.md).
 
 ## Game modes (approved 2026-12-14)
 
@@ -50,16 +53,38 @@ Temari Challenge is a **momentum-driven Japanese fantasy playground**.
   - Do **not** run `Temari > Setup Terrain` in the arena: it writes shared terrain data.
 - **Course build:** later, a menu builds only the arena scene. EditorBuildSettings stay unchanged.
 
-## Git workflow (two developers)
+## Git workflow (two developers, one shared branch; decided 2026-12-16)
 
-- `main` stays stable for Level01 and Level02.
-- Integration branch: `se417/arena`, created from `main`.
-- Personal branches: `se417/<name>-<topic>`, merged into `se417/arena` by pull request.
-- The scene file has a single writer at a time:
-  - The user owns `SE417_OpenArena.unity` and the greybox/terrain heights.
-  - The teammate works only in the Art Kit, the `Arena_Art` prefab and the sandbox scene. The arena bake is done by the user.
-- Fetch/Pull before work. Commit `.meta` files together with their assets. Unity 2022.3.49f1 only. Configure UnityYAMLMerge locally.
-- Commits and pushes are done manually by the team (GitHub Desktop). No Claude co-author trailers.
+- **Branches:**
+  - `main` stays stable for Level01 and Level02. SE417 work does not go to `main` before delivery.
+  - Both developers commit directly to **`se417/arena`**, created from `main`.
+  - There are no personal, feature or environment branches and no pull requests inside SE417. This replaces the earlier `se417/<name>-<topic>` rule.
+- **Pull before work:**
+  1. Fetch/Pull `se417/arena` before opening Unity, with no local changes.
+  2. Pull again before every commit and push.
+  3. If Unity was open during the pull, let it reimport, then check that the Console is clean.
+- **Frequent commits:**
+  - One small working step per commit: it compiles and the scene opens.
+  - Commit at least every 1–2 hours and before you stop for the day, then push soon so the other developer sees it. Do not keep finished work local for days.
+  - Commit `.meta` files together with their assets.
+  - Use English Conventional Commits. Scope `se417` (user) or `art` (teammate).
+- **Strict asset ownership:** every file has exactly one owner (table below and in "Ownership"). Commit only files you own.
+  - If you need a change in the other developer's file, ask; the owner makes it.
+  - In GitHub Desktop, untick and **discard** anything outside your area before committing.
+
+  | Owner | Files |
+  |---|---|
+  | User (level owner) | `Assets/Scenes/SE417_OpenArena.unity` and `Assets/Scenes/SE417_OpenArena/` (lighting data). `Assets/Art/Arena/Greybox/**` (TerrainData). `Assets/Art/Arena/BlenderEdits/**`. `Assets/{Scripts,Settings,Data,Prefabs}/**`. `ProjectSettings/**`, `Packages/**`, `.gitattributes`, `.gitignore`. `Assets/Art/UI/Fonts/**`. `CLAUDE.md` and the `SE417_*.md` docs. |
+  | Teammate (art) | `Assets/Art/Arena/ArtKit/**` (including the `Arena_Art` prefab, material map, terrain layers and profiles, lighting, post, VFX, audio and Wasabi visual profiles). `Assets/Scenes/SE417_ArtSandbox.unity`. |
+
+- **Conflict prevention:**
+  - Two people never edit the same file. The arena scene has a single writer (the user); the teammate sees it only through the sandbox. On the teammate's machine, Role = Art blocks saves of the user's arena files.
+  - Binary and LFS files (TerrainData, lighting data, textures, audio, models) cannot be merged. Only their owner changes them.
+  - Before you touch a file outside your area, say so in the team chat and wait for an answer.
+  - A pull with a conflict is not resolved by guessing. In the other owner's file, take their version. In your own YAML, use Smart Merge. Then open Unity, check the Console, run **Check Project Setup**, and commit the merge.
+  - Never rebase, amend pushed commits or force-push. A rejected push means: pull (merge), check, push again.
+- **Tools:** Unity 2022.3.49f1 only. Git for Windows and Git LFS on PATH. UnityYAMLMerge configured locally.
+- **Who commits:** the team commits and pushes manually (GitHub Desktop). Claude never commits or pushes, and adds no co-author trailers.
 
 ## Steps
 
