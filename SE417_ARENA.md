@@ -184,6 +184,14 @@ Temari Challenge is a **momentum-driven Japanese fantasy playground**.
 2. **Terrain & world layout (Blender v04)**: done; integrated into Unity on 2026-12-16 (Phase 1e). Awaiting the user's manual playtest.
 3. **Collaboration infrastructure**: done (Art Kit, sandbox, non-destructive sync, guards, Git LFS for new art).
 4. **Movement mechanics**: done; values provisional (double jump, air dash, resets, caps, camera).
+   - Rice soft body: lattice v2 approved on 2026-12-17 (see "Sticky rice lattice v2"); Challenge only.
+   - **Pending movement refinements (manual playtest by the user, then tuning):**
+     - arcade ground control (`RiceBallPhysics_Arena` `arcadeControl`): steering, braking and speed feel with the keyboard;
+     - jump arc ("Jump arc refinement" values), air jump and air dash timing;
+     - mochi chains, kickers and chopstick knockback;
+     - camera feel (vertical follow, speed pull-back);
+     - routes with the new abilities: castle shortcuts, rooftops, mountain descent, halfpipe, river jumps.
+     - All of these were checked only with simulated input. Values change only after the user's playtest and request.
 5. **Gameplay content**: done; values provisional (collectible system with 46 spots and a cave rare reward, three Wasabi variants).
 6. **Challenge framework**: done; values provisional (four difficulty presets, score and collection objectives, HUD, results, retry).
    - Remaining: `SE417_MainMenu` (Play, Difficulty, Settings, Quit) writing `ChallengeDifficultySelection`; river penalties.
@@ -650,9 +658,14 @@ The soft body now reads as a mass of sticky cooked rice rather than an elastic s
   - Lower `impactRecoveryTime` for a firmer ball.
 - **Backup:** `../Blender/backups/Unity_SE417_before_rice_softbody_20261216_232315/`.
 
-### Sticky rice lattice v2 (2026-12-17, experimental, awaiting approval)
+### Sticky rice lattice v2 (2026-12-17, approved by the user)
 
 v1 still read as an ellipsoid on repeated jumps: its `AxisScale` stretch (including the vertical air stretch) scaled the whole ball. v2 replaces that path with a stateful volumetric field.
+
+- **Approval (user, 2026-12-17):** the appearance is approved.
+  - The implementation (`TemariSoftBodyLattice.cs` and the lattice path in `TemariSoftBody.cs`) and the `SoftBodySettings_Arena` values listed below are kept exactly. Do not change them without the user's request.
+  - It stays Challenge-only. Do not turn `riceMass` or `riceLattice` on in Adventure Mode (Level01's `SoftBodySettings.asset`, Level02) until the user asks.
+  - v1 (`riceLattice` off) and the original path (`riceMass` off) stay as fallbacks.
 
 - **Scope and fallback:**
   - On when `riceMass` **and** `riceLattice` are on. Only `SoftBodySettings_Arena` has both on.
@@ -672,7 +685,7 @@ v1 still read as an ellipsoid on repeated jumps: its `AxisScale` stretch (includ
   - **Rest sag** (`restSag`, `sagReach`) and small velocity-trailing tails (`airTail`, `rollTail`, `dashTail`) replace the old axis stretch.
   - **Grains:** the 760 grain islands are carried by the field at their centre, tilted with the local surface (`grainTilt`), twisted (`grainTwist`) and squashed or spread by a viscoelastic per-grain state driven by local compression (`grainCompressionRef`). They move as rigid-ish grains, not as scaled copies.
   - **Other vertices and toppings:** skinned to the 6 nearest nodes, so toppings stay on the surface.
-- **Inspector:** `SoftBodySettings_Arena` → header "Pirinç kafesi v2". Arena values (temporary): `inertia` 1.3, `launchInertia` 0.4, `restSag` 0.1, `cohesion` 0.12, `latticeDamping` 1.1, `volumeStiffness` 0.6, `maxOffset` 0.42, `airTail` 0.01, `grainCompressionRef` 0.06. The rest are the code defaults.
+- **Inspector:** `SoftBodySettings_Arena` → header "Pirinç kafesi v2". Approved arena values: `inertia` 1.3, `launchInertia` 0.4, `restSag` 0.1, `cohesion` 0.12, `latticeDamping` 1.1, `volumeStiffness` 0.6, `maxOffset` 0.42, `airTail` 0.01, `grainCompressionRef` 0.06. The rest are the code defaults.
 - **Visual validation (Unity MCP, arena Play Mode, simulated input):** close-up contact sheets in `Library/ClaudeCaptures/rice_v2d/` (`1_rest`, `2_roll`, `3_jumps`, `4_land`, `5_dash`, `6_toppings`). A red circle marks the undeformed radius. Visual radius R = 75.6 cm.
 
   | Case | Top / bottom / width change | What the sheet shows |

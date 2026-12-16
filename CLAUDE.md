@@ -192,7 +192,7 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
 - **Kurulum araçları** bir kez çalışır ve var olanın üzerine yazmaz: **Setup Art Kit**, **Setup Challenge Content**.
   - **Generate Arena Greybox** ve **Temari > Setup Terrain** arenada çalıştırılmaz.
 
-## Güncel durum (2026-12-16)
+## Güncel durum (2026-12-17)
 
 - **Geçici öncelik: SE417 (2026-12-14).** Level01 roadmap'i duraklatıldı. Ekip (2 kişi, 10 gün) SE417 üniversite projesi için Temari içinde yeni, bağımsız bir açık arena leveli yapıyor.
   - Faz 1–4 tamamlandı ve korunur. Mevcut leveller (MainMenu, Level01, Level02) değiştirilmez.
@@ -218,9 +218,17 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Varsayılan kapalı; yalnız `SoftBodySettings_Arena`'da açık. Level01 orijinal yolda.
     - Yalnız görseldir: kalıcı alt sıkışma, yerel çarpma ezilmesi, tane tane yassılma ve gecikmeli toparlanma, organik uzama.
     - Değerler geçicidir. Ayrıntı `SE417_ARENA.md` "Sticky rice soft body".
-  - **2026-12-17 pirinç kafesi v2 (deneysel, onay bekliyor):** `riceLattice` ile global elipsoid ölçek yerine viskoelastik hacimsel kafes.
-    - Yalnız arenada açık. Kapalıyken v1, `riceMass` kapalıyken orijinal yol çalışır.
+  - **2026-12-17 pirinç kafesi v2 (kullanıcı onayladı):** `riceLattice` ile global elipsoid ölçek yerine viskoelastik hacimsel kafes (`TemariSoftBodyLattice.cs`).
+    - Uygulama ve `SoftBodySettings_Arena` değerleri olduğu gibi korunur; kullanıcı istemedikçe değiştirilmez.
+    - Yalnız arenada açık. Adventure'da (Level01, Level02) kullanıcı istemeden açılmaz.
+    - Kapalıyken v1, `riceMass` kapalıyken orijinal yol çalışır.
     - Ayrıntı `SE417_ARENA.md` "Sticky rice lattice v2".
+  - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
+    - arcade zemin kontrolü,
+    - zıplama yayı, çift zıplama ve hava dash zamanlaması,
+    - mochi zincirleri, kicker'lar ve çubuk savurması,
+    - kamera hissi,
+    - yeni yeteneklerle rotalar.
   - **2026-12-16 Git akışı:** kişisel dallar kaldırıldı; iki geliştirici de doğrudan `se417/arena`'da çalışıyor (bkz. "SE417 işbirliği").
 
 - **Git (2026-12-12):** Önceki tüm Level01 çalışması (Faz 8 makisu tezgâhı, yumuşak top, pirinç topu fiziği, v11 entegrasyonu) checkpoint commit `42ad275` ile, hareketli senbei `23546ac` ile `origin/main`'de. İki commit'teki Claude co-author satırı kullanıcı onayıyla kaldırıldı (içerik, yazar ve tarih aynı; force-with-lease). Eski haller yalnız yerel `backup/before-trailer-removal` dalında (`d202e6f`), GitHub'a gönderilmedi.
