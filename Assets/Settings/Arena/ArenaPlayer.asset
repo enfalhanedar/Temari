@@ -17,3 +17,9 @@ MonoBehaviour:
   dishRadiusRatio: 1
   cameraDistance: 8.6
   cameraPivotHeight: 1.45
+  cameraVerticalSmoothTime: 0.14
+  cameraMaxVerticalLag: 1.6
+  cameraFallSmoothTime: 0.1
+  cameraSoftVerticalLimit: 1
+  cameraSpeedPullback: 1.4
+  cameraPullbackSpeedRange: {x: 9, y: 20}

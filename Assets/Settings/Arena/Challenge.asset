@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f40d2af2c0f5b61478f834174192968f, type: 3}
+  m_Name: Challenge
+  m_EditorClassIdentifier: 
+  presets:
+  - difficulty: 0
+    displayName: Easy
+    description: Plenty of time, slow and short-sighted wasabi.
+    timeLimit: 300
+    hearts: 6
+    targetScore: 150
+    requireRecipe: 1
+    maxWasabi: 2
+    wasabiSpeed: 0.8
+    wasabiSight: 0.8
+    wasabiPersistence: 0.7
+    scoreMultiplier: 1
+    timeBonusPerSecond: 0.5
+    heartBonus: 10
+  - difficulty: 1
+    displayName: Normal
+    description: The intended challenge.
+    timeLimit: 240
+    hearts: 5
+    targetScore: 300
+    requireRecipe: 1
+    maxWasabi: 4
+    wasabiSpeed: 1
+    wasabiSight: 1
+    wasabiPersistence: 1
+    scoreMultiplier: 1
+    timeBonusPerSecond: 1
+    heartBonus: 20
+  - difficulty: 2
+    displayName: Hard
+    description: Less time, hunters join the chase.
+    timeLimit: 200
+    hearts: 4
+    targetScore: 500
+    requireRecipe: 1
+    maxWasabi: 6
+    wasabiSpeed: 1.15
+    wasabiSight: 1.2
+    wasabiPersistence: 1.3
+    scoreMultiplier: 1.2
+    timeBonusPerSecond: 1.5
+    heartBonus: 30
+  - difficulty: 3
+    displayName: Impossible
+    description: Every route, every second, every wasabi.
+    timeLimit: 160
+    hearts: 3
+    targetScore: 750
+    requireRecipe: 1
+    maxWasabi: 8
+    wasabiSpeed: 1.3
+    wasabiSight: 1.4
+    wasabiPersistence: 1.6
+    scoreMultiplier: 1.5
+    timeBonusPerSecond: 2
+    heartBonus: 50
+  ingredientScore: 30
+  fullSetBonus: 100
+  overrideDifficultyInEditor: 0
+  editorDifficulty: 1

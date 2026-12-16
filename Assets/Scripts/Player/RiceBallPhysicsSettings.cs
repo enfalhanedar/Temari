@@ -84,6 +84,17 @@ public class RiceBallPhysicsSettings : ScriptableObject
     [Tooltip("En yüksek düşüş hızı (m/s). 0 = sınırsız.")]
     [Min(0f)] public float maxFallSpeed = 0f;
 
+    // SE417 arenası: yumuşak zıplama yayı. Varsayılanlar (0) orijinal davranıştır: çarpanlar anında değişir.
+    [Header("Yumuşak yay (0 = kapalı, orijinal)")]
+    [Tooltip("Tepe bandı (m/s): dikey hız ±bu değerin içindeyken yükseliş ve düşüş çarpanları yumuşakça birbirine geçer; tepede ani 'aşağı çekilme' olmaz. Tepe yüksekliği korunur (fırlatma hızı bandı hesaba katar). 0 = kapalı.")]
+    [Min(0f)] public float apexBlendSpeed = 0f;
+    [Tooltip("Tepe bandının tam ortasındaki (dikey hız ≈ 0) yerçekimi çarpanı. Küçüldükçe tepede asılı kalma artar. 0 = yükseliş ve düşüş çarpanlarının ortası.")]
+    [Min(0f)] public float apexGravityScale = 0f;
+    [Tooltip("Düşüş başladıktan sonra çarpanın tepe değerinden (yoksa 1'den) fallGravityScale'e çıkma süresi (s). Yokuştan kopan top da birden aşağı çekilmez. 0 = anında.")]
+    [Min(0f)] public float fallGravityRampTime = 0f;
+    [Tooltip("Zıplama tuşu bırakılınca jumpReleaseGravityScale'e geçiş süresi (s). 0 = anında.")]
+    [Min(0f)] public float jumpReleaseBlendTime = 0f;
+
     // SE417 arenası: arcade kontrol. Kapalıyken (varsayılan, Level01) aşağıdaki alanlar kullanılmaz.
     // Açıkken hız yönü doğrudan girdiye döndürülür (hız korunur), topun dönüşü yuvarlanmaya eşitlenir
     // (sürtünme yönlendirmeyle savaşmaz) ve havada ayrı ivme/dönüş hızı kullanılır.

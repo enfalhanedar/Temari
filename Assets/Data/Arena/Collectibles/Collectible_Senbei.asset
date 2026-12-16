@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ccd7d9be63c27ea409d151f7b636fee5, type: 3}
+  m_Name: Collectible_Senbei
+  m_EditorClassIdentifier: 
+  displayName: Golden Senbei
+  rarity: 1
+  score: 25
+  firstFindBonus: 20
+  countsAsRareReward: 0
+  modelPrefab: {fileID: 0}
+  placeholderShape: 1
+  color: {r: 0.86, g: 0.62, b: 0.32, a: 1}
+  size: 0.9
+  glow: 0
+  glowRange: 4
+  glowIntensity: 1.5
+  spinSpeed: 90
+  bobHeight: 0.15
+  bobSpeed: 2

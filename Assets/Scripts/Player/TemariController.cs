@@ -15,6 +15,8 @@ public class TemariController : MonoBehaviour, ISlowable
     [SerializeField] LayerMask groundMask = ~0;
     [Tooltip("Pirinç topu fiziği (isteğe bağlı). Boşsa ya da asset'te kapalıysa orijinal fizik ayarları kullanılır.")]
     [SerializeField] RiceBallPhysicsSettings riceBall;
+    [Tooltip("Çift zıplama ve hava dash'i (isteğe bağlı, Challenge Mode). Boşsa orijinal davranış.")]
+    [SerializeField] AerialAbilitySettings aerialAbilities;
 
     // ---- HUD ve diğer sistemlerin okuyacağı değerler ----
     /// <summary>1 = dolu, 0 = boş.</summary>
@@ -39,6 +41,19 @@ public class TemariController : MonoBehaviour, ISlowable
     public event Action BoostStarted;
     /// <summary>Havadan yere inince çağrılır; değer, inişten hemen önceki düşüş hızıdır (m/s).</summary>
     public event Action<float> Landed;
+    /// <summary>Havada zıplama yapıldı (Jumped da çağrılır).</summary>
+    public event Action AirJumped;
+    /// <summary>Hava dash'i yapıldı (Dashed da çağrılır).</summary>
+    public event Action AirDashed;
+    /// <summary>Havada haklar yenilendi (iniş ya da mochi).</summary>
+    public event Action AirAbilitiesRestored;
+
+    // ---- Havada yetenekler (AerialAbilitySettings atanmışsa) ----
+    public bool HasAerialAbilities => Aerial != null;
+    public int AirJumpsLeft => Aerial != null ? Mathf.Max(0, Aerial.airJumps - airJumpsUsed) : 0;
+    public int AirDashesLeft => Aerial != null ? Mathf.Max(0, Aerial.airDashes - airDashesUsed) : 0;
+    public int MaxAirJumps => Aerial != null ? Aerial.airJumps : 0;
+    public int MaxAirDashes => Aerial != null ? Aerial.airDashes : 0;
 
     Rigidbody rb;
     float radius;
@@ -65,12 +80,20 @@ public class TemariController : MonoBehaviour, ISlowable
     bool jumpAirborne;                  // zıplayarak havalandı (havada fazla hız sönümü yalnız bunda)
     bool launchRise;                    // kendi zıplaması ya da mochi: yükseliş yerçekimi riseGravityScale (hız buna göre)
     bool ownJump;                       // kendi zıplaması: tuş bırakılınca jumpReleaseGravityScale
+    float fallTime;                     // havada düşmeye başladıktan beri geçen süre (fallGravityRampTime)
+    float releaseTime;                  // zıplama tuşu yükselirken bırakıldıktan beri geçen süre (jumpReleaseBlendTime)
 
     // Pirinç topu fiziği açılınca değişen Rigidbody/collider değerlerinin orijinalleri (kapatınca geri yüklenir).
     float origMass, origAngularDrag;
     PhysicMaterial origMaterial;
     bool riceApplied;
     RiceBallPhysicsSettings Rice => riceBall != null && riceBall.enabled ? riceBall : null;
+
+    int airJumpsUsed, airDashesUsed;
+    float airborneTime;                 // zeminden ayrıldıktan beri geçen süre
+    float airDashCooldownTimer;
+    bool airDashActive;                 // şu anki dash havada başladı (hava dash'i değerleri)
+    AerialAbilitySettings Aerial => aerialAbilities != null && aerialAbilities.enabled ? aerialAbilities : null;
 
     /// <summary>
     /// Bu fizik adımında çarpışmalar çözülmeden önceki hız. Çarpışma olayları (OnCollisionEnter)
@@ -135,8 +158,9 @@ public class TemariController : MonoBehaviour, ISlowable
         ApplyMomentumDecay(dt);
         SettleSpin(dt, moveDir);
         ApplyAdhesion(dt);
-        ApplyAirGravity();
-        UpdateJump(dt);
+        ApplyAirGravity(dt);
+        UpdateJump(dt, moveDir);
+        LimitAirSpeed();
 
         // Fizik adımından hemen önceki hız: çarpışma çözülünce değişeceği için burada saklanır.
         PreStepVelocity = Velocity;
@@ -169,6 +193,22 @@ public class TemariController : MonoBehaviour, ISlowable
             landingTimer = Rice != null ? Rice.landingAbsorbTime : 0f;
         }
         coyoteTimer = IsGrounded ? settings.jumpForgiveness : coyoteTimer - dt;
+
+        // Havada yetenekler yalnız yere inince yenilenir.
+        if (IsGrounded)
+        {
+            airborneTime = 0f;
+            RestoreAirAbilities();
+        }
+        else airborneTime += dt;
+        if (airDashCooldownTimer > 0f) airDashCooldownTimer -= dt;
+    }
+
+    void RestoreAirAbilities()
+    {
+        if (airJumpsUsed == 0 && airDashesUsed == 0) return;
+        airJumpsUsed = airDashesUsed = 0;
+        AirAbilitiesRestored?.Invoke();
     }
 
     /// <summary>
@@ -505,38 +545,79 @@ public class TemariController : MonoBehaviour, ISlowable
     /// Yükselişte riseGravityScale (zıplama/mochi) ya da freeRiseGravityScale, düşüşte fallGravityScale.
     /// Buharın içinde uygulanmaz (buhar kendi kaldırma kuvvetini Physics.gravity'ye göre hesaplar).
     /// </summary>
-    void ApplyAirGravity()
+    void ApplyAirGravity(float dt)
     {
         RiceBallPhysicsSettings rice = Rice;
-        if (rice == null || IsGrounded || SteamVent.AnyPlayerInside) return;
+        if (rice == null || IsGrounded || SteamVent.AnyPlayerInside) { fallTime = releaseTime = 0f; return; }
         float vy = Velocity.y;
-        float scale;
-        if (vy > 0f)
+        float rising = launchRise ? rice.riseGravityScale : rice.freeRiseGravityScale;
+        if (vy > 0f && ownJump && !TemariInput.JumpHeld)
         {
-            scale = launchRise ? rice.riseGravityScale : rice.freeRiseGravityScale;
-            if (ownJump && !TemariInput.JumpHeld) scale = Mathf.Max(scale, rice.jumpReleaseGravityScale);
+            releaseTime += dt;
+            float k = rice.jumpReleaseBlendTime > 0f ? Mathf.Clamp01(releaseTime / rice.jumpReleaseBlendTime) : 1f;
+            rising = Mathf.Max(rising, Mathf.Lerp(rising, rice.jumpReleaseGravityScale, k));
         }
-        else scale = rice.fallGravityScale;
+        else releaseTime = 0f;
+        fallTime = vy < 0f ? fallTime + dt : 0f;
+
+        float scale = AirGravityScale(rice, vy, rising, fallTime);
         if (!Mathf.Approximately(scale, 1f)) rb.AddForce(Physics.gravity * (scale - 1f), ForceMode.Acceleration);
         if (rice.maxFallSpeed > 0f && vy < -rice.maxFallSpeed)
             Velocity = new Vector3(Velocity.x, -rice.maxFallSpeed, Velocity.z);
     }
 
     /// <summary>
+    /// Dikey hıza göre havadaki yerçekimi çarpanı. Yumuşak yay alanları 0 ise orijinal: yükselirken rising, düşerken fallGravityScale.
+    /// apexBlendSpeed: tepe bandında iki çarpan (ya da apexGravityScale üzerinden) yumuşakça geçer.
+    /// fallGravityRampTime: düşüş çarpanı tepe değerinden (yoksa 1'den) zamanla fallGravityScale'e çıkar.
+    /// </summary>
+    static float AirGravityScale(RiceBallPhysicsSettings rice, float vy, float rising, float fallSeconds)
+    {
+        float apex = rice.apexGravityScale;
+        float falling = rice.fallGravityScale;
+        if (rice.fallGravityRampTime > 0f)
+            falling = Mathf.Lerp(apex > 0f ? apex : 1f, falling, fallSeconds / rice.fallGravityRampTime);
+        float band = rice.apexBlendSpeed;
+        if (band <= 0f || Mathf.Abs(vy) >= band) return vy > 0f ? rising : falling;
+        if (apex <= 0f) return Mathf.Lerp(falling, rising, Mathf.SmoothStep(0f, 1f, (vy / band + 1f) * 0.5f));
+        return vy >= 0f
+            ? Mathf.Lerp(apex, rising, Mathf.SmoothStep(0f, 1f, vy / band))
+            : Mathf.Lerp(apex, falling, Mathf.SmoothStep(0f, 1f, -vy / band));
+    }
+
+    /// <summary>
     /// Verilen tepe yüksekliğine (m) çıkmak için gereken dikey hız; yükseliş yerçekimi çarpanını hesaba katar.
-    /// Pirinç topu ayarı yoksa ya da çarpan 1 ise orijinal formül (√(2gh)).
+    /// Pirinç topu ayarı yoksa ya da çarpan 1 ise orijinal formül (√(2gh)). Tepe bandı açıksa bandın içindeki
+    /// (daha düşük) yerçekimiyle kazanılan yükseklik düşülür; tepe yüksekliği (zıplama, mochi) aynı kalır.
     /// </summary>
     public float LaunchSpeedFor(float height)
     {
-        float scale = Rice != null ? Mathf.Max(0.1f, Rice.riseGravityScale) : 1f;
-        return Mathf.Sqrt(2f * Mathf.Abs(Physics.gravity.y) * scale * Mathf.Max(0f, height));
+        RiceBallPhysicsSettings rice = Rice;
+        float g = Mathf.Abs(Physics.gravity.y);
+        float scale = rice != null ? Mathf.Max(0.1f, rice.riseGravityScale) : 1f;
+        height = Mathf.Max(0f, height);
+        if (rice == null || rice.apexBlendSpeed <= 0f || g < 0.01f) return Mathf.Sqrt(2f * g * scale * height);
+
+        // Tepeden (vy = 0) yukarı doğru bandın içinde biriken yükseklik: dh = v dv / (g·s(v)).
+        float band = rice.apexBlendSpeed;
+        const int steps = 24;
+        float dv = band / steps, acc = 0f;
+        for (int i = 0; i < steps; i++)
+        {
+            float v = (i + 0.5f) * dv;
+            float dh = v * dv / (g * Mathf.Max(0.05f, AirGravityScale(rice, v, scale, 0f)));
+            if (acc + dh >= height) return i * dv + dv * (height - acc) / dh;
+            acc += dh;
+        }
+        return Mathf.Sqrt(2f * g * scale * (height - acc) + band * band);
     }
 
     // ------------------------------------------------------------------ zıplama
 
-    void UpdateJump(float dt)
+    void UpdateJump(float dt, Vector3 moveDir)
     {
         jumpBufferTimer -= dt;
+        if (jumpBufferTimer > 0f && coyoteTimer <= 0f && !IsGrounded) TryAirJump(moveDir);
         if (jumpBufferTimer > 0f && coyoteTimer > 0f)
         {
             float jumpVelocity = LaunchSpeedFor(settings.jumpHeight);
@@ -552,6 +633,56 @@ public class TemariController : MonoBehaviour, ISlowable
             if (Rice != null) LimitJumpSpeed(Rice);
             Jumped?.Invoke();
         }
+    }
+
+    /// <summary>
+    /// Havada zıplama: dikey hız havada zıplama hızına çıkarılır (daha hızlı yükseliyorsa korunur; hız eklenmez),
+    /// yatay hız büyüklüğü korunarak kısmen girdiye çevrilir. Zemin çok yakınsa tuş yer zıplamasına bırakılır.
+    /// </summary>
+    void TryAirJump(Vector3 moveDir)
+    {
+        AerialAbilitySettings a = Aerial;
+        if (a == null || airJumpsUsed >= a.airJumps || airborneTime < a.airJumpMinDelay || IsDashing) return;
+        if (SteamVent.AnyPlayerInside) return;
+        Vector3 v = Velocity;
+        if (v.y < 0f && a.groundJumpBufferDistance > 0f &&
+            Physics.SphereCast(transform.position, radius * 0.9f, Vector3.down, out _, radius * 0.1f + a.groundJumpBufferDistance,
+                               groundMask, QueryTriggerInteraction.Ignore))
+            return;
+
+        v.y = Mathf.Max(v.y, LaunchSpeedFor(a.airJumpHeight));
+        Vector3 h = Horizontal(v);
+        if (moveDir.sqrMagnitude > 1e-4f)
+        {
+            Vector3 want = Horizontal(moveDir).normalized;
+            float speed = h.magnitude;
+            Vector3 dir = speed > 0.05f ? Vector3.Slerp(h / speed, want, a.airJumpRedirect).normalized : want;
+            h = dir * Mathf.Max(speed, a.airJumpMinHorizontalSpeed * moveDir.magnitude);
+        }
+        Velocity = new Vector3(h.x, v.y, h.z);
+
+        airJumpsUsed++;
+        jumpBufferTimer = 0f;
+        launchRise = ownJump = jumpAirborne = true;
+        Jumped?.Invoke();
+        AirJumped?.Invoke();
+    }
+
+    /// <summary>Havada hız birikmesini önler (dash sırasında uygulanmaz). Ayar yoksa hiçbir şey yapmaz.</summary>
+    void LimitAirSpeed()
+    {
+        AerialAbilitySettings a = Aerial;
+        if (a == null || IsGrounded || IsDashing) return;
+        Vector3 v = Velocity;
+        bool changed = false;
+        if (a.maxRiseSpeed > 0f && v.y > a.maxRiseSpeed) { v.y = a.maxRiseSpeed; changed = true; }
+        float hs = new Vector2(v.x, v.z).magnitude;
+        if (a.maxAirHorizontalSpeed > 0f && hs > a.maxAirHorizontalSpeed)
+        {
+            float k = a.maxAirHorizontalSpeed / hs;
+            v.x *= k; v.z *= k; changed = true;
+        }
+        if (changed) Velocity = v;
     }
 
     // ------------------------------------------------------------------ boost
@@ -585,7 +716,26 @@ public class TemariController : MonoBehaviour, ISlowable
         if (dashQueued)
         {
             dashQueued = false;
-            if (dashCooldownTimer <= 0f && !IsDashing)
+            AerialAbilitySettings a = Aerial;
+            if (a != null && !IsGrounded && coyoteTimer <= 0f)
+            {
+                // Hava dash'i: kendi hak sayısı ve bekleme süresi; yer dash'inin bekleme süresine dokunmaz.
+                if (!IsDashing && airDashesUsed < a.airDashes && airDashCooldownTimer <= 0f && !SteamVent.AnyPlayerInside)
+                {
+                    dashDirection = moveDir != Vector3.zero ? moveDir.normalized : CameraRelativeDirection(Vector2.up);
+                    if (dashDirection != Vector3.zero)
+                    {
+                        airDashActive = true;
+                        dashTimer = Mathf.Max(0.02f, a.airDashDuration);
+                        airDashCooldownTimer = a.airDashCooldown;
+                        airDashesUsed++;
+                        dashExiting = false;
+                        Dashed?.Invoke();
+                        AirDashed?.Invoke();
+                    }
+                }
+            }
+            else if (dashCooldownTimer <= 0f && !IsDashing)
             {
                 // Yön tuşu basılıysa o yöne, değilse kameranın baktığı yöne.
                 dashDirection = moveDir != Vector3.zero ? moveDir : CameraRelativeDirection(Vector2.up);
@@ -600,9 +750,12 @@ public class TemariController : MonoBehaviour, ISlowable
 
         if (!IsDashing) return;
 
-        float dashSpeed = settings.dashDistance / Mathf.Max(0.02f, settings.dashDuration);
+        AerialAbilitySettings air = airDashActive ? Aerial : null;
+        float dashSpeed = air != null
+            ? air.airDashDistance / Mathf.Max(0.02f, air.airDashDuration)
+            : settings.dashDistance / Mathf.Max(0.02f, settings.dashDuration);
         Vector3 v = dashDirection * dashSpeed;
-        Velocity = new Vector3(v.x, Velocity.y, v.z);
+        Velocity = new Vector3(v.x, air != null ? air.airDashVerticalSpeed : Velocity.y, v.z);
 
         dashTimer -= dt;
         if (dashTimer <= 0f)
@@ -610,8 +763,9 @@ public class TemariController : MonoBehaviour, ISlowable
             // Dash bitince normal hız sınırına dön, yoksa top fırlayıp gider.
             // Pirinç topu: dash hızının bir kısmı korunur, fazlası ApplyMomentumDecay ile yumuşakça söner.
             dashTimer = 0f;
+            airDashActive = false;
             RiceBallPhysicsSettings rice = Rice;
-            float keep = rice != null ? rice.dashExitSpeedKeep : 0f;
+            float keep = air != null ? (rice != null ? air.airDashExitKeep : 0f) : (rice != null ? rice.dashExitSpeedKeep : 0f);
             Vector3 end = dashDirection * Mathf.Max(Mathf.Min(dashSpeed, settings.maxSpeed), dashSpeed * keep);
             Velocity = new Vector3(end.x, Velocity.y, end.z);
             dashExiting = keep > 0f;
@@ -628,7 +782,8 @@ public class TemariController : MonoBehaviour, ISlowable
         rb.position = position;
         transform.position = position;
         dashTimer = 0f;
-        dashExiting = jumpAirborne = launchRise = ownJump = false;
+        dashExiting = jumpAirborne = launchRise = ownJump = airDashActive = false;
+        airJumpsUsed = airDashesUsed = 0;
     }
 
     /// <summary>
@@ -645,9 +800,11 @@ public class TemariController : MonoBehaviour, ISlowable
     {
         Velocity = velocity;
         dashTimer = 0f;
-        dashExiting = jumpAirborne = ownJump = false;
+        dashExiting = jumpAirborne = ownJump = airDashActive = false;
         launchRise = launch;
         knockbackTimer = settings != null ? settings.knockbackGrace : 0f;
+        // Mochi fırlatması (launch) havada hakları yeniler: mochi zinciri.
+        if (launch && Aerial != null && Aerial.resetOnMochiBounce) RestoreAirAbilities();
     }
 
     /// <summary>
@@ -658,6 +815,7 @@ public class TemariController : MonoBehaviour, ISlowable
     {
         Velocity += deltaVelocity;
         dashTimer = 0f;
+        airDashActive = false;
         knockbackTimer = Mathf.Max(knockbackTimer, brakeFreeSeconds);
     }
 

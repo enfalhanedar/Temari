@@ -130,6 +130,42 @@ public static class ArenaBlenderBridge
         public float[] world;
     }
 
+    // ------------------------------------------------------------------ makineye özel durum
+
+    /// <summary>
+    /// Makineye özel senkron bilgisi (son dışa/içe aktarma, kaynak .blend yolu). Paylaşılan ArenaBlenderSync.asset'e
+    /// yazılmaz: her senkron o asset'i değiştirmez, kişisel dosya yolları depoya girmez. UserSettings/ .gitignore'dadır.
+    /// </summary>
+    public static class LocalState
+    {
+        [Serializable] class Data { public string lastExport, lastImport; }
+        static string FilePath => Path.Combine(ProjectRoot, "UserSettings", "Temari_SE417_BlenderSync.json");
+
+        static Data Read()
+        {
+            try { if (File.Exists(FilePath)) return JsonUtility.FromJson<Data>(File.ReadAllText(FilePath)) ?? new Data(); }
+            catch (Exception) { }
+            return new Data();
+        }
+
+        public static string LastExport => Read().lastExport;
+        public static string LastImport => Read().lastImport;
+
+        public static void Write(string export, string import)
+        {
+            Data d = Read();
+            if (export != null) d.lastExport = export;
+            if (import != null) d.lastImport = import;
+            Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
+            File.WriteAllText(FilePath, JsonUtility.ToJson(d, true), new UTF8Encoding(false));
+        }
+    }
+
+    [MenuItem("Temari/SE417/Blender/Show Last Sync (this machine)")]
+    static void ShowLastSync() => Debug.Log("SE417 sync on this machine. Last export: " + OrNone(LocalState.LastExport) +
+                                            ". Last import: " + OrNone(LocalState.LastImport) + ".");
+    static string OrNone(string v) => string.IsNullOrEmpty(v) ? "none" : v;
+
     // ------------------------------------------------------------------ menü
 
     [MenuItem("Temari/SE417/Blender/Export Arena To Blender")]
@@ -229,10 +265,13 @@ public static class ArenaBlenderBridge
         }
 
         File.WriteAllText(Path.Combine(dir, "manifest.json"), JsonUtility.ToJson(m, true), new UTF8Encoding(false));
-        s.lastExport = m.exportedAt;
-        if (!s.generatorsLocked) s.generatorsLocked = true;
-        EditorUtility.SetDirty(s);
-        AssetDatabase.SaveAssets();
+        LocalState.Write(m.exportedAt, null);
+        if (!s.generatorsLocked)
+        {
+            s.generatorsLocked = true;
+            EditorUtility.SetDirty(s);
+            AssetDatabase.SaveAssets();
+        }
 
         int prot = m.nodes.Count(n => n.isProtected);
         return $"Dışa aktarıldı: {dir}\n{m.nodes.Count} obje ({prot} korunan referans), {m.meshes.Count} mesh, " +
@@ -615,9 +654,8 @@ public static class ArenaBlenderBridge
         if (apply)
         {
             Undo.CollapseUndoOperations(undoGroup);
-            s.lastImport = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " ← " + e.source;
-            s.generatorsLocked = true;
-            EditorUtility.SetDirty(s);
+            LocalState.Write(null, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " ← " + e.source);
+            if (!s.generatorsLocked) { s.generatorsLocked = true; EditorUtility.SetDirty(s); }
             AssetDatabase.SaveAssets();
             EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
             sb.AppendLine("Uygulandı. Sahneyi kaydetmeyi unutma. NavMesh çalışma anında collider'lardan üretilir; ek işlem gerekmez.");
@@ -633,28 +671,48 @@ public static class ArenaBlenderBridge
         TerrainData td = terrain.terrainData;
         int res = td.heightmapResolution;
         if (te.resolution != res) return $"Terrain: çözünürlük farklı ({te.resolution} ≠ {res}); uygulanmadı.";
+        // Blender tavanın üstüne çıktıysa aralık önce genişletilir (şekil değişmez), böylece tepe kırpılmaz.
+        string rangeNote = "";
+        float incomingTop = float.MinValue;
+        using (var r = new BinaryReader(File.OpenRead(file)))
+            for (long i = 0, n = (long)res * res; i < n; i++) incomingTop = Mathf.Max(incomingTop, r.ReadSingle());
+        float ceiling = terrain.transform.position.y + td.size.y;
+        if (incomingTop > ceiling + s.heightTolerance)
+        {
+            float need = Mathf.Ceil(incomingTop - terrain.transform.position.y + ArenaTerrainRange.Headroom);
+            rangeNote = apply ? " " + ArenaTerrainRange.Extend(terrain, need)
+                              : $" Not: en yüksek nokta {incomingTop:F2} m, tavan {ceiling:F1} m; Apply aralığı {need:F0} m'ye genişletir.";
+        }
         float[,] h = td.GetHeights(0, 0, res, res);
         float baseY = terrain.transform.position.y, sy = td.size.y;
         var nh = new float[res, res];
-        float maxDiff = 0f, sumDiff = 0f; int changed = 0, clamped = 0;
+        float maxDiff = 0f, sumDiff = 0f, worstOut = 0f; int changed = 0, clamped = 0;
         using (var r = new BinaryReader(File.OpenRead(file)))
         {
             for (int z = 0; z < res; z++)
                 for (int x = 0; x < res; x++)
                 {
                     float y = r.ReadSingle();
+                    float n = (y - baseY) / sy;
+                    if (n < 0f || n > 1f)
+                    {
+                        clamped++;
+                        worstOut = Mathf.Max(worstOut, n < 0f ? -n * sy : (n - 1f) * sy);
+                        n = Mathf.Clamp01(n);
+                    }
+                    // Karşılaştırma terrain'in gösterebileceği (kırpılmış) değerle yapılır: aralık dışındaki bir nokta
+                    // bir kez uygulandıktan sonra her dry run'da yeniden "değişti" görünmez.
                     float cur = baseY + h[z, x] * sy;
-                    float d = Mathf.Abs(y - cur);
+                    float d = Mathf.Abs(baseY + n * sy - cur);
                     sumDiff += d;
                     if (d > maxDiff) maxDiff = d;
                     if (d > s.heightTolerance) changed++;
-                    float n = (y - baseY) / sy;
-                    if (n < 0f || n > 1f) { clamped++; n = Mathf.Clamp01(n); }
                     nh[z, x] = d > s.heightTolerance ? n : h[z, x];
                 }
         }
         string msg = $"Terrain ({te.method}): {changed} nokta değişmiş, en büyük fark {maxDiff * 1000f:F2} mm, ortalama {sumDiff / (res * res) * 1000f:F3} mm." +
-                     (clamped > 0 ? $" UYARI: {clamped} nokta terrain yükseklik aralığının ({baseY:F1}..{baseY + sy:F1} m) dışında, kırpıldı." : "");
+                     (clamped > 0 ? $" UYARI: {clamped} nokta terrain yükseklik aralığının ({baseY:F1}..{baseY + sy:F1} m) " +
+                                    $"{worstOut:F2} m'ye kadar dışında, kırpıldı." : "") + rangeNote;
         if (apply && changed > 0)
         {
             Undo.RegisterCompleteObjectUndo(td, "Apply Blender Edits");
@@ -663,6 +721,9 @@ public static class ArenaBlenderBridge
             var layout = AssetDatabase.LoadAssetAtPath<ArenaLayoutSettings>("Assets/Settings/Arena/ArenaLayout.asset");
             if (layout != null && !layout.lockTerrain) { layout.lockTerrain = true; EditorUtility.SetDirty(layout); }
             msg += " Uygulandı (TerrainCollider güncel).";
+            // Yüzey boyaması (sanat tarafının kuralları) yeni şekle göre yenilenir; TerrainData'daki splat elle düzenlenmez.
+            string surface = ArenaArtTools.ApplySurfaceAfterImport(terrain);
+            if (surface != null) msg += " " + surface;
         }
         return msg;
     }
@@ -748,6 +809,10 @@ public static class ArenaBlenderBridge
     static Material ResolveMaterial(string key, Edits e, ArenaBlenderSyncSettings s)
     {
         MaterialEdit me = e.materials.FirstOrDefault(m => m.key == key);
+        // Sanat tarafının eşlemesi (ArtKit/ArenaMaterialMap) her zaman önce gelir.
+        ArenaMaterialMap map = ArenaArtTools.LoadMaterialMap();
+        Material mapped = map != null ? map.Find(me != null ? me.name : null, key) : null;
+        if (mapped != null) return mapped;
         if (me != null && !string.IsNullOrEmpty(me.unityMaterial))
         {
             string[] parts = me.unityMaterial.Split('#');
@@ -793,7 +858,7 @@ public static class ArenaBlenderBridge
         if (mr != null && mats != null && mats.Length > 0)
         {
             Undo.RecordObject(mr, "Apply Blender Edits");
-            mr.sharedMaterials = mats;
+            mr.sharedMaterials = MergeMaterials(mr.sharedMaterials, mats);
         }
         // Görselle aynı mesh'i kullanan collider da güncellenir (fizik ve NavMesh görselle eşit kalır).
         var col = go.GetComponent<MeshCollider>();
@@ -808,7 +873,8 @@ public static class ArenaBlenderBridge
     {
         Transform t = root.Find(c.name);
         GameObject go;
-        if (t == null)
+        bool isNew = t == null;
+        if (isNew)
         {
             go = new GameObject(c.name);
             Undo.RegisterCreatedObjectUndo(go, "Apply Blender Edits");
@@ -819,16 +885,125 @@ public static class ArenaBlenderBridge
         if (string.IsNullOrEmpty(c.mesh) || !meshes.TryGetValue(c.mesh, out Mesh mesh)) return;
 
         bool colliderOnly = c.role == "colliderOnly";
-        var mf = go.GetComponent<MeshFilter>() ?? go.AddComponent<MeshFilter>();
-        var mr = go.GetComponent<MeshRenderer>() ?? go.AddComponent<MeshRenderer>();
+        // Unity'nin sahte null'u ?? ile çalışmaz; açık kontrol gerekir.
+        var mf = go.GetComponent<MeshFilter>();
+        if (mf == null) mf = go.AddComponent<MeshFilter>();
+        var mr = go.GetComponent<MeshRenderer>();
+        if (mr == null) mr = go.AddComponent<MeshRenderer>();
         mf.sharedMesh = mesh;
-        if (mats.TryGetValue(c.mesh, out var m) && m.Length > 0) mr.sharedMaterials = m;
+        if (mats.TryGetValue(c.mesh, out var m) && m.Length > 0) mr.sharedMaterials = MergeMaterials(mr.sharedMaterials, m);
         mr.enabled = !colliderOnly;
         var mc = go.GetComponent<MeshCollider>();
         if (c.role == "nocollider") { if (mc != null) UnityEngine.Object.DestroyImmediate(mc); }
         else { if (mc == null) mc = go.AddComponent<MeshCollider>(); mc.sharedMesh = mesh; }
-        GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic |
-            StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
+        // Static/lightmap bayrakları yalnız ilk oluşturmada kurulur; sonra sanat tarafının ayarı korunur.
+        if (isNew)
+            GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic |
+                StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
+    }
+
+    /// <summary>
+    /// Yeniden içe almada Unity'deki görünümü korur. Slot başına: (1) ArenaMaterialMap eşlemesi (incoming zaten onu
+    /// içerir) ya da (2) Unity'de elle atanmış materyal korunur; yalnız boş slotlar ve köprünün ürettiği yer tutucu
+    /// materyaller (editedAssetFolder/Materials) Blender'dan gelenle değiştirilir.
+    /// </summary>
+    static Material[] MergeMaterials(Material[] current, Material[] incoming)
+    {
+        var s = LoadSettings(false);
+        string placeholderFolder = (s != null ? s.editedAssetFolder : "Assets/Art/Arena/BlenderEdits") + "/Materials/";
+        ArenaMaterialMap map = ArenaArtTools.LoadMaterialMap();
+        var result = new Material[incoming.Length];
+        for (int i = 0; i < incoming.Length; i++)
+        {
+            Material cur = current != null && i < current.Length ? current[i] : null;
+            Material inc = incoming[i];
+            bool incomingMapped = map != null && map.IsTarget(inc);
+            bool curIsPlaceholder = cur != null && AssetDatabase.GetAssetPath(cur).StartsWith(placeholderFolder);
+            // Eşleme yalnız elle yapılmamış slotlara uygulanır (kaynak materyal ya da önceki bir eşleme hedefi).
+            bool curFollowsMap = cur != null && map != null && (map.IsTarget(cur) || map.Find(cur.name) != null);
+            result[i] = cur == null || curIsPlaceholder || (incomingMapped && curFollowsMap) ? inc : cur;
+        }
+        return result;
+    }
+
+    // ------------------------------------------------------------------ materyal eşlemesini sahneye uygula
+
+    // Oynanış ve sanat prefab'ı kökleri: eşleme bunlara uygulanmaz.
+    static readonly HashSet<string> MapSkipRoots = new HashSet<string> { "Arena_Art", "Arena_Challenge" };
+
+    [MenuItem("Temari/SE417/Art/Apply Material Map To Arena (level owner)", false, 215)]
+    static void ApplyMaterialMapMenu()
+    {
+        if (!ArenaArtTools.RequireLevelOwner("Apply Material Map To Arena")) return;
+        string preview = ApplyMaterialMapToScene(false);
+        if (preview == null) return;
+        if (Application.isBatchMode ||
+            EditorUtility.DisplayDialog("Apply Material Map To Arena", preview + "\n\nApply? (Undo can revert it.)", "Apply", "Cancel"))
+            Debug.Log(ApplyMaterialMapToScene(true));
+    }
+
+    /// <summary>
+    /// ArenaMaterialMap'i arena sahnesindeki tüm uygun renderer'lara uygular (senkronun dokunmadığı objeler dahil).
+    /// Uygun slot: materyali bir eşleme anahtarıyla aynı adı taşıyan (kaynak/greybox materyali) ya da köprünün yer
+    /// tutucusu. Elle atanmış materyaller, korunan referanslar, oynanış grubu, Arena_Art ve prefab örnekleri değişmez.
+    /// apply false: yalnız rapor.
+    /// </summary>
+    public static string ApplyMaterialMapToScene(bool apply)
+    {
+        if (!InArena()) return null;
+        ArenaMaterialMap map = ArenaArtTools.LoadMaterialMap();
+        if (map == null || map.entries.Count(en => en != null && en.material != null && !string.IsNullOrEmpty(en.blenderMaterial)) == 0)
+            return "Material map: no entries (Assets/Art/Arena/ArtKit/ArenaMaterialMap.asset).";
+        var s = LoadSettings(false);
+        string placeholderFolder = (s != null ? s.editedAssetFolder : "Assets/Art/Arena/BlenderEdits") + "/Materials/";
+        if (apply) Undo.IncrementCurrentGroup();
+        int group = Undo.GetCurrentGroup();
+
+        int renderers = 0, slots = 0, manual = 0, prefabSkipped = 0;
+        var perMaterial = new Dictionary<string, int>();
+        foreach (GameObject root in EditorSceneManager.GetActiveScene().GetRootGameObjects())
+        {
+            if (SkipRoots.Contains(root.name) || MapSkipRoots.Contains(root.name)) continue;
+            foreach (MeshRenderer mr in root.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (IsProtected(mr.gameObject)) continue;
+                Material[] mats = mr.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    Material cur = mats[i];
+                    if (cur == null) continue;
+                    string path = AssetDatabase.GetAssetPath(cur);
+                    // Yer tutucunun adı Blender adının temizlenmiş halidir; kaynak materyalin adı Blender adıdır.
+                    Material target = map.Find(cur.name);
+                    if (target == null)
+                    {
+                        if (!map.IsTarget(cur) && !path.StartsWith(placeholderFolder)) manual++;
+                        continue;
+                    }
+                    if (target == cur) continue;
+                    if (PrefabUtility.IsPartOfPrefabInstance(mr)) { prefabSkipped++; continue; }
+                    perMaterial[cur.name + " → " + target.name] = perMaterial.TryGetValue(cur.name + " → " + target.name, out int c) ? c + 1 : 1;
+                    mats[i] = target;
+                    changed = true;
+                    slots++;
+                }
+                if (!changed) continue;
+                renderers++;
+                if (apply) { Undo.RecordObject(mr, "Apply Material Map To Arena"); mr.sharedMaterials = mats; }
+            }
+        }
+        var sb = new StringBuilder();
+        sb.AppendLine($"Material map → arena: {slots} slot(s) on {renderers} renderer(s){(apply ? " updated" : " would change")}.");
+        foreach (var kv in perMaterial.OrderBy(k => k.Key)) sb.AppendLine($"  {kv.Key}: {kv.Value}");
+        sb.AppendLine($"Kept: {manual} hand-assigned or unmapped slot(s). Skipped: {prefabSkipped} slot(s) in prefab instances.");
+        if (apply && renderers > 0)
+        {
+            Undo.CollapseUndoOperations(group);
+            EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+            sb.AppendLine("Applied. Save the scene.");
+        }
+        return sb.ToString();
     }
 
     static bool IsProtected(GameObject go)

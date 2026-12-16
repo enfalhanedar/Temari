@@ -23,4 +23,16 @@ public class ArenaPlayerSettings : ScriptableObject
     [Min(1f)] public float cameraDistance = 8.6f;
     [Tooltip("Kameranın baktığı noktanın top merkezinden yüksekliği (m). v5: 1.2.")]
     public float cameraPivotHeight = 1.45f;
+    [Tooltip("Dikey takip yumuşatması (s). Çift zıplama ve mochi sekişinde kamera sarsılmaz. -1 = kapalı (genel takiple aynı).")]
+    public float cameraVerticalSmoothTime = 0.14f;
+    [Tooltip("Dikey takipte kameranın topun gerisinde kalabileceği en fazla mesafe (m).")]
+    [Min(0.1f)] public float cameraMaxVerticalLag = 1.6f;
+    [Tooltip("Top düşerken dikey takip yumuşatması (s). Yükselişten kısa olunca düşen top ekranın altına kaymaz, iniş daha az ani hissettirir. -1 = yükselişle aynı.")]
+    public float cameraFallSmoothTime = 0.1f;
+    [Tooltip("Dikey gecikme sınırına sert kesilmek yerine yumuşakça yaklaş (kamera hızında ani kırılma olmaz).")]
+    public bool cameraSoftVerticalLimit = true;
+    [Tooltip("Top hızlandıkça kameranın ek uzaklığı (m). 0 = kapalı.")]
+    [Min(0f)] public float cameraSpeedPullback = 1.4f;
+    [Tooltip("Geri çekilmenin başladığı ve tamamlandığı yatay hızlar (m/s).")]
+    public Vector2 cameraPullbackSpeedRange = new Vector2(9f, 20f);
 }

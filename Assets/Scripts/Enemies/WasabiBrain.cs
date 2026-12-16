@@ -18,6 +18,9 @@ public enum WasabiState { Wander, Notice, Chase, Search, Recover }
 public class WasabiBrain : MonoBehaviour
 {
     [SerializeField] WasabiSettings settings;
+
+    /// <summary>Ayarı çalışma anında değiştirir (Challenge Mode varyantları; objeyi aktifleştirmeden önce çağrılır). Çağrılmazsa Inspector değeri kullanılır.</summary>
+    public void Configure(WasabiSettings newSettings) { if (newSettings != null) settings = newSettings; }
     [Tooltip("Boş bırakılırsa sahnedeki Temari bulunur.")]
     [SerializeField] Transform target;
 

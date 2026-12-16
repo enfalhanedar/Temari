@@ -156,7 +156,34 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
   - Sepet başına taban, yükseklik, yarıçap, slack ve drift değerleri `STEAM_Vent_*` marker'larının custom property'lerinde durur. Sepetler (`GP_Seiro_A/B/C`) y −18.55 ekseninde, x 39.8 / 35.38 / 31.06.
 - **Nijiriguchi:** kōshi duvarın doğu yüzü (x 28.95, y −16.3..−20.2, eşik 12). Engawa üstü 7.0, ocak (`GP_SteamHearth`) 7.78.
 
-## Güncel durum (2026-12-14)
+## SE417 işbirliği (kalıcı kurallar)
+
+- **Sahiplik:**
+  - Kullanıcı: Blender/Tripo, level tasarımı ve geometri, terrain şekli ve collider'lar, senkron, `SE417_OpenArena` sahnesi, oynanış, düşmanlar, toplanabilirler, zorluk ve UI.
+    - TerrainData (yükseklik ve boya) yalnız kullanıcınındır. Yüzey profilini arenaya yalnız kullanıcı uygular.
+    - Arena bake'i ve entegrasyonu da kullanıcınındır.
+  - Takım arkadaşı: materyal, doku, shader, terrain layer'ları ve yüzey profilleri, gökyüzü, ışık ve post, çevre VFX'i, Wasabi görsel profilleri ve ses.
+    - Bunları yalnız `Assets/Art/Arena/ArtKit/`, `Arena_Art` prefab'ı ve `SE417_ArtSandbox` içinde yapar.
+    - Terrain boyasını sandbox kopyasında önizler. Sandbox bake çıktısı git'e girmez.
+  - Role = Art makinesinde arena sahnesi, ışık klasörü ve TerrainData kaydedilmez, level owner araçları ve arena bake'i engellenir.
+  - Ayrıntı: [`SE417_ONBOARDING.md`](SE417_ONBOARDING.md), [`SE417_ARENA.md`](SE417_ARENA.md) "Collaboration fixes".
+- **Araç gereksinimi:** Unity MCP paketi bir commit'e sabitlidir. Her makinede PATH'te Git for Windows ve Git LFS gerekir; GitHub Desktop'ın kendi Git'i yetmez.
+- **Wasabi görselleri** oynanış tanımından ayrıdır. `WasabiVariant` yalnız oynanışı tutar; görünüm `ArtKit/Wasabi` profillerindedir.
+- **Paylaşılan fontlar** (`Assets/Art/UI/Fonts`):
+  - Bilerek yapılmayan değişiklikleri commit edilmez.
+  - Yeni metin karakteri eklenince **Temari > Fonts > Prewarm Shared Font Atlases** çalıştırılır.
+- **Makineye özel senkron bilgisi** `UserSettings/Temari_SE417_BlenderSync.json` içindedir (git dışı).
+- **Arena geometrisinin kaynağı Blender'dır.** Unity'ye yalnız **Apply Blender Edits** (`ArenaBlenderBridge`) ile gelir.
+  - Senkron yıkıcı değildir: material map girdisi her zaman kazanır; yoksa Unity'de atanmış materyal korunur. Statik bayraklar yalnız ilk oluşturmada yazılır. Silinen objeler kapatılır, silinmez. Terrain boyası `ArenaTerrainSurface` kurallarıyla yeniden uygulanır.
+  - Senkrondan önce Unity yedeği alınır. Eşlenen obje adları değiştirilmez.
+- **Challenge Mode yalıtımı:**
+  - Arenaya özel her şey `Assets/{Scripts,Settings,Data,Art,Prefabs}/Arena` altındadır.
+  - Paylaşılan bileşenlere yalnız geriye uyumlu kancalar eklenir (`Configure`, isteğe bağlı alan ya da özellik). Boş bırakılınca davranış aynıdır. Her eklemeden sonra Level01 regresyonu yapılır.
+  - Paylaşılan `LevelList` ve Build Settings değişmez.
+- **Kurulum araçları** bir kez çalışır ve var olanın üzerine yazmaz: **Setup Art Kit**, **Setup Challenge Content**.
+  - **Generate Arena Greybox** ve **Temari > Setup Terrain** arenada çalıştırılmaz.
+
+## Güncel durum (2026-12-16)
 
 - **Geçici öncelik: SE417 (2026-12-14).** Level01 roadmap'i duraklatıldı. Ekip (2 kişi, 10 gün) SE417 üniversite projesi için Temari içinde yeni, bağımsız bir açık arena leveli yapıyor.
   - Faz 1–4 tamamlandı ve korunur. Mevcut leveller (MainMenu, Level01, Level02) değiştirilmez.
@@ -165,7 +192,19 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Kullanıcı oynanış ve level tasarımının sahibidir. Takım arkadaşı ortam görselleri, materyaller, ışık (bake ve light probe serbest) ve sesten sorumludur.
     - Zorluk değerleri ve nehir cezaları geçicidir.
     - Zorluk için onaylanan yol: mevcut bileşenlere küçük, geriye uyumlu `Configure()` metotları eklenir; Level01 ve Level02 için regresyon kontrolü yapılır.
-    - Arena ilk Challenge arenasıdır (bkz. "Oyun modları"). Menü ve zorluk, greybox onaylandıktan sonra yapılır.
+    - Arena ilk Challenge arenasıdır (bkz. "Oyun modları").
+  - **2026-12-16 otonom oturum** (ayrıntı ve testler `SE417_ARENA.md`'de; tüm değerler geçici):
+    - v04 Unity'ye işlendi.
+    - İşbirliği altyapısı kuruldu (Art Kit, sandbox, yıkıcı olmayan senkron, LFS).
+    - Çift zıplama, hava dash'i ve kamera eklendi (`AerialAbilities_Arena`).
+    - 46 toplanabilir eklendi; mağarada nadir Kin-Temari var. Üç Wasabi varyantı var.
+    - Dört zorluk preset'i, skor ve toplama hedefi, HUD ve sonuç ekranı eklendi.
+    - Kalan: `SE417_MainMenu`, nehir cezaları, elle oyun testi ve denge. `ArenaSession.freeRoam` hâlâ açık.
+  - **2026-12-16 işbirliği düzeltmeleri** (ayrıntı `SE417_ARENA.md` "Collaboration fixes"):
+    - MCP paketi sabitlendi. TerrainData LFS'e alındı ve yalnız kullanıcıya ait.
+    - "Apply Material Map To Arena" eklendi. Wasabi görsel profilleri eklendi.
+    - Font prewarm yapıldı. Senkron bilgisi UserSettings'e taşındı.
+    - Terrain tavanı 32 → 48 m yapıldı ve otomatik genişliyor. Yerleşim değişmedi.
 
 - **Git (2026-12-12):** Önceki tüm Level01 çalışması (Faz 8 makisu tezgâhı, yumuşak top, pirinç topu fiziği, v11 entegrasyonu) checkpoint commit `42ad275` ile, hareketli senbei `23546ac` ile `origin/main`'de. İki commit'teki Claude co-author satırı kullanıcı onayıyla kaldırıldı (içerik, yazar ve tarih aynı; force-with-lease). Eski haller yalnız yerel `backup/before-trailer-removal` dalında (`d202e6f`), GitHub'a gönderilmedi.
 - **Senbei + Sakura Terrace + Seiro bölümü:** Faz 10 v8'in üzerine kullanıcının elle yaptığı düzenlemeler eklendi.

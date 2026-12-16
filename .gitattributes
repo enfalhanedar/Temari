@@ -1,2 +1,58 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Unity YAML: Smart Merge (UnityYAMLMerge) is used when the local merge driver is configured
+# (see SE417_ONBOARDING.md). Without it Git falls back to its normal text merge.
+*.unity          merge=unityyamlmerge
+*.prefab         merge=unityyamlmerge
+*.asset          merge=unityyamlmerge
+*.mat            merge=unityyamlmerge
+*.anim           merge=unityyamlmerge
+*.controller     merge=unityyamlmerge
+*.overrideController merge=unityyamlmerge
+*.physicMaterial merge=unityyamlmerge
+*.terrainlayer   merge=unityyamlmerge
+*.lighting       merge=unityyamlmerge
+*.mixer          merge=unityyamlmerge
+
+# Binary assets: never text-merged
+*.fbx  binary
+*.blend binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.tga  binary
+*.psd  binary
+*.exr  binary
+*.hdr  binary
+*.tif  binary
+*.wav  binary
+*.ogg  binary
+*.mp3  binary
+*.ttf  binary
+*.otf  binary
+
+# Git LFS for new SE417 art (textures, audio, models) added by the art owner.
+# Scoped to the Art Kit so files already in the repository are not converted.
+Assets/Art/Arena/ArtKit/**/*.png  filter=lfs diff=lfs merge=lfs -text
+Assets/Art/Arena/ArtKit/**/*.jpg  filter=lfs diff=lfs merge=lfs -text
+Assets/Art/Arena/ArtKit/**/*.tga  filter=lfs diff=lfs merge=lfs -text
+Assets/Art/Arena/ArtKit/**/*.psd  filter=lfs diff=lfs merge=lfs -text
+Assets/Art/Arena/ArtKit/**/*.exr  filter=lfs diff=lfs merge=lfs -text
+Assets/Art/Arena/ArtKit/**/*.hdr  filter=lfs diff=lfs merge=lfs -text
+Assets/Art/Arena/ArtKit/**/*.tif  filter=lfs diff=lfs merge=lfs -text
+Assets/Art/Arena/ArtKit/**/*.wav  filter=lfs diff=lfs merge=lfs -text
+Assets/Art/Arena/ArtKit/**/*.ogg  filter=lfs diff=lfs merge=lfs -text
+Assets/Art/Arena/ArtKit/**/*.mp3  filter=lfs diff=lfs merge=lfs -text
+Assets/Art/Arena/ArtKit/**/*.fbx  filter=lfs diff=lfs merge=lfs -text
+
+# SE417 terrain heights + splat: Unity writes TerrainData as binary even with Force Text.
+# Never text-merged; stored in LFS. Only the level owner commits it (see SE417_ONBOARDING.md).
+Assets/Art/Arena/Greybox/*.asset  filter=lfs diff=lfs merge=lfs -text
+
+# Meshes written by Apply Blender Edits: generated, owner-only, never hand-merged.
+Assets/Art/Arena/BlenderEdits/Meshes/*.asset  -merge -diff
+
+# Baked lighting of the arena (level owner only): lightmaps, probes, LightingData.
+Assets/Scenes/SE417_OpenArena/**  filter=lfs diff=lfs merge=lfs -text
+Assets/Scenes/SE417_OpenArena/**/*.meta  !filter !diff !merge text

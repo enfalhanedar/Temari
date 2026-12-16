@@ -44,6 +44,9 @@ public class GameManager : MonoBehaviour
     /// <summary>Açıkken süre akmaz ve süre bitimiyle kaybedilmez. Varsayılan kapalı; yalnız test modları açar.</summary>
     public bool TimerPaused { get; set; }
 
+    /// <summary>Kalan süreyi değiştirir (Challenge Mode zorluk preset'leri). Çağrılmazsa süre tariften gelir.</summary>
+    public void SetTimeLeft(float seconds) => TimeLeft = Mathf.Max(0f, seconds);
+
     float wonTimer;
 
     void Awake()
@@ -150,7 +153,15 @@ public class GameManager : MonoBehaviour
     }
 
     /// <summary>Bu level'i baştan oynat (Retry).</summary>
-    public void ReloadLevel() => SceneFader.Load(SceneManager.GetActiveScene().buildIndex);
+    public void ReloadLevel()
+    {
+        Scene scene = SceneManager.GetActiveScene();
+#if UNITY_EDITOR
+        // Build Settings'te olmayan sahne (SE417 arenası, editörde test): yolundan yeniden yüklenir.
+        if (scene.buildIndex < 0) { SceneFader.LoadEditorScene(scene.path); return; }
+#endif
+        SceneFader.Load(scene.buildIndex);
+    }
 
     /// <summary>Sıradaki level'e geç; yoksa bu level'i yeniden yükle.</summary>
     public void LoadNextLevel()

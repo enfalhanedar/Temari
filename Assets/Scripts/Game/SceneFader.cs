@@ -24,6 +24,12 @@ public class SceneFader : MonoBehaviour
     public static void Load(string sceneName) => Begin(() => SceneManager.LoadScene(sceneName));
     public static void Load(int buildIndex) => Begin(() => SceneManager.LoadScene(buildIndex));
 
+#if UNITY_EDITOR
+    /// <summary>Yalnız editör: Build Settings'te olmayan bir sahneyi yolundan yükler (ör. SE417 arenası testte).</summary>
+    public static void LoadEditorScene(string path) => Begin(() =>
+        UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(path, new LoadSceneParameters(LoadSceneMode.Single)));
+#endif
+
     static void Begin(Action load)
     {
         if (instance == null) Create();

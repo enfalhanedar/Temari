@@ -58,11 +58,36 @@ public class EndScreenView : MonoBehaviour
             subtitle.text = $"Next order in {Mathf.CeilToInt(game.NextLevelCountdown)}…";
     }
 
+    /// <summary>
+    /// İsteğe bağlı metin sağlayıcı (Challenge Mode sonuç ekranı). Atanmışsa başlık, alt yazı ve istatistikleri o verir;
+    /// düğmeler ve akış aynıdır. Boşsa davranış orijinaldir.
+    /// </summary>
+    public interface ITextProvider
+    {
+        bool Describe(GameState state, out string title, out string subtitle, out string stats);
+    }
+
+    public static ITextProvider TextProvider { get; set; }
+
     void OnStateChanged(GameState state)
     {
         mainMenu.gameObject.SetActive(game.HasMainMenu && state != GameState.Ready);
         sealRoot.gameObject.SetActive(false);
         stats.gameObject.SetActive(state == GameState.Won);
+        if (TextProvider != null && state != GameState.Playing &&
+            TextProvider.Describe(state, out string t, out string sub, out string st))
+        {
+            title.text = t;
+            subtitle.text = sub;
+            stats.gameObject.SetActive(!string.IsNullOrEmpty(st));
+            stats.text = st;
+            if (state == GameState.Ready) Primary("Start", game.StartLevel);
+            else Primary(state == GameState.Won ? "Play Again" : "Try Again", game.ReloadLevel);
+            if (state == GameState.Won) StartCoroutine(UiAnim.Stamp(sealRoot, sealGroup, theme.stampSeconds, -10f));
+            panel.SetFirstSelected(primary.gameObject);
+            panel.Show();
+            return;
+        }
         switch (state)
         {
             case GameState.Ready:

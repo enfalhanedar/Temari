@@ -35,6 +35,16 @@ public class TemariCamera : MonoBehaviour
     [Tooltip("Engelden kurtulunca kameranın normal uzaklığa dönme hızı (m/s). Yaklaşma her zaman anlıktır.")]
     [SerializeField] float distanceRecoverSpeed = 6f;
 
+    // Challenge arenası (ConfigureFollow ile açılır; varsayılan kapalı, diğer levellerde davranış aynı).
+    float verticalSmoothTime = -1f;     // < 0: dikeyde de followSmoothTime
+    float maxVerticalLag = 1.5f;
+    float speedPullback;                // hızlıyken kameranın ek uzaklığı (m)
+    float pullbackStartSpeed = 9f, pullbackFullSpeed = 20f;
+    float fallSmoothTime = -1f;         // < 0: düşerken de verticalSmoothTime
+    bool softVerticalLimit;             // gecikme sınırına sert yerine yumuşakça yaklaş
+    float pivotVelocityY;
+    Rigidbody targetBody;
+
     float yaw;
     float pitch;
     Vector3 smoothPivot;
@@ -48,6 +58,30 @@ public class TemariCamera : MonoBehaviour
     {
         distance = Mathf.Max(minDistance, newDistance);
         pivotHeight = newPivotHeight;
+    }
+
+    /// <summary>
+    /// Havada akıcı takip (SE417 arenası): dikey takip ayrı yumuşatılır (çift zıplama ve mochi sekişinde kamera
+    /// sarsılmaz; gecikme maxLag ile sınırlı) ve top hızlandıkça kamera biraz geri çekilir.
+    /// </summary>
+    public void ConfigureFollow(float verticalSmooth, float maxLag, float pullback, float pullbackStart, float pullbackFull)
+    {
+        verticalSmoothTime = verticalSmooth;
+        maxVerticalLag = Mathf.Max(0.1f, maxLag);
+        speedPullback = Mathf.Max(0f, pullback);
+        pullbackStartSpeed = pullbackStart;
+        pullbackFullSpeed = Mathf.Max(pullbackStart + 0.1f, pullbackFull);
+    }
+
+    /// <summary>
+    /// Dikey takip ayrıntısı (SE417 arenası; ConfigureFollow ile birlikte). fallSmooth: top düşerken dikey yumuşatma (s),
+    /// &lt; 0 = yükselişle aynı. Daha kısa olursa düşen top ekranın altına kaymaz. softLimit: gecikme maxLag'e sert kesilmek
+    /// yerine yumuşakça yaklaşır (kamera hızında ani kırılma olmaz).
+    /// </summary>
+    public void ConfigureVerticalFollow(float fallSmooth, bool softLimit)
+    {
+        fallSmoothTime = fallSmooth;
+        softVerticalLimit = softLimit;
     }
 
     void Start()
@@ -86,16 +120,48 @@ public class TemariCamera : MonoBehaviour
         }
         // Respawn gibi büyük sıçramalarda yumuşatma yapılmaz.
         if ((targetPivot - smoothPivot).sqrMagnitude > 100f) smoothPivot = targetPivot;
+        float previousY = smoothPivot.y;
         smoothPivot = followSmoothTime > 0f
             ? Vector3.SmoothDamp(smoothPivot, targetPivot, ref pivotVelocity, followSmoothTime)
             : targetPivot;
+        if (verticalSmoothTime >= 0f)
+        {
+            bool falling = targetBody != null ? targetBody.velocity.y < 0f : targetPivot.y < previousY;
+            float smooth = falling && fallSmoothTime >= 0f ? fallSmoothTime : verticalSmoothTime;
+            float y = Mathf.SmoothDamp(previousY, targetPivot.y, ref pivotVelocityY, smooth);
+            if (softVerticalLimit)
+            {
+                // Gecikme maxLag'e asimptotik yaklaşır (tanh); sert kesme yok. Kamera hızı yeni konuma eşitlenir.
+                float lag = y - targetPivot.y;
+                float soft = maxVerticalLag * (float)System.Math.Tanh(lag / maxVerticalLag);
+                if (Mathf.Abs(soft - lag) > 0.0005f)
+                {
+                    y = targetPivot.y + soft;
+                    if (Time.deltaTime > 0f) pivotVelocityY = (y - previousY) / Time.deltaTime;
+                }
+                smoothPivot.y = y;
+            }
+            else smoothPivot.y = Mathf.Clamp(y, targetPivot.y - maxVerticalLag, targetPivot.y + maxVerticalLag);
+        }
         Vector3 pivot = smoothPivot;
 
         Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
         Vector3 backward = rotation * Vector3.back;
 
-        float d = distance;
-        int count = Physics.SphereCastNonAlloc(pivot, collisionRadius, backward, hits, distance,
+        float wanted = distance;
+        if (speedPullback > 0f)
+        {
+            if (targetBody == null) targetBody = target.GetComponent<Rigidbody>();
+            if (targetBody != null)
+            {
+                Vector3 v = targetBody.velocity;
+                float speed = new Vector2(v.x, v.z).magnitude;
+                wanted += speedPullback * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(pullbackStartSpeed, pullbackFullSpeed, speed));
+            }
+        }
+
+        float d = wanted;
+        int count = Physics.SphereCastNonAlloc(pivot, collisionRadius, backward, hits, wanted,
                                                obstacleMask, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < count; i++)
         {

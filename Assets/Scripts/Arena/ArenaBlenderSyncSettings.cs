@@ -28,7 +28,6 @@ public class ArenaBlenderSyncSettings : ScriptableObject
     [Tooltip("Bu farkın (m) altındaki terrain yükseklik değişiklikleri yok sayılır.")]
     [Min(0f)] public float heightTolerance = 0.002f;
 
-    [Header("Son işlemler (bilgi)")]
-    public string lastExport;
-    public string lastImport;
+    // Son dışa/içe aktarma zamanı ve kaynak .blend yolu makineye özeldir: bu paylaşılan asset'te değil, git'e girmeyen
+    // UserSettings/Temari_SE417_BlenderSync.json dosyasında tutulur (ArenaBlenderBridge.LocalState).
 }

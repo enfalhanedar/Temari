@@ -1,0 +1,91 @@
+# SE417 Open Arena — Teammate Onboarding
+
+You only need **Unity and Git**. Blender, Tripo and the Blender sync stay on the level owner's machine.
+
+## 1. Setup (once)
+
+1. Install **Unity 2022.3.49f1** (Unity Hub → Installs → Archive). Do not open the project with another version and do not upgrade it.
+2. Install **Git for Windows** (git-scm.com) with the default option *"Git from the command line and also from 3rd-party software"*. Then run `git lfs install` once in a terminal.
+   - Unity needs `git` on PATH: the Unity MCP package is a Git URL in `Packages/manifest.json`. Without Git on PATH the package fails to resolve and the project opens with errors.
+   - GitHub Desktop alone is not enough: its Git is private and not on PATH. You can still use GitHub Desktop for daily work.
+   - The package is pinned to one commit, so every machine gets the same version. Do not change it to `#main`.
+3. Install **GitHub Desktop** (or use Git directly). Clone the repository and switch to `se417/arena`.
+4. Open the project in Unity and let it import. The required packages (Post Processing v2, TextMesh Pro, ProBuilder) come from `Packages/manifest.json`. Do not download any other package.
+5. Choose **Temari > SE417 > Role > Art Owner**. Your machine then:
+   - does not save the level owner's files (the arena scene, its lighting folder and the arena TerrainData), and says so in the Console;
+   - refuses the level-owner tools;
+   - cancels a lighting bake started in the arena scene.
+6. Run **Temari > SE417 > Check Project Setup**. Every line should be ✓, including *Git on PATH* and *Git LFS installed*.
+7. Optional, recommended: Smart Merge for Unity YAML. Add this to your global Git config (`%USERPROFILE%\.gitconfig`) and adjust the Unity path:
+   ```
+   [merge "unityyamlmerge"]
+       name = Unity SmartMerge
+       driver = 'C:/Program Files/Unity/Hub/Editor/2022.3.49f1/Editor/Data/Tools/UnityYAMLMerge.exe' merge -h -p --force %O %B %A %A
+       recursive = binary
+   ```
+
+## 2. Where you work
+
+| You own (art) | Level owner owns (do not edit) |
+|---|---|
+| `Assets/Art/Arena/ArtKit/**`: materials, textures, terrain layers and surface profiles, lighting, post, VFX, audio, Wasabi visual profiles | `Assets/Scenes/SE417_OpenArena.unity` and its folder `Assets/Scenes/SE417_OpenArena/` (baked lighting) |
+| `Assets/Scenes/SE417_ArtSandbox.unity` | `Assets/Art/Arena/Greybox/**`, including `SE417_Arena_TerrainData.asset` (terrain heights **and** paint) |
+| The `Arena_Art` prefab (`ArtKit/Prefabs/`) | `Assets/Art/Arena/BlenderEdits/**` (geometry, colliders) |
+| | `Assets/Settings/Arena/**`, `Assets/Scripts/**`, `Assets/Prefabs/**`, `Assets/Data/**` |
+| | Gameplay, enemies, collectibles, difficulty, UI, the arena bake |
+
+Shared assets used by Level01/Level02 (for example `Assets/Art/Materials/**`) are **not** changed. Copy them into `ArtKit/Materials` first.
+
+## 3. Daily workflow
+
+1. In GitHub Desktop: **Fetch / Pull** on `se417/arena`.
+2. Create your branch: `se417/<name>-<topic>` (for example `se417/ayse-terrain-look`).
+3. Open the sandbox: **Temari > SE417 > Art > Open Art Sandbox**.
+   - It shows a read-only copy of the whole arena, rebuilt each time it opens and never saved. Its terrain uses an in-memory copy of the TerrainData, so painting it never changes the real terrain.
+   - Use **Refresh Arena Preview** after pulling new geometry.
+4. Make your changes in **Art Kit assets** and the **Arena_Art prefab** (open it from the sandbox Hierarchy or the Project window). The arena scene uses the same prefab and assets, so it updates automatically.
+5. Commit only your files together with their `.meta` files. Write commit messages in English Conventional Commits, for example `feat(art): add stylized grass terrain layers`. Push, then open a pull request into `se417/arena`.
+6. **Discard** changes you did not make on purpose, especially:
+   - the font assets in `Assets/Art/UI/Fonts`;
+   - the arena scene;
+   - the TerrainData.
+
+## 4. How each art area works
+
+| Area | Where | How |
+|---|---|---|
+| **Object materials** | `ArtKit/ArenaMaterialMap.asset` | Map a Blender material name (the renderer's material name, e.g. `AM_Roof_Kawara`) to your Unity material. The level owner applies the map to the arena with **Art > Apply Material Map To Arena**; the Blender sync also applies it to objects it touches. A material a level owner assigned by hand that is neither a map source nor a map target is kept. |
+| **Terrain look** | `ArtKit/Terrain/` | Make Terrain Layers and surface profiles (`ArenaTerrainSurface`, height/slope rules; `ArenaTerrainSurface.asset` is the default). Select a profile and run **Temari > SE417 > Art > Preview Surface Profile In Sandbox**. When it looks right, ask the level owner to run **Apply Surface Profile To Arena Terrain**. Do not paint the arena terrain by hand. |
+| **Sky, ambient, fog** | `ArtKit/Lighting/ArenaEnvironment.asset` | Turn on a group's *override* and set the values. They are applied in both scenes. |
+| **Sun** | `Arena_Art/Lighting/Sun` in the prefab | Edit the light in the prefab. |
+| **Post-processing** | `ArtKit/Lighting/SE417_Arena_PostProcess.asset` | Add effects to the profile (Post Processing v2). |
+| **VFX** | `Arena_Art/VFX` in the prefab | Add particle systems as children. Put particle prefabs and textures in `ArtKit/VFX`. |
+| **Reflection probes / light probes** | `Arena_Art/ReflectionProbes` (add a `LightProbes` child for probe groups) | Add them as children of the prefab. |
+| **Wasabi looks** | `ArtKit/Wasabi/WasabiVisual_<Variant>.asset` | Each variant (Guard, Hunter, Wanderer) has one profile with a model prefab, a scale, and material overrides per renderer slot. The profiles are applied when the wasabis spawn; gameplay (speed, AI, collider) is not affected. Put models and materials in `ArtKit/Wasabi`. |
+| **Audio** | `ArtKit/Audio/ArenaAmbience.asset` | Add looping clips (2D or positioned 3D). Settings › Volume scales everything. Gameplay sounds are event-driven and owned by the level owner; send requests. |
+
+**Lighting bakes:**
+
+- **In the sandbox:** you can bake freely to test settings. The output (`Assets/Scenes/SE417_ArtSandbox/`) is git-ignored and stays on your machine.
+- **In the arena:** the bake is done by the level owner. It needs the final lighting from your Art Kit and prefab, and it is committed through LFS.
+
+## 5. Large files
+
+- **Through Git LFS automatically** (see `.gitattributes`):
+  - textures, audio and models inside `Assets/Art/Arena/ArtKit/`;
+  - the TerrainData;
+  - the arena lighting data.
+- Keep source files (`.psd`, `.blend`, raw recordings) outside the repository unless they are needed.
+- Keep textures at the size they need (usually 1–2K).
+
+## 6. If something conflicts
+
+- **Arena scene, TerrainData or font asset conflict:** take the level owner's version. These files are not yours.
+- **Your prefab or asset conflicts:** use Smart Merge, or take your version and re-check in the sandbox.
+- Never force-push, and never rewrite shared history.
+
+## 7. Contacts and rules
+
+- The level owner runs the Blender sync. It never deletes your assets: deleted Blender objects are only disabled, and materials set by hand are kept unless the material map says otherwise.
+- No paid services or asset-store downloads without agreeing first.
+- Do not change player physics, gameplay settings, `Level01`, `Level02` or `MainMenu`.

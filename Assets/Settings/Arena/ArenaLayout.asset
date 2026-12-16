@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: ArenaLayout
   m_EditorClassIdentifier: 
   layoutVersion: 15
-  lockTerrain: 0
+  lockTerrain: 1
   terrainSize: 270
-  terrainHeight: 40
+  terrainHeight: 56
   groundOffset: 8
   heightmapResolution: 1025
   noiseAmplitude: 0.3

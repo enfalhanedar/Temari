@@ -15,6 +15,9 @@ public class WasabiAnimator : MonoBehaviour, IFacing
         Quaternion.AngleAxis(yaw - (settings != null ? settings.modelYawOffset : 0f), Vector3.up) * Vector3.forward;
 
     [SerializeField] WasabiSettings settings;
+
+    /// <summary>Ayarı çalışma anında değiştirir (Challenge Mode varyantları; objeyi aktifleştirmeden önce çağrılır). Çağrılmazsa Inspector değeri kullanılır.</summary>
+    public void Configure(WasabiSettings newSettings) { if (newSettings != null) settings = newSettings; }
     [Tooltip("Oynatılacak model. Boş bırakılırsa 'Visual' adlı alt obje kullanılır.")]
     [SerializeField] Transform visual;
 

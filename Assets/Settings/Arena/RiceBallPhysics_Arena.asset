@@ -33,11 +33,15 @@ MonoBehaviour:
   jumpSpeedSoftCap: 0
   jumpOverSpeedKeep: 0.7
   airOverSpeedDrag: 3
-  riseGravityScale: 1.6
-  freeRiseGravityScale: 1.25
-  fallGravityScale: 2.2
-  jumpReleaseGravityScale: 2.5
-  maxFallSpeed: 30
+  riseGravityScale: 1.35
+  freeRiseGravityScale: 1.1
+  fallGravityScale: 1.75
+  jumpReleaseGravityScale: 2.1
+  maxFallSpeed: 26
+  apexBlendSpeed: 2.2
+  apexGravityScale: 1
+  fallGravityRampTime: 0.2
+  jumpReleaseBlendTime: 0.08
   arcadeControl: 1
   turnRateSlow: 720
   turnRateFast: 300

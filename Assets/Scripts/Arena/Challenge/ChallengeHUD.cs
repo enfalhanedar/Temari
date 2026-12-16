@@ -1,0 +1,156 @@
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// Challenge Mode HUD (geçici, M3 tarzı nihai HUD gelene kadar): skor ve hedef, hedef durumu, puan bildirimi ve
+/// havada yetenek göstergeleri. Mevcut HUD Canvas'ının altına çalışma anında kurulur; UiTheme renk ve fontlarını kullanır.
+/// Yalnız ChallengeManager ve TemariController olaylarını dinler.
+/// </summary>
+public class ChallengeHUD : MonoBehaviour
+{
+    [SerializeField] UiTheme theme;
+    [Tooltip("Boşsa sahnedeki ilk Screen Space Canvas kullanılır.")]
+    [SerializeField] Canvas canvas;
+    [SerializeField] float popupSeconds = 1.4f;
+
+    ChallengeManager challenge;
+    TemariController temari;
+    TMP_Text scoreText, goalText, popupText, difficultyText;
+    CanvasGroup popupGroup;
+    float popupTimer;
+    readonly List<Image> jumpPips = new List<Image>();
+    readonly List<Image> dashPips = new List<Image>();
+
+    void Start()
+    {
+        challenge = ChallengeManager.Instance;
+        temari = FindObjectOfType<TemariController>();
+        if (challenge == null || theme == null) { enabled = false; return; }
+        if (canvas == null)
+            foreach (Canvas c in FindObjectsOfType<Canvas>())
+                if (c.isRootCanvas && c.renderMode != RenderMode.WorldSpace) { canvas = c; break; }
+        if (canvas == null) { enabled = false; return; }
+
+        var root = new GameObject("ChallengeHUD", typeof(RectTransform)).GetComponent<RectTransform>();
+        root.SetParent(canvas.transform, false);
+        Stretch(root);
+
+        scoreText = Text(root, "Score", new Vector2(1f, 1f), new Vector2(-36f, -118f), 44f, theme.headingFont, theme.paper);
+        goalText = Text(root, "Goal", new Vector2(1f, 1f), new Vector2(-36f, -176f), 22f, theme.bodyFont, theme.paper);
+        difficultyText = Text(root, "Difficulty", new Vector2(1f, 1f), new Vector2(-36f, -96f), 16f, theme.bodyFont, theme.sakura);
+        popupText = Text(root, "Popup", new Vector2(1f, 1f), new Vector2(-36f, -212f), 24f, theme.headingFont, theme.sakura);
+        popupGroup = popupText.gameObject.AddComponent<CanvasGroup>();
+        popupGroup.alpha = 0f;
+        difficultyText.text = challenge.Preset.displayName.ToUpperInvariant();
+
+        if (temari != null && temari.HasAerialAbilities)
+        {
+            BuildPips(root, "Air Jump", temari.MaxAirJumps, new Vector2(-90f, 34f), jumpPips);
+            BuildPips(root, "Air Dash", temari.MaxAirDashes, new Vector2(90f, 34f), dashPips);
+        }
+
+        challenge.ScoreChanged += OnScoreChanged;
+        challenge.GoalsMet += Refresh;
+        if (OrderManager.Instance != null) OrderManager.Instance.IngredientCollected += OnIngredient;
+        Refresh();
+    }
+
+    void OnDestroy()
+    {
+        if (challenge != null) { challenge.ScoreChanged -= OnScoreChanged; challenge.GoalsMet -= Refresh; }
+        if (OrderManager.Instance != null) OrderManager.Instance.IngredientCollected -= OnIngredient;
+    }
+
+    void OnIngredient(Ingredient _) => Refresh();
+
+    void OnScoreChanged(int score, int added, string label)
+    {
+        popupText.text = $"+{added}  {label}";
+        popupTimer = popupSeconds;
+        Refresh();
+    }
+
+    void Refresh()
+    {
+        ChallengeDifficultyPreset p = challenge.Preset;
+        scoreText.text = p.targetScore > 0 ? $"{challenge.Score} <size=60%>/ {p.targetScore}</size>" : challenge.Score.ToString();
+        scoreText.color = challenge.ScoreGoalMet ? theme.moss : theme.paper;
+
+        OrderManager order = OrderManager.Instance;
+        string orderPart = "";
+        if (p.requireRecipe && order != null && order.Recipe != null)
+        {
+            int have = 0;
+            foreach (Recipe.Entry e in order.Recipe.ingredients)
+                if (e != null && e.ingredient != null) have += Mathf.Min(order.Collected(e.ingredient), e.count);
+            orderPart = $"Order {have}/{order.Recipe.TotalCount}   ";
+        }
+        goalText.text = order != null && order.IsComplete
+            ? "Serve it on the castle plate!"
+            : $"{orderPart}Treasures {challenge.CollectiblesFound}/{challenge.CollectiblesTotal}   Rare {challenge.RareFound}/{challenge.RareTotal}";
+        goalText.color = order != null && order.IsComplete ? theme.moss : theme.paper;
+    }
+
+    void Update()
+    {
+        if (popupTimer > 0f)
+        {
+            popupTimer -= Time.unscaledDeltaTime;
+            popupGroup.alpha = Mathf.Clamp01(popupTimer / (popupSeconds * 0.35f));
+        }
+        if (temari == null) return;
+        SetPips(jumpPips, temari.AirJumpsLeft);
+        SetPips(dashPips, temari.AirDashesLeft);
+    }
+
+    void SetPips(List<Image> pips, int left)
+    {
+        for (int i = 0; i < pips.Count; i++) pips[i].color = i < left ? theme.paper : theme.inkFaded;
+    }
+
+    void BuildPips(RectTransform root, string label, int count, Vector2 pos, List<Image> into)
+    {
+        TMP_Text t = Text(root, label, new Vector2(0.5f, 0f), pos + new Vector2(0f, 26f), 16f, theme.bodyFont, theme.paper);
+        t.text = label.ToUpperInvariant();
+        for (int i = 0; i < count; i++)
+        {
+            var img = new GameObject(label + " Pip" + i, typeof(RectTransform)).AddComponent<Image>();
+            var rt = img.rectTransform;
+            rt.SetParent(root, false);
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
+            rt.sizeDelta = new Vector2(20f, 20f);
+            rt.anchoredPosition = pos + new Vector2((i - (count - 1) * 0.5f) * 28f, 0f);
+            img.sprite = theme.softCircle;
+            img.raycastTarget = false;
+            into.Add(img);
+        }
+    }
+
+    TMP_Text Text(RectTransform parent, string name, Vector2 anchor, Vector2 pos, float size, TMP_FontAsset font, Color color)
+    {
+        var t = new GameObject(name, typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+        t.rectTransform.SetParent(parent, false);
+        t.rectTransform.anchorMin = t.rectTransform.anchorMax = anchor;
+        t.rectTransform.pivot = anchor;
+        t.rectTransform.sizeDelta = new Vector2(900f, size * 1.6f);
+        t.rectTransform.anchoredPosition = pos;
+        if (font != null) t.font = font;
+        t.fontSize = size;
+        t.color = color;
+        t.alignment = anchor.x > 0.9f ? TextAlignmentOptions.Right : TextAlignmentOptions.Center;
+        t.raycastTarget = false;
+        t.enableWordWrapping = false;
+        // Açık arka planlarda okunurluk için mürekkep rengi kontur.
+        t.outlineWidth = 0.18f;
+        t.outlineColor = theme.ink;
+        return t;
+    }
+
+    static void Stretch(RectTransform rt)
+    {
+        rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+        rt.offsetMin = rt.offsetMax = Vector2.zero;
+    }
+}

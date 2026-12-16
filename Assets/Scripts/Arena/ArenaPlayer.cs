@@ -24,7 +24,13 @@ public class ArenaPlayer : MonoBehaviour
             transform.localScale = new Vector3(s, s, s);
         }
         if (playerCamera == null) playerCamera = FindObjectOfType<TemariCamera>();
-        if (playerCamera != null) playerCamera.Configure(settings.cameraDistance, settings.cameraPivotHeight);
+        if (playerCamera != null)
+        {
+            playerCamera.Configure(settings.cameraDistance, settings.cameraPivotHeight);
+            playerCamera.ConfigureFollow(settings.cameraVerticalSmoothTime, settings.cameraMaxVerticalLag, settings.cameraSpeedPullback,
+                                         settings.cameraPullbackSpeedRange.x, settings.cameraPullbackSpeedRange.y);
+            playerCamera.ConfigureVerticalFollow(settings.cameraFallSmoothTime, settings.cameraSoftVerticalLimit);
+        }
     }
 
     void Start()

@@ -12,6 +12,9 @@ using UnityEngine;
 public class WasabiMotor : MonoBehaviour, ISlowable, IRiceAimTarget
 {
     [SerializeField] WasabiSettings settings;
+
+    /// <summary>Ayarı çalışma anında değiştirir (Challenge Mode varyantları; objeyi aktifleştirmeden önce çağrılır). Çağrılmazsa Inspector değeri kullanılır.</summary>
+    public void Configure(WasabiSettings newSettings) { if (newSettings != null) settings = newSettings; }
     [Tooltip("Hangi katmanlar zemin sayılır.")]
     [SerializeField] LayerMask groundMask = ~0;
 

@@ -26,7 +26,24 @@ public class OrderManager : MonoBehaviour
     /// <summary>Top aktif tabağa girdiğinde çağrılır (kazanma).</summary>
     public event Action OrderDelivered;
 
+    /// <summary>
+    /// İsteğe bağlı ek koşul (Challenge Mode: hedef skor). Atanmışsa tarif ancak bu da true dönünce tamamlanır;
+    /// koşul değişince Reevaluate() çağrılır. Boşsa davranış orijinaldir.
+    /// </summary>
+    public Func<bool> CompletionGate { get; set; }
+
     readonly Dictionary<Ingredient, int> collected = new Dictionary<Ingredient, int>();
+
+    /// <summary>Tarif ve ek koşul sağlandıysa siparişi tamamlar (tabak aktifleşir).</summary>
+    public void Reevaluate()
+    {
+        if (IsComplete || IsDelivered || recipe == null || !CheckComplete()) return;
+        IsComplete = true;
+        OrderCompleted?.Invoke();
+    }
+
+    /// <summary>Tarifteki tüm malzemeler toplandı mı (ek koşuldan bağımsız)?</summary>
+    public bool RecipeCollected => recipe != null && CheckIngredients();
 
     void Awake()
     {
@@ -86,7 +103,9 @@ public class OrderManager : MonoBehaviour
         OrderCompleted?.Invoke();
     }
 
-    bool CheckComplete()
+    bool CheckComplete() => CheckIngredients() && (CompletionGate == null || CompletionGate());
+
+    bool CheckIngredients()
     {
         foreach (Recipe.Entry e in recipe.ingredients)
         {

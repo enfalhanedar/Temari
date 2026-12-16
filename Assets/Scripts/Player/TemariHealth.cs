@@ -33,6 +33,17 @@ public class TemariHealth : MonoBehaviour
     /// <summary>Düşme yüksekliği. Varsayılan Inspector değeridir; sahneye özel kurulumlar (ör. ArenaSession) değiştirir.</summary>
     public float FallY { get => fallY; set => fallY = value; }
 
+    /// <summary>
+    /// Kalp sayısını değiştirir ve kalpleri doldurur (Challenge Mode zorluk preset'leri). HUD'un Start'ından önce,
+    /// bir Awake içinde çağrılmalıdır. Çağrılmazsa Inspector değeri kullanılır.
+    /// </summary>
+    public void ConfigureMaxHearts(int hearts)
+    {
+        maxHearts = Mathf.Max(1, hearts);
+        Hearts = maxHearts;
+        HeartsChanged?.Invoke(Hearts);
+    }
+
     /// <summary>Kalan kalp sayısı ile çağrılır (HUD için).</summary>
     public event Action<int> HeartsChanged;
     /// <summary>Düşüp başa dönünce çağrılır.</summary>

@@ -1,0 +1,195 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Challenge Mode oturumu (yalnız SE417 arenası). Seçili zorluğun preset'ini uygular (süre, kalp, düşmanlar),
+/// skoru tutar ve hedefleri denetler:
+/// - Toplama hedefi: sipariş fişindeki malzemeler (OrderManager).
+/// - Skor hedefi: preset'in targetScore'u. İkisi tamamlanınca tabak açılır (OrderManager.CompletionGate).
+/// Kazanma, kaybetme ve tekrar mevcut GameManager akışıdır. Sonuç ekranı metnini EndScreenView'a bu verir.
+/// </summary>
+[DefaultExecutionOrder(50)]
+public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
+{
+    public static ChallengeManager Instance { get; private set; }
+
+    [SerializeField] ChallengeSettings settings;
+    [SerializeField] TemariHealth temariHealth;
+
+    public ChallengeDifficulty Difficulty { get; private set; }
+    public ChallengeDifficultyPreset Preset { get; private set; }
+    public int Score { get; private set; }
+    public int CollectiblesFound { get; private set; }
+    public int CollectiblesTotal { get; private set; }
+    public int RareFound { get; private set; }
+    public int RareTotal { get; private set; }
+    public int TypesFound => foundTypes.Count;
+    public int TypesTotal => allTypes.Count;
+    public bool FullSetAwarded { get; private set; }
+    public bool ScoreGoalMet => Preset == null || Score >= Preset.targetScore;
+    public bool RecipeGoalMet => Preset == null || !Preset.requireRecipe || (OrderManager.Instance != null && OrderManager.Instance.RecipeCollected);
+    public int DeliveryBonus { get; private set; }
+
+    /// <summary>Skor değişince: (yeni skor, eklenen puan, açıklama).</summary>
+    public event Action<int, int, string> ScoreChanged;
+    /// <summary>İki hedef de tamamlanıp tabak açılınca.</summary>
+    public event Action GoalsMet;
+
+    readonly HashSet<CollectibleDefinition> foundTypes = new HashSet<CollectibleDefinition>();
+    readonly HashSet<CollectibleDefinition> allTypes = new HashSet<CollectibleDefinition>();
+    readonly List<ChallengeWasabiSpawn> spawns = new List<ChallengeWasabiSpawn>();
+    bool goalsAnnounced;
+
+    void Awake()
+    {
+        Instance = this;
+        if (settings == null) { Debug.LogError("ChallengeManager: Settings alanı boş.", this); enabled = false; return; }
+        Difficulty = ChallengeDifficultySelection.Current;
+#if UNITY_EDITOR
+        if (settings.overrideDifficultyInEditor) Difficulty = settings.editorDifficulty;
+#endif
+        Preset = settings.Get(Difficulty);
+
+        if (temariHealth == null) temariHealth = FindObjectOfType<TemariHealth>();
+        if (temariHealth != null) temariHealth.ConfigureMaxHearts(Preset.hearts);
+
+        // Zorluğa göre toplanabilirler.
+        foreach (ChallengeCollectible c in FindObjectsOfType<ChallengeCollectible>(true))
+        {
+            bool on = c.AvailableOn(Difficulty) && c.Definition != null;
+            c.gameObject.SetActive(on);
+            if (!on) continue;
+            CollectiblesTotal++;
+            allTypes.Add(c.Definition);
+            if (c.Definition.countsAsRareReward) RareTotal++;
+        }
+        ChallengeCollectible.Collected += OnCollected;
+        EndScreenView.TextProvider = this;
+    }
+
+    void Start()
+    {
+        if (!enabled) return;
+        GameManager game = GameManager.Instance;
+        if (game != null) game.SetTimeLeft(Preset.timeLimit);
+
+        OrderManager order = OrderManager.Instance;
+        if (order != null)
+        {
+            order.CompletionGate = () => ScoreGoalMet;
+            order.IngredientCollected += OnIngredient;
+            order.OrderCompleted += OnOrderCompleted;
+            order.OrderDelivered += OnDelivered;
+        }
+
+        spawns.AddRange(FindObjectsOfType<ChallengeWasabiSpawn>());
+        spawns.Sort((a, b) => a.Priority.CompareTo(b.Priority));
+        int count = 0;
+        foreach (ChallengeWasabiSpawn s in spawns)
+        {
+            if (count >= Preset.maxWasabi || Difficulty < s.MinDifficulty) continue;
+            if (s.Spawn(Preset) != null) count++;
+        }
+        Debug.Log($"Challenge: {Preset.displayName} — {Preset.timeLimit:0} s, {Preset.hearts} hearts, target {Preset.targetScore}, " +
+                  $"{CollectiblesTotal} collectibles ({RareTotal} rare), {count} wasabi.");
+    }
+
+    void OnDestroy()
+    {
+        ChallengeCollectible.Collected -= OnCollected;
+        if (ReferenceEquals(EndScreenView.TextProvider, this)) EndScreenView.TextProvider = null;
+        OrderManager order = OrderManager.Instance;
+        if (order != null)
+        {
+            order.IngredientCollected -= OnIngredient;
+            order.OrderCompleted -= OnOrderCompleted;
+            order.OrderDelivered -= OnDelivered;
+            order.CompletionGate = null;
+        }
+        if (Instance == this) Instance = null;
+    }
+
+    void OnCollected(ChallengeCollectible c)
+    {
+        CollectibleDefinition d = c.Definition;
+        CollectiblesFound++;
+        int points = Mathf.RoundToInt(d.score * Preset.scoreMultiplier);
+        string label = d.displayName;
+        if (foundTypes.Add(d) && d.firstFindBonus > 0)
+        {
+            points += Mathf.RoundToInt(d.firstFindBonus * Preset.scoreMultiplier);
+            label += " · new!";
+        }
+        if (d.countsAsRareReward) RareFound++;
+        AddScore(points, label);
+
+        if (!FullSetAwarded && allTypes.Count > 1 && foundTypes.Count >= allTypes.Count)
+        {
+            FullSetAwarded = true;
+            AddScore(Mathf.RoundToInt(settings.fullSetBonus * Preset.scoreMultiplier), "Full set!");
+        }
+    }
+
+    void OnIngredient(Ingredient ingredient) =>
+        AddScore(Mathf.RoundToInt(settings.ingredientScore * Preset.scoreMultiplier), ingredient != null ? ingredient.displayName : "Ingredient");
+
+    void AddScore(int points, string label)
+    {
+        if (points == 0) return;
+        Score += points;
+        ScoreChanged?.Invoke(Score, points, label);
+        if (OrderManager.Instance != null) OrderManager.Instance.Reevaluate();
+    }
+
+    void OnOrderCompleted()
+    {
+        if (goalsAnnounced) return;
+        goalsAnnounced = true;
+        GoalsMet?.Invoke();
+    }
+
+    // GameManager teslimi bizden önce duyup sonuç ekranını açabilir; bonus iki yoldan da bir kez eklenir.
+    bool deliveryCounted;
+
+    void OnDelivered()
+    {
+        if (deliveryCounted) return;
+        deliveryCounted = true;
+        GameManager game = GameManager.Instance;
+        int time = game != null ? Mathf.RoundToInt(game.TimeLeft * Preset.timeBonusPerSecond) : 0;
+        int hearts = temariHealth != null ? temariHealth.Hearts * Preset.heartBonus : 0;
+        DeliveryBonus = time + hearts;
+        Score += DeliveryBonus;
+        ScoreChanged?.Invoke(Score, DeliveryBonus, "Delivery bonus");
+    }
+
+    // ------------------------------------------------------------------ sonuç ekranı
+
+    public bool Describe(GameState state, out string title, out string subtitle, out string stats)
+    {
+        title = subtitle = stats = "";
+        if (state == GameState.Won) OnDelivered();
+        string summary = $"Score  {Score}    Treasures  {CollectiblesFound}/{CollectiblesTotal}    Rare  {RareFound}/{RareTotal}";
+        switch (state)
+        {
+            case GameState.Ready:
+                title = "Temari Challenge";
+                subtitle = $"{Preset.displayName}: reach {Preset.targetScore} points" +
+                           (Preset.requireRecipe ? ", collect the order" : "") + " and serve it on the castle plate.";
+                return true;
+            case GameState.Won:
+                title = "Challenge Cleared!";
+                subtitle = $"{Preset.displayName} · Delivery bonus +{DeliveryBonus} · Types {TypesFound}/{TypesTotal}" + (RareFound > 0 ? " · Rare treasure found!" : "");
+                stats = summary;
+                return true;
+            case GameState.Lost:
+                bool timeUp = GameManager.Instance != null && GameManager.Instance.TimeLeft <= 0f;
+                title = timeUp ? "Time's Up!" : "Out of Hearts";
+                subtitle = $"{Preset.displayName} · Goal {Preset.targetScore} points";
+                stats = summary;
+                return true;
+        }
+        return false;
+    }
+}

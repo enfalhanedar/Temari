@@ -7,7 +7,10 @@ Temporary priority (from 2026-12-14): a standalone open-arena level for the SE41
 | Area | Owner |
 |---|---|
 | Gameplay, level design, greybox, difficulty, systems | User |
-| Environment visuals, materials, lighting (baked lighting and light probes allowed), audio | Teammate |
+| Arena scene, TerrainData (heights and paint), Blender sync, arena bake and integration | User |
+| Materials, textures, terrain layers and surface profiles, sky, lighting and post (Art Kit and sandbox only), VFX, Wasabi visual profiles, audio | Teammate |
+
+Details and the guards that enforce this: "Collaboration fixes (2026-12-16)" below and [`SE417_ONBOARDING.md`](SE417_ONBOARDING.md).
 
 ## Game modes (approved 2026-12-14)
 
@@ -24,7 +27,7 @@ Temporary priority (from 2026-12-14): a standalone open-arena level for the SE41
 Temari Challenge is a **momentum-driven Japanese fantasy playground**.
 
 - **Movement vision:** fast, smooth rolling with responsive steering; momentum-based long jumps; mochi bounce and movement chaining; landing on the ground restores aerial abilities; freedom without unlimited flight.
-  - **Proposed, not final:** double jump and air dash. Nothing is implemented and player physics is unchanged. The layout must work without them (single jump + mochi as the baseline); they only add faster or higher optional lines.
+  - Double jump and air dash are implemented (2026-12-16, see "Movement mechanics"); values are provisional. The layout must still work without them (single jump + mochi as the baseline); they only add faster or higher optional lines.
   - Core movement abilities are the same on all four difficulties.
 - **World:** about 60 % open movement space, 25 % momentum terrain, 15 % dense landmark areas. Wide acceleration corridors, generous landing zones, interconnected routes. Ramps, rooftops, terraces, castles and natural jump opportunities.
   - Avoid clutter, narrow corridors, excessive obstacles and forced linear parkour.
@@ -36,13 +39,13 @@ Temari Challenge is a **momentum-driven Japanese fantasy playground**.
 - **One cohesive, organic open arena** with interconnected routes. No themed quadrants.
 - **Natural boundaries:** a rim of hills. A hidden safety collider sits only behind the rim crest.
 - **Player:** Level01's latest player physics (`RiceBallPhysics`, `TemariSettings`) and `TemariSoftBody`, copied from Level01. Shared settings assets are referenced, not changed.
-- **Wasabi:** the approved kitchen Wasabi model, through an isolated arena prefab variant (`Hazard_Wasabi_Arena`, a variant of `Hazard_Wasabi_Kitchen`, with its own settings copy). Not built yet.
+- **Wasabi:** the approved kitchen Wasabi prefab (`Hazard_Wasabi_Kitchen`), unchanged. The arena spawns it at runtime with arena-only behaviour settings (`WasabiVariant` assets, see "Gameplay content"). No prefab variant was needed.
 - **Recipes:** the arena uses its own recipe copy (`Assets/Data/Arena/`), so expanded sushi ingredients and recipes can be added later without touching Level01.
 - **Difficulty:** Easy, Normal, Hard and Impossible, chosen in a proper visual menu.
   - Implementation approach is option A (approved): minimal, backward-compatible `Configure()` methods on existing components, with regression checks for Level01 and Level02.
-  - Difficulty values and river penalties are **provisional**. Not implemented yet.
+  - Difficulty values and river penalties are **provisional**. Presets are implemented (`Challenge.asset`); river penalties are not.
 - **Isolation:**
-  - The arena is not added to `LevelList`.
+  - The arena is not added to the shared `LevelList`; its GameManager uses its own `Assets/Data/Arena/LevelList_SE417.asset`.
   - New files only: `Assets/Scenes/SE417_OpenArena.unity`, `Assets/Scripts/Arena/`, `Assets/Settings/Arena/`, `Assets/Data/Arena/`, `Assets/Art/Arena/`.
   - Do **not** run `Temari > Setup Terrain` in the arena: it writes shared terrain data.
 - **Course build:** later, a menu builds only the arena scene. EditorBuildSettings stay unchanged.
@@ -54,7 +57,7 @@ Temari Challenge is a **momentum-driven Japanese fantasy playground**.
 - Personal branches: `se417/<name>-<topic>`, merged into `se417/arena` by pull request.
 - The scene file has a single writer at a time:
   - The user owns `SE417_OpenArena.unity` and the greybox/terrain heights.
-  - The teammate works in their own prefabs, materials and lighting assets, and in a sandbox scene. Lighting changes to the main scene happen in agreed windows.
+  - The teammate works only in the Art Kit, the `Arena_Art` prefab and the sandbox scene. The arena bake is done by the user.
 - Fetch/Pull before work. Commit `.meta` files together with their assets. Unity 2022.3.49f1 only. Configure UnityYAMLMerge locally.
 - Commits and pushes are done manually by the team (GitHub Desktop). No Claude co-author trailers.
 
@@ -153,12 +156,13 @@ Temari Challenge is a **momentum-driven Japanese fantasy playground**.
        - The user's falloff 0 and boostInAir on are kept.
      - The jump (2.0 m center rise) still cannot skip a 2.3 m mochi step.
      - Short check (Unity MCP, simulated input; editor unfocused, so timings are coarse): 9 m/s reached; W+D turned the heading 45° within 0.5 s with no speed loss; S+A reversed the direction in 0.2 s; standing jump apex 1.98 m. Console clean. Not tested: manual feel, slopes, mochi, kickers, chopsticks, Level01 (the arcade path is off there; checked by reading the code).
-2. **Terrain & world layout (Blender Phase 1)** ← current: themed landmark layout refined in Blender as v04, **awaiting the user's approval; nothing applied to Unity** (see Phase 1d)
-3. Gameplay relocation on the new layout: serving plate, mochi route, chopsticks, pickups; Wasabi arena variant; many collectibles and encounters (final objective and scoring TBD)
-4. Difficulty system (`Configure()` + visual menu, Easy / Normal / Hard / Impossible) and regression checks
-5. River behaviour (provisional penalties)
-6. Landmark blockouts in the reserved areas (castle, temple, village rooftops, platforms), then environment art, lighting and audio (teammate)
-7. Balance, course build, report
+2. **Terrain & world layout (Blender v04)**: done; integrated into Unity on 2026-12-16 (Phase 1e). Awaiting the user's manual playtest.
+3. **Collaboration infrastructure**: done (Art Kit, sandbox, non-destructive sync, guards, Git LFS for new art).
+4. **Movement mechanics**: done; values provisional (double jump, air dash, resets, caps, camera).
+5. **Gameplay content**: done; values provisional (collectible system with 46 spots and a cave rare reward, three Wasabi variants).
+6. **Challenge framework**: done; values provisional (four difficulty presets, score and collection objectives, HUD, results, retry).
+   - Remaining: `SE417_MainMenu` (Play, Difficulty, Settings, Quit) writing `ChallengeDifficultySelection`; river penalties.
+7. **Polish and delivery**: environment art, lighting and audio (teammate); balance from playtests; the SE417 build (menu + arena only); report.
 
 ## Blender workflow (2026-12-15)
 
@@ -362,6 +366,290 @@ Refines v03 on the user's request. Layout and playable geometry only: final mate
   - Boundary rocks BND 018–021, GardenWall_004 and SakuraFar_26 (all outside the boundary) now sit on the waterfall shoulder.
   - SakuraFar_27 stands at the foot of the mountain cliffs. These two trees are reported as near the new rocks; this is intended.
 - **Still open:** Pickup_Nori is buried 3.8 m inside the mountain front, as in v03, and must move at integration. 11 planned mochi are `MochiPad_*` placeholders. The Ishigaki Wave, the Dash Wave and the hill launch need Unity tests.
+
+## Phase 1e — v04 Unity integration (2026-12-16, scene saved)
+
+- **Backups:** Unity `../Blender/backups/Unity_SE417_before_v04_integration_20261216_041528/` (scene, `Settings/Arena`, `Art/Arena`); Blender `../Blender/backups/Temari_SE417_Arena_v04_before_ledge_fix_*.blend`.
+- **Sync:** Blender export → Apply Blender Edits. Terrain, 608 transforms, 172 new objects under `Arena_BlenderEdits`, `Arena_Bridge_03/04` disabled (ford and shallows). A second apply reports 0 differences. No protected reference changed; existing materials, GUIDs and Unity components untouched.
+  - Bridge fix: `CreateObject` used `??` on Unity components (fake null), so new objects got no MeshFilter. Replaced with explicit null checks.
+- **Cave ledge fix (Blender v04, then re-synced):** the Unity sweep found the ledge blocked by cliff boulders, the cave's right wall and the river-bank rim. In `temari_se417_v04_layout.py`: shelf flat to 2.6 m, path moved 0.6–1.0 m away from the water, low cliff boulders pushed outward until the path keeps 1.6 m, the wall boulder in the cave mouth dropped, slabs every 1.5 m (continuous). Everything else in v04 is unchanged.
+- **Mochi:** new prefab `Assets/Prefabs/Arena/Mochi_Arena.prefab` (a copy of the arena `Mochi_01`: `MochiBounce` + shared `PropSettings`, no new values). 13 instances in the scene group `Arena_V04_Mochi`, one on each `MochiPad_*` (castle 3, mountain 7, village well 1, zen 2; the earlier count of 11 left out two mountain pads). The placeholders are disabled, not deleted, so the sync keeps matching them. The Mochi Garden spiral stays static platforms (0.8 m steps, reachable with the jump).
+- **Relocated** (Undo-able scene edits):
+  - `Pickup_Nori` (42, 1.1, 35), buried 3.8 m in the mountain → (37, 1.1, 24), under the moved NE pavilion.
+  - `Mochi_01` y 0 → 2.30 and `Mochi_02` 2.30 → 2.75: the castle mound now covers their old bases.
+  - `Chopsticks_06` floated 2.9 m above the slope where the removed shortcut ramp was. It now sits on the slope, tilted to the ground normal, same yaw.
+- **Validated (Unity MCP, edit mode):**
+  - All 133 collidable new objects have a non-empty MeshCollider; the 26 `_NOCOL` objects (curtain, shrubs, daidai) have none.
+  - Sori roofs: no bumps. The only normal jumps are the convex ridge crest (28°) and the gradual eave lip (≤ 8° per 0.2 m). Roof bridge, Dash Wave and ramps ≤ 15°.
+  - Cave: a ball-sized sweep along the ledge has 0 blocked points (largest step 0.26 m); a flood fill from the far-bank meadow reaches the cave floor; roof 3.3 m above the ball. The curtain has no collider.
+  - Boundary: in all 360 directions the ball meets a visible obstacle (rock, wall, shrub, cliff) before the invisible safety wall.
+  - Mochi, protected objects and pickups: none buried or floating after the fixes.
+- **Smoke test (Play Mode):** hearts 5, state Playing, timer frozen (free roam on), ball dropped on the castle-ledge mochi bounced repeatedly to 2.9 m (ball bottom 8.4 m, above the 7.3 m ninomaru). Console clean.
+- **Not tested:** manual play; Ishigaki/Dash Waves, hill launch, Kame/Tsuru and roof jumps at speed; Level01/Level02 (not touched).
+
+## Collaboration infrastructure (2026-12-16, autonomous session phase 2)
+
+Teammate guide: [`SE417_ONBOARDING.md`](SE417_ONBOARDING.md). The teammate needs only Unity and Git.
+- **Art Kit** (`Assets/Art/Arena/ArtKit/`, owned by the art side):
+  - `ArenaMaterialMap`: Blender material → Unity material.
+  - `ArenaTerrainSurface`: terrain layers with height and slope rules.
+  - `ArenaEnvironment`: sky, ambient, fog and reflections, each with its own override toggle.
+  - `SE417_Arena_PostProcess`: an empty profile.
+  - `ArenaAmbience`: loops.
+  - `Arena_Art.prefab` (Sun, PostFX, Audio, VFX, ReflectionProbes) is the only art object in the arena scene.
+  - The scene's Directional Light moved into the prefab with identical settings, `SceneShadowRange` included. The look is unchanged.
+- **Sandbox** `Assets/Scenes/SE417_ArtSandbox.unity`: the same `Arena_Art` prefab plus a read-only arena copy. The copy is rebuilt on open with gameplay scripts stripped, is never saved (`DontSave`), and the arena scene is not modified.
+- **Non-destructive sync** (`ArenaBlenderBridge`):
+  - A material-map entry always wins.
+  - Otherwise a material set in Unity is kept; only empty slots and bridge placeholders are replaced.
+  - Static and lightmap flags are set only when an object is first created.
+  - After a terrain-height import, the surface rules repaint the splat automatically.
+- **Terrain:** heights belong to the level owner (from Blender); the paint is generated from `ArenaTerrainSurface`. On a TerrainData conflict, take the level owner's version and re-apply the surface.
+- **Guards:**
+  - **Temari > SE417 > Role** (per machine) warns the art owner when they save `SE417_OpenArena`.
+  - **Temari > SE417 > Check Project Setup** checks the Unity version, Art Kit, missing scripts, empty material slots and relative sync paths.
+- **Git:**
+  - `.gitattributes` adds the UnityYAMLMerge driver to Unity YAML files and marks binaries.
+  - **Git LFS** applies only to new art binaries under `ArtKit/`, so existing files are not converted (checked: `git status` unchanged).
+- **Validated (Unity MCP):**
+  - Setup created all assets.
+  - Applying the one-layer surface leaves the splat identical (diff 0). A two-layer test on a terrain copy painted all slopes over 45° and no flats under 20° (weights sum to 1).
+  - Material merge: Unity material kept, empty slot filled, map wins.
+  - Dry-run sync: 0 differences.
+  - Sandbox opens; the preview has 8 groups and 0 scripts and is not written to the file (10 KB). Console clean.
+  - The project check passes.
+- Backup: `../Blender/backups/Unity_SE417_before_artkit_20261216_043533/`.
+- Parts of this section are replaced by "Collaboration fixes" below (terrain paint, lighting, Git LFS, guards).
+
+## Collaboration fixes (2026-12-16, after the readiness audit)
+
+- **Unity MCP package:** pinned in `Packages/manifest.json` to commit `81542a7e86292b5c4c21b1782c5af23b567f45ce` (the working one; same hash as the lock). It is a Git URL, so every machine needs **Git for Windows on PATH**. GitHub Desktop's private Git is not enough. **Check Project Setup** now checks `git` and `git lfs`.
+- **Material map:**
+  - **Temari > SE417 > Art > Apply Material Map To Arena (level owner)** applies the map to every eligible renderer in the arena scene. Skipped:
+    - the gameplay roots, `Arena_Art` and `Arena_Challenge`;
+    - protected references and prefab instances.
+  - It is Undo-able and reports each replacement.
+  - **Rule (sync and command):**
+    - A slot follows the map when its current material is a map source or a map target.
+    - A material assigned by hand that is neither is a manual override and is kept.
+    - Empty slots and bridge placeholders are always replaced.
+- **Terrain ownership:**
+  - `SE417_Arena_TerrainData.asset` (heights and paint) belongs to the user.
+  - The teammate edits Terrain Layers and `ArenaTerrainSurface` profiles in `ArtKit/Terrain` and previews them with **Art > Preview Surface Profile In Sandbox**. The sandbox terrain uses an in-memory copy (`DontSave`) of the TerrainData.
+  - Only the user runs **Art > Apply Surface Profile To Arena Terrain (level owner)**. It uses the selected profile, otherwise the default.
+- **Guards (Role = Art):**
+  - `ArenaOwnershipGuard` removes the arena scene, its lighting folder and the TerrainData from every save, and logs it.
+  - The level-owner tools refuse to run.
+  - A bake started in the arena scene is cancelled.
+- **Lighting:**
+  - The teammate works only in the Art Kit, `Arena_Art` and the sandbox. Sandbox bake output (`Assets/Scenes/SE417_ArtSandbox/`) is git-ignored.
+  - The arena bake and integration are the user's. Its output folder `Assets/Scenes/SE417_OpenArena/` goes through LFS; its `.meta` files stay text.
+- **Git attributes:**
+  - `Assets/Art/Arena/Greybox/*.asset` (TerrainData) is LFS and binary. It was matched by the YAML merge rule before.
+  - `BlenderEdits/Meshes/*.asset` are not diffed or merged; the user regenerates them.
+  - The `.mat` and other YAML files keep UnityYAMLMerge.
+- **Wasabi visuals:**
+  - `WasabiVariant.visualPrefabOverride` was removed. Visuals are `WasabiVisualProfile` assets (`ArtKit/Wasabi/WasabiVisual_<Variant>.asset`: model prefab, scale, material overrides per slot), linked to variants by `ArenaWasabiVisuals` on `Arena_Art`.
+  - `ChallengeWasabiSpawn` applies the profile after spawning. The model's scripts, colliders and Rigidbodies are removed, so gameplay is unchanged.
+  - The profiles were created empty (**Art > Setup Wasabi Visual Profiles (level owner, once)**).
+- **Shared fonts:** the four `Assets/Art/UI/Fonts` SDF assets are dynamic, so Play Mode used to add glyphs and dirty them.
+  - **Temari > Fonts > Prewarm Shared Font Atlases** adds, once:
+    - ASCII;
+    - common symbols;
+    - every character in scene and prefab texts;
+    - the non-ASCII characters in script strings.
+  - It was run once: +66…+114 glyphs per font. About 10 symbols are not in the fonts.
+  - `FontAtlasPrewarm` warns in the Console if a font still grows during Play Mode. Rendering is unchanged (still dynamic).
+- **Machine-specific sync state:** `lastExport` and `lastImport` moved from `ArenaBlenderSync.asset` to `UserSettings/Temari_SE417_BlenderSync.json` (git-ignored). Use **Blender > Show Last Sync (this machine)** to see them. The asset changes only when the generator lock changes.
+- **Terrain height range:**
+  - The terrain was 40 m high (base −8 m, ceiling 32 m) and v04 reached 31.9 m. The height is now 56 m (ceiling 48 m), and `ArenaLayout.terrainHeight` follows it.
+  - The heights were rescaled; the worst world-height change is 0.73 mm.
+  - When an import would clip:
+    - **Apply** extends the range automatically (16 m headroom).
+    - The dry run reports the clipped points.
+    - **Terrain > Fit Height Range (level owner)** extends it by hand.
+  - The comparison uses representable heights, so out-of-range points are no longer reported as changed on every run.
+- **Validated (Unity MCP):**
+  - Compile clean; the package resolves to the pinned hash.
+  - **Terrain:** v04 dry run 0 changes after the rescale; one apply absorbed mm-level quantization, then 0. A temporary +20 m bump (peak 51.9 m):
+    - the dry run reported 5 clamped points;
+    - Apply extended the range to 76 m without clipping;
+    - the recheck showed 0.
+    - The TerrainData and layout were restored (checksums match).
+  - **Material map:** 18 roof renderers, one assigned by hand.
+    - The command changed 17, and a second run changed 0.
+    - A real v04 sync kept the hand-assigned material and the 17 mapped ones.
+    - Restored.
+  - **Wasabi:** a test material in all three profiles showed on all 4 spawned wasabis in Play Mode. Their brains and colliders were intact. Restored.
+  - **Sandbox:**
+    - The preview terrain is a non-persistent copy.
+    - A two-layer test profile painted it.
+    - The arena TerrainData was unchanged.
+  - **Role = Art:**
+    - Applying to the arena terrain refused.
+    - `RequireLevelOwner` refused with a dialog.
+    - Saving the dirtied TerrainData was blocked (file unchanged).
+    - The role was restored.
+  - **Fonts:** Play Mode in the arena (~4 s) and in Level01 (~8 s) left every font file unchanged. Console clean.
+  - **Project check:** all ✓.
+  - **Level01 Play Mode:** state Playing, Console clean.
+- **Not tested:**
+  - A bake cancel with Role = Art (code only).
+  - A second machine (a clone without Git on PATH, the LFS checkout of the TerrainData).
+- **Commit notes:**
+  - The four font assets carry a one-time prewarm change: commit it once.
+  - The TerrainData will be committed as an LFS object, so both machines need `git lfs install`.
+- Backup: `../Blender/backups/Unity_SE417_before_collab_fixes_20261216_195754/`.
+
+## Movement mechanics (2026-12-16, autonomous session phase 3)
+
+Challenge Mode only. The user's tuned `TemariSettings_Arena` and `RiceBallPhysics_Arena` values are unchanged.
+- **`AerialAbilitySettings`** (`Assets/Settings/Arena/AerialAbilities_Arena.asset`) is assigned only to the arena Temari (`TemariController` → Aerial Abilities). When the field is empty or `enabled` is off, the behaviour is the original, so Level01, Level02 and Adventure are unaffected.
+- **Double jump:** `airJumps` 1, `airJumpHeight` 1.6 m from the take-off point.
+  - The vertical speed is raised to the jump speed; it is never added, so a faster rise is kept.
+  - The horizontal speed keeps its size and turns toward the input by `airJumpRedirect` 0.6.
+  - It opens 0.1 s after leaving the ground. Close to the ground (0.6 m while falling) the press is kept as a buffered ground jump, so landing jumps don't waste the charge.
+  - The coyote-time jump is still a ground jump. Inside steam it is disabled.
+- **Air dash:** `airDashes` 1, 4 m in 0.16 s, holds height (`airDashVerticalSpeed` 0), keeps 55 % of the dash speed at the end, own cooldown 0.3 s. The ground dash and its 1.8 s cooldown are unchanged.
+- **Resets:** charges come back on landing and on a mochi bounce (`resetOnMochiBounce`), which allows mochi chains. Wasabi knockback does not reset them.
+- **Caps:** while airborne and not dashing, horizontal speed is capped at 24 m/s and rise speed at 20 m/s, so speed cannot pile up.
+- **Events and HUD hooks:** `AirJumped`, `AirDashed`, `AirAbilitiesRestored`; `AirJumpsLeft`, `AirDashesLeft`, `MaxAirJumps`, `MaxAirDashes`.
+- **Camera** (arena only, through `TemariCamera.ConfigureFollow()`, values in `ArenaPlayer.asset`):
+  - Vertical follow is smoothed separately (0.14 s, at most 1.6 m behind), so double jumps and mochi bounces don't jerk the view.
+  - At speed the camera pulls back up to 1.4 m (from 9 m/s, full at 20 m/s).
+  - Not calling it leaves Level01 and Level02 as before.
+- **Validated (Unity MCP, simulated input, Play Mode):**
+  - Ground jump 1.98 m; air jump +1.53 m at the apex. A third press was ignored. Charges came back after landing.
+  - Air dash covered 4.3 m with −0.08 m height change. A second air dash in the same flight was refused.
+  - A press 0.35 m above the ground became a ground jump and the air charge was kept.
+  - After using both charges above `Mochi_Castle_Ledge`, the mochi bounce (9.7 m/s) restored them.
+  - The highest reachable point is about 12 m above the terrain (mochi plus air jump); the safety wall is 32 m, so the arena can't be left.
+  - Level01: no abilities (field empty), ground jump 0.96 m, Console clean.
+- **Not tested:** manual feel with the keyboard, camera feel, and the castle shortcuts, rooftops, mountain descent, halfpipe, mochi routes and river jumps with the new abilities. No geometry was changed for them; the layout already works with a single jump plus mochi.
+
+### Jump arc refinement (2026-12-16, values temporary, for manual tuning)
+
+- **Audit (old arena values):**
+  - Rise gravity ×1.6, fall ×2.2, released jump ×2.5, max fall speed 30 m/s.
+  - The scale jumped at the apex in one physics step (15.7 → 21.6 m/s²), and also when a ball rolled off a crest. This was the "pulled down" feel.
+  - Releasing the jump key applied ×2.5 instantly.
+  - The camera's vertical lag was hard-clamped at 1.6 m.
+- **New shared hooks** (`RiceBallPhysicsSettings`, "Yumuşak yay"; default 0 = original behaviour, so Level01 is unchanged):
+  - `apexBlendSpeed`: the rise and fall scales blend inside a ±m/s band around the apex.
+  - `apexGravityScale`: the gravity scale at the apex.
+  - `fallGravityRampTime`: the fall scale ramps up over time.
+  - `jumpReleaseBlendTime`: the release scale eases in.
+  - `LaunchSpeedFor` accounts for the band, so the jump, air-jump and mochi apex heights stay the same.
+- **Camera** (`ArenaPlayerSettings`; `TemariCamera.ConfigureVerticalFollow`, arena only):
+  - `cameraFallSmoothTime` 0.1 s, so a falling ball does not sink to the bottom of the screen.
+  - `cameraSoftVerticalLimit`: the lag approaches its limit with tanh instead of a hard clamp.
+- **New arena values** (`RiceBallPhysics_Arena`):
+
+  | Setting | Old | New |
+  |---|---|---|
+  | rise | 1.6 | 1.35 |
+  | free rise | 1.25 | 1.1 |
+  | fall | 2.2 | 1.75 |
+  | release | 2.5 | 2.1 |
+  | max fall speed | 30 | 26 |
+  | apex band | – | 2.2 m/s |
+  | apex scale | – | 1.0 |
+  | fall ramp | – | 0.2 s |
+  | release blend | – | 0.08 s |
+
+  Ground movement, adhesion, the air controls and the aerial abilities are unchanged.
+- **Simulation** (the game's own gravity function, 50 Hz, 2 m jump):
+
+  | | Old | New |
+  |---|---|---|
+  | Apex | 1.93 m | 1.93 m |
+  | Airtime | 0.94 s | 1.10 s |
+  | Landing speed | 9.3 m/s | 8.1 m/s |
+  | Largest gravity change in one step | 5.9 m/s² | 1.5 m/s² |
+  | 6 m drop | 0.74 s | 0.88 s |
+- **Play Mode check (Unity MCP, simulated input):**
+  - Standing jump: apex 1.96 m, landing 8.0 m/s; `LaunchSpeedFor(2)` 7.25 m/s matches the simulation.
+  - Console clean. Level01's asset keeps all hooks at 0.
+- **Not tested:** manual feel, mochi chains, air jump and air dash timing, kickers, and the camera feel.
+- Backup: `../Blender/backups/Unity_SE417_before_jump_arc_20261216_201551/`.
+
+## Gameplay content (2026-12-16, autonomous session phase 4)
+
+Values are provisional. Setup: **Temari > SE417 > Setup Challenge Content (level owner, once)**. It never overwrites existing assets, and if `Arena_Challenge` already exists it leaves the scene alone, so hand placement is kept. Backup: `../Blender/backups/Unity_SE417_before_challenge_*/`.
+- **Audit:**
+  - Ingredient models: `Pickup_Nori`, `Pickup_Avocado` and `PickupShrimp` (`FleeingShrimp`) stay as the order and are unchanged.
+  - Chopsticks, the rice projectile and the mochi are unchanged.
+  - There are no separate senbei or mochi pickup models (those exist only inside the Level01 FBX), so the new collectibles use placeholder shapes until models arrive.
+- **Collectible system:**
+  - `CollectibleDefinition` (value, rarity, first-find bonus, rare-reward flag, optional model, placeholder shape and colour, size, glow).
+  - `ChallengeCollectible` (region, min and max difficulty); it raises `ChallengeCollectible.Collected`. The visual and trigger are built at runtime.
+- **Definitions** (`Assets/Data/Arena/Collectibles/`):
+
+  | Definition | Rarity | Points | First-find bonus | Placement | Light |
+  |---|---|---|---|---|---|
+  | Sakura Petal | Common | 10 | — | 27 trail and flow spots | no |
+  | Golden Senbei | Uncommon | 25 | +20 | 11 explore spots | no |
+  | Star Mochi | Rare | 60 | +40 | 7 mastery spots (keep roofs, summit, Hōrai peak, Mochi Garden) | yes |
+  | Kin-Temari | Legendary, rare reward | 250 | — | 1, in the waterfall cave | yes |
+
+- **Placement:**
+  - 46 collectibles under `Arena_Challenge/Collectibles/<Region>`: Castle 4, Mountain 6, Village 8, Mochi Garden 3, Momentum Hills 6, Meadow 9, Far Bank 9, Cave 1.
+  - The spots come from the v03 plan list (`themed_layout.json`), dropped onto the v04 ground and placed 1 m above it.
+  - Six spots ended far from their planned height after v04: four former air or roof spots are now on the ground, one is on the keep roof, and one is in the river bed. Review them in the playtest.
+- **Wasabi variants** (`WasabiVariant` → `Assets/Settings/Arena/Wasabi/WasabiSettings_Arena_*`, copied from `WasabiSettings_Kitchen`):
+  - **Wanderer:** roam 16 m, sight 7 m, chase 3.4 m/s, forgets after 3 s.
+  - **Guard:** roam 6 m, sight 9 m, chase 4.2 m/s, forgets after 2 s.
+  - **Hunter:** roam 30 m, sight 13 m, chase 5.2 m/s, forgets after 6 s. Still slower than the ball (9 m/s, boost 13 m/s).
+  - Visuals are not part of `WasabiVariant`: they live in `ArtKit/Wasabi` profiles (see "Collaboration fixes").
+- **Spawns:** 8 `ChallengeWasabiSpawn` points in priority order, each with a minimum difficulty: Easy 2, Normal +2, Hard +2 (Hunter), Impossible +2.
+  - The prefab is created under an inactive holder, so `Configure()` runs before `Awake`. Difficulty multipliers go into a runtime copy, so no asset changes.
+- **Shared code** (backward compatible; an uncalled method or unset property behaves as before):
+  - `Configure(WasabiSettings)` on WasabiBrain, Motor, Navigator and Animator.
+  - `TemariHealth.ConfigureMaxHearts()` and `GameManager.SetTimeLeft()`.
+  - `OrderManager.CompletionGate`, `Reevaluate()` and `RecipeCollected`.
+  - `EndScreenView.TextProvider`.
+  - `GameManager.ReloadLevel` reloads a scene that is not in Build Settings by its path, in the editor only. Build Settings are unchanged.
+
+## Challenge framework (2026-12-16, autonomous session phase 5)
+
+- **`ChallengeSettings`** (`Assets/Settings/Arena/Challenge.asset`) holds four presets plus the ingredient score (30) and the full-set bonus (100). In the editor, `overrideDifficultyInEditor` forces a difficulty.
+- **Selected difficulty:** `ChallengeDifficultySelection` (PlayerPrefs, default Normal). The future SE417 menu writes it.
+
+  | | Easy | Normal | Hard | Impossible |
+  |---|---|---|---|---|
+  | Time | 300 s | 240 s | 200 s | 160 s |
+  | Hearts | 6 | 5 | 4 | 3 |
+  | Target score | 150 | 300 | 500 | 750 |
+  | Max Wasabi | 2 | 4 | 6 | 8 |
+  | Wasabi speed / sight / persistence | ×0.8 / 0.8 / 0.7 | ×1 / 1 / 1 | ×1.15 / 1.2 / 1.3 | ×1.3 / 1.4 / 1.6 |
+  | Score multiplier | ×1 | ×1 | ×1.2 | ×1.5 |
+  | Time bonus / heart bonus | 0.5 / 10 | 1 / 20 | 1.5 / 30 | 2 / 50 |
+
+- **Objectives:** the castle plate opens only when both are met:
+  - **Collection:** the order (Nori, Avocado, Shrimp).
+  - **Score:** the preset's target.
+  - Then roll onto the plate to win. Time-out or zero hearts loses. Retry reloads the scene. All of this is the existing GameManager flow.
+- **Score:**
+  - Collectible points × multiplier, plus a first-find bonus per type (diversity).
+  - Full set of all four types: +100.
+  - Each order ingredient: +30.
+  - On delivery: remaining time × bonus plus hearts × bonus.
+  - The rare reward (Kin-Temari) is shown on the results screen.
+  - About 1,465 points are available on Normal before the delivery bonus.
+- **HUD** (`ChallengeHUD`, provisional, built at runtime under the existing HUD canvas with `UiTheme`):
+  - Top right, under the hearts: difficulty, score / target, and order, treasures and rare progress. The line turns to "Serve it on the castle plate!" when the plate opens.
+  - A "+points" pop-up.
+  - Air Jump and Air Dash pips at the bottom centre.
+- **Results:** the existing end screen with Challenge text: score, treasures, rare, types and delivery bonus. Buttons are Play Again and Main Menu.
+- **Validated (Unity MCP, Play Mode, Normal):**
+  - 240 s, 5/5 hearts, 46 collectibles, 4 Wasabi, runtime NavMesh ready.
+  - Collecting a petal gave +10. Kin-Temari gave +250 and rare 1/1.
+  - With the gate closed the plate stayed shut after the full order; opening the gate with score ≥ 300 opened it.
+  - Delivery went to Won (+340 bonus) with the Challenge results text. Screenshots show no HUD overlap.
+  - A Wanderer noticed the ball at 4 m and chased it (4.0 → 1.3 m).
+  - Retry reloaded the arena with a new session.
+  - Level01 regression: 150 s, 5 hearts, gate and provider empty, original "Order Served!" screen. Console clean.
+- **Not tested:** manual play; difficulty balance; Easy, Hard and Impossible in Play Mode; Wasabi damage with free roam off (free roam is still on in `ArenaSession.asset`, so no damage and the timer is frozen; turn `freeRoam` off to play the real challenge); Wasabi pathing on the castle and roofs; NavMesh build time in a build; Level02.
 
 ## Status
 
