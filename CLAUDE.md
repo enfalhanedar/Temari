@@ -214,6 +214,13 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - "Apply Material Map To Arena" eklendi. Wasabi görsel profilleri eklendi.
     - Font prewarm yapıldı. Senkron bilgisi UserSettings'e taşındı.
     - Terrain tavanı 32 → 48 m yapıldı ve otomatik genişliyor. Yerleşim değişmedi.
+  - **2026-12-16 yapışkan pirinç görünümü:** `TemariSoftBody`'ye `SoftBodySettings.riceMass` modu eklendi.
+    - Varsayılan kapalı; yalnız `SoftBodySettings_Arena`'da açık. Level01 orijinal yolda.
+    - Yalnız görseldir: kalıcı alt sıkışma, yerel çarpma ezilmesi, tane tane yassılma ve gecikmeli toparlanma, organik uzama.
+    - Değerler geçicidir. Ayrıntı `SE417_ARENA.md` "Sticky rice soft body".
+  - **2026-12-17 pirinç kafesi v2 (deneysel, onay bekliyor):** `riceLattice` ile global elipsoid ölçek yerine viskoelastik hacimsel kafes.
+    - Yalnız arenada açık. Kapalıyken v1, `riceMass` kapalıyken orijinal yol çalışır.
+    - Ayrıntı `SE417_ARENA.md` "Sticky rice lattice v2".
   - **2026-12-16 Git akışı:** kişisel dallar kaldırıldı; iki geliştirici de doğrudan `se417/arena`'da çalışıyor (bkz. "SE417 işbirliği").
 
 - **Git (2026-12-12):** Önceki tüm Level01 çalışması (Faz 8 makisu tezgâhı, yumuşak top, pirinç topu fiziği, v11 entegrasyonu) checkpoint commit `42ad275` ile, hareketli senbei `23546ac` ile `origin/main`'de. İki commit'teki Claude co-author satırı kullanıcı onayıyla kaldırıldı (içerik, yazar ve tarih aynı; force-with-lease). Eski haller yalnız yerel `backup/before-trailer-removal` dalında (`d202e6f`), GitHub'a gönderilmedi.

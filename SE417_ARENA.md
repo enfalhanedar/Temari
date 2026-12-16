@@ -598,6 +598,107 @@ Challenge Mode only. The user's tuned `TemariSettings_Arena` and `RiceBallPhysic
 - **Not tested:** manual feel, mochi chains, air jump and air dash timing, kickers, and the camera feel.
 - Backup: `../Blender/backups/Unity_SE417_before_jump_arc_20261216_201551/`.
 
+### Sticky rice soft body (2026-12-16, values temporary, for manual tuning)
+
+The soft body now reads as a mass of sticky cooked rice rather than an elastic sphere.
+
+- **Scope:**
+  - This is an extension of `TemariSoftBody`; nothing was rebuilt.
+  - It is turned on by `SoftBodySettings.riceMass`, which is on only in `SoftBodySettings_Arena.asset`. It is off by default, so Level01's `SoftBodySettings.asset` keeps the original code path.
+  - It is visual only. Rigidbody, collider, movement, jump height and momentum are unchanged.
+- **What changes when `riceMass` is on:**
+  - **Persistent bottom compression:** `restCompression` is added to the contact flatten. It does not fade with speed.
+  - **Local impacts:** the uniform ellipsoid squash is replaced by up to 4 local dents.
+    - Each dent follows the contact normal, turned toward the impact direction (`impactDirectionBlend`).
+    - The contact side stays in place while the mass settles toward it and spreads sideways. The upper part moves as a whole, so its silhouette stays round.
+    - Walls make their own dents.
+    - A dent rises over `impactAttackTime` and recovers over `impactRecoveryTime` without oscillating.
+  - **Grains:**
+    - The 760 grain islands of the rice mesh (sub-meshes 1–3; sub-mesh 0 is the core) flatten along the compression direction and spread sideways near the contact (`grainSquash`, `grainSpread`, `grainResponse`).
+    - Each grain recovers with its own delay (`grainRecoveryTime` × (1 + `grainRecoveryJitter` × random)). Grains squashed at the bottom are carried up as the ball rolls and open slowly.
+    - Each grain deforms around its own centre, so no gaps open.
+  - **Organic stretch:**
+    - The leading side stretches more than the trailing side (`stretchAsymmetry`).
+    - The stretch varies smoothly across the surface with a low-frequency noise fixed to the ball (`organicStretch`). Grains use the noise value at their centre, so they stay whole.
+  - **Toppings:** they use the same smooth field as the rice, so they stay on the surface. The ground-plane flatten is the original one.
+- **Inspector:** `SoftBodySettings_Arena` → the headers "Pirinç kütlesi", "Pirinç taneleri" and "Organik uzama".
+- **Brief validation (Unity MCP, arena Play Mode, simulated input, toppings shown temporarily):**
+  - **At rest:** the top drops 6.0 cm, the bottom rises 1.2 cm, and the width is unchanged (ball scale 1.46, visual radius 0.76 m).
+  - **Rolling at 13 m/s:** stretch 0.12.
+  - **Landing:** the peak dent is 0.13. The top drops at most 15 cm and comes back without overshoot in about 0.4 s.
+  - **Dash:** stretch 0.11.
+  - **Bounds:** the largest vertex displacement is 0.21 m. The collider radius and mass are unchanged.
+  - **Topping attachment, measured against grain centres during a standing jump:**
+
+    | | Upper surface | Side touching the ground |
+    |---|---|---|
+    | Original mode | 0.57 cm | 4.4 cm |
+    | Rice mode | 0.66 cm | 5.3 cm |
+
+    The ground-side value comes from the existing ground-plane flatten in both modes.
+  - **Cost (editor):** 2.07 ms per frame, against 1.34 ms for the original path.
+  - **Visual:** close-ups at rest show flattened, spread grains at the contact, no gaps and no clipping. The Console is clean.
+  - **Level01 regression:** `riceMass` is off and the original ellipsoid squash runs. The Console is clean.
+- **Not tested:**
+  - Manual feel with keyboard input.
+  - Wall impacts in isolation.
+  - Soy coating together with rice mode (the soy sauce bowl exists only in Level01).
+  - High speeds: at 13 m/s most grains still show a little residual squash.
+- **Tuning hints:**
+  - Lower `restCompression` if the resting squash looks heavy.
+  - Shorten `grainRecoveryTime` or `grainResponse` if rolling looks too uniformly flattened.
+  - Lower `impactRecoveryTime` for a firmer ball.
+- **Backup:** `../Blender/backups/Unity_SE417_before_rice_softbody_20261216_232315/`.
+
+### Sticky rice lattice v2 (2026-12-17, experimental, awaiting approval)
+
+v1 still read as an ellipsoid on repeated jumps: its `AxisScale` stretch (including the vertical air stretch) scaled the whole ball. v2 replaces that path with a stateful volumetric field.
+
+- **Scope and fallback:**
+  - On when `riceMass` **and** `riceLattice` are on. Only `SoftBodySettings_Arena` has both on.
+  - `riceLattice` off → the v1 rice path. `riceMass` off → the original path. Level01 is unchanged and was checked.
+  - Visual only. Rigidbody, colliders and movement are unchanged; the lattice only reads contacts and velocity.
+  - Code: `TemariSoftBodyLattice.cs` (partial class of `TemariSoftBody`). v1 code and the original `Apply()` are untouched.
+- **Architecture:**
+  - **No global scaling.** The lattice path applies no ellipsoid or axis scale anywhere.
+  - **Lattice:** 162 nodes (subdivision-2 icosphere) fixed to the ball. Each node has an offset, a velocity, a plastic memory, a compression value and an adhesion anchor. Overdamped springs run in 1/120 s substeps.
+  - **Inertia from Δv:** an impact makes the leading side lag (the mass keeps travelling into the ground; `inertia`). A launch makes the trailing side lag (`launchInertia`). Δv is measured against gravity, so free fall causes no deformation.
+  - **Per substep:**
+    - cohesion between neighbours;
+    - volume correction along normals, biased to the lower sides when grounded (`lowerSpreadBias`), so a crushed top bulges the lower body sideways;
+    - contact planes from real collision points, so the surface flattens only where it touches;
+    - ground adhesion: bottom nodes stay anchored briefly at takeoff and release late (`adhesion*`).
+  - **Viscoelastic memory:** part of each deformation is kept as plastic memory (`residualAmount`). It builds over `residualAttackTime` and fades over `residualRecoveryTime`, so a landing leaves a short, subtle residual sag.
+  - **Rest sag** (`restSag`, `sagReach`) and small velocity-trailing tails (`airTail`, `rollTail`, `dashTail`) replace the old axis stretch.
+  - **Grains:** the 760 grain islands are carried by the field at their centre, tilted with the local surface (`grainTilt`), twisted (`grainTwist`) and squashed or spread by a viscoelastic per-grain state driven by local compression (`grainCompressionRef`). They move as rigid-ish grains, not as scaled copies.
+  - **Other vertices and toppings:** skinned to the 6 nearest nodes, so toppings stay on the surface.
+- **Inspector:** `SoftBodySettings_Arena` → header "Pirinç kafesi v2". Arena values (temporary): `inertia` 1.3, `launchInertia` 0.4, `restSag` 0.1, `cohesion` 0.12, `latticeDamping` 1.1, `volumeStiffness` 0.6, `maxOffset` 0.42, `airTail` 0.01, `grainCompressionRef` 0.06. The rest are the code defaults.
+- **Visual validation (Unity MCP, arena Play Mode, simulated input):** close-up contact sheets in `Library/ClaudeCaptures/rice_v2d/` (`1_rest`, `2_roll`, `3_jumps`, `4_land`, `5_dash`, `6_toppings`). A red circle marks the undeformed radius. Visual radius R = 75.6 cm.
+
+  | Case | Top / bottom / width change | What the sheet shows |
+  |---|---|---|
+  | Rest | −13 / +3 / +3 cm | Sagging, slightly pear-shaped mass with a heavier lower body. |
+  | Landing (3 m drop) | peak −19 / +3 / +5 cm, settles to −13 cm in ~0.3 s | Flat-topped crush and side bulge, then a slow settle with no bounce or wobble. |
+  | Repeated jumps | top −15…+5, width −9…+4 cm, different each jump | Irregular silhouettes; no repeated ellipsoid. Short lag at takeoff. |
+  | Dash | width −12…+5 cm | Front compresses, then the mass catches up. |
+  | Toppings | — | Shrimp, avocado and nori stay attached at rest, during a jump and after a drop. |
+
+- **Cost (editor):** 2.87 ms per `ApplyLattice` call (v1 2.07 ms, original 1.34 ms).
+- **Level01 regression:** `riceMass` and `riceLattice` are off, the lattice is not built, movement works and the Console is clean.
+- **Not tested:**
+  - Manual feel with keyboard input.
+  - Wall impacts in isolation.
+  - Steep slopes.
+  - Long sessions (memory build-up).
+  - A build: the cost was measured only in the editor.
+- **Tuning hints:**
+  - Weak landing crush → raise `inertia`.
+  - Too saggy at rest → lower `restSag`.
+  - Not enough side bulge → raise `volumeStiffness` or `lowerSpreadBias`.
+  - Too much lingering shape → shorten `residualRecoveryTime` or lower `residualAmount`.
+  - Too much takeoff lag → lower `adhesionStrength`.
+- **Backup:** `../Blender/backups/Unity_SE417_before_rice_lattice_20261217_001755/`.
+
 ## Gameplay content (2026-12-16, autonomous session phase 4)
 
 Values are provisional. Setup: **Temari > SE417 > Setup Challenge Content (level owner, once)**. It never overwrites existing assets, and if `Arena_Challenge` already exists it leaves the scene alone, so hand placement is kept. Backup: `../Blender/backups/Unity_SE417_before_challenge_*/`.

@@ -10,9 +10,15 @@ using UnityEngine;
 /// Rigidbody, collider ve hareket değişmez. Ayarlar SoftBodySettings asset'indedir.
 /// Mesh'lerin Read/Write ayarı açık olmalıdır; kapalı olan mesh atlanır (uyarı verilir).
 /// Temari objesine eklenir; her levelde çalışır.
+/// Pirinç kütlesi modu (SoftBodySettings.riceMass, varsayılan kapalı): elipsoid ezilme yerine temas noktasında yerel
+/// sıkışma (üst siluet yuvarlak kalır), kalıcı alt sıkışma, tane tane yassılma/yayılma ve gecikmeli toparlanma,
+/// organik uzama. Malzemeler aynı yumuşak alanla deforme edildiği için yüzeyde kalır.
+/// Pirinç kafesi v2 (riceMass + riceLattice; TemariSoftBodyLattice.cs): global elipsoid ölçek yerine topa bağlı
+/// 162 düğümlü viskoelastik kafes (yerel sıkışma, yanlara kütle yayılması, plastik hafıza, kalkışta yapışma).
+/// riceLattice kapalıyken v1 pirinç yolu, riceMass kapalıyken orijinal yol çalışır.
 /// </summary>
 [RequireComponent(typeof(Rigidbody))]
-public class TemariSoftBody : MonoBehaviour
+public partial class TemariSoftBody : MonoBehaviour
 {
     [SerializeField] SoftBodySettings settings;
     [Tooltip("Deforme edilecek görsellerin kökü. Boşsa topun kendi görseli ve 'ToppingAnchor' (yemek modeli ve malzemeler) kullanılır.")]
@@ -25,7 +31,20 @@ public class TemariSoftBody : MonoBehaviour
         public Mesh original, mesh;
         public Vector3[] rest, restNormals, verts, normals;
         public bool atRest = true;
+        public float[] noise;   // pirinç kütlesi: topa sabit, yavaş değişen gürültü (-1..1)
     }
+
+    // ------------------------------------------------------------------ pirinç kütlesi durumu
+    struct Dent { public Vector3 normal; public float amount, goal; }
+    const int MaxDents = 4;
+    readonly Dent[] dents = new Dent[MaxDents];
+    bool riceBuilt;
+    Target riceTarget;
+    int[] grainOf;               // köşe -> tane (-1: çekirdek)
+    Vector3[] grainRest;         // tane merkezi (mesh uzayı)
+    Vector3[] grainNormal;       // tanenin sıkışma yönü (mesh uzayı)
+    float[] grainState, grainLag;
+    float grainMax;
 
     readonly List<Target> targets = new List<Target>();
     Rigidbody rb;
@@ -88,6 +107,10 @@ public class TemariSoftBody : MonoBehaviour
         stretch = stretchVel = Vector3.zero;
         squash = squashVel = 0f;
         contactWeight = 0f;
+        System.Array.Clear(dents, 0, dents.Length);
+        if (grainState != null) System.Array.Clear(grainState, 0, grainState.Length);
+        grainMax = 0f;
+        ResetLattice();
     }
 
     // ------------------------------------------------------------------ kurulum
@@ -157,7 +180,69 @@ public class TemariSoftBody : MonoBehaviour
         float amount = (speed - settings.impactThreshold) * settings.impactSquash;
         if (amount <= 0f) return;
         if (n.y < 0.5f) amount *= settings.wallSquashScale;
-        Kick(n, Mathf.Min(amount, settings.maxSquash));
+        amount = Mathf.Min(amount, settings.maxSquash);
+        if (settings.riceMass && settings.riceLattice) return;   // v2: çarpma, hız değişiminden ve temas düzlemlerinden okunur
+        if (settings.riceMass)
+        {
+            // Sıkışma ekseni temas normalinden çarpma yönüne doğru döner.
+            Vector3 dir = n;
+            Vector3 rv = c.relativeVelocity;
+            if (rv.sqrMagnitude > 0.01f)
+            {
+                rv.Normalize();
+                if (Vector3.Dot(rv, n) < 0f) rv = -rv;
+                dir = Vector3.Slerp(n, rv, settings.impactDirectionBlend).normalized;
+            }
+            AddDent(dir, amount);
+            return;
+        }
+        Kick(n, amount);
+    }
+
+    /// <summary>Pirinç kütlesi: çarpma yönündeki yerel sıkışmaya ekler (yakın yönler birleşir).</summary>
+    void AddDent(Vector3 normal, float amount)
+    {
+        int slot = -1;
+        float best = 0.8f;
+        for (int i = 0; i < MaxDents; i++)
+        {
+            if (dents[i].amount + dents[i].goal < 1e-4f) continue;
+            float d = Vector3.Dot(dents[i].normal, normal);
+            if (d > best) { best = d; slot = i; }
+        }
+        if (slot >= 0)
+        {
+            Dent e = dents[slot];
+            float w = Mathf.Max(e.amount, 1e-4f);
+            e.normal = (e.normal * w + normal * amount).normalized;
+            e.goal = Mathf.Max(e.goal, Mathf.Max(e.amount, amount));
+            dents[slot] = e;
+            return;
+        }
+        slot = 0;
+        for (int i = 1; i < MaxDents; i++) if (dents[i].amount + dents[i].goal < dents[slot].amount + dents[slot].goal) slot = i;
+        dents[slot] = new Dent { normal = normal, amount = 0f, goal = amount };
+    }
+
+    void UpdateDents(float dt)
+    {
+        float attack = 1f - Mathf.Exp(-dt / settings.impactAttackTime);
+        float decay = Mathf.Exp(-dt / settings.impactRecoveryTime);
+        for (int i = 0; i < MaxDents; i++)
+        {
+            Dent e = dents[i];
+            if (e.goal > 0f)
+            {
+                e.amount += (e.goal - e.amount) * attack;
+                if (e.amount >= e.goal * 0.92f) e.goal = 0f;   // tepeye ulaştı: salınımsız geri dönüş başlar
+            }
+            else
+            {
+                e.amount *= decay;
+                if (e.amount < 1e-4f) e.amount = 0f;
+            }
+            dents[i] = e;
+        }
     }
 
     void OnCollisionStay(Collision c) => Collect(c);
@@ -169,6 +254,7 @@ public class TemariSoftBody : MonoBehaviour
             Vector3 n = c.GetContact(i).normal;
             // Destek normali: en çok yukarı bakan temas (yer). Yalnız duvar varsa o kullanılır.
             if (n.y > pendingBestY) { pendingBestY = n.y; pendingNormal = n; }
+            RecordContact(c.GetContact(i).point, n);
         }
         lastContactTime = Time.time;
     }
@@ -207,7 +293,18 @@ public class TemariSoftBody : MonoBehaviour
 
         UpdateContact(dt);
         UpdateSprings(dt);
-        Apply();
+        if (settings.riceMass && settings.riceLattice)
+        {
+            if (!riceBuilt) BuildRice();
+            ApplyLattice(dt);
+        }
+        else if (settings.riceMass)
+        {
+            if (!riceBuilt) BuildRice();
+            UpdateDents(dt);
+            ApplyRice(dt);
+        }
+        else Apply();
     }
 
     void UpdateContact(float dt)
@@ -366,6 +463,344 @@ public class TemariSoftBody : MonoBehaviour
                             mx = mx * inv + (nx - mx * inv) * w;
                             my = my * inv + (ny - my * inv) * w;
                             mz = mz * inv + (nz - mz * inv) * w;
+                        }
+                    }
+                }
+                verts[i] = new Vector3(qx, qy, qz);
+                if (hasNormals)
+                {
+                    float inv = 1f / Mathf.Sqrt(mx * mx + my * my + mz * mz + 1e-12f);
+                    nn[i] = new Vector3(mx * inv, my * inv, mz * inv);
+                }
+            }
+            t.mesh.SetVertices(verts);
+            if (nn != null) t.mesh.SetNormals(nn);
+            t.atRest = false;
+        }
+    }
+
+    // ------------------------------------------------------------------ pirinç kütlesi
+
+    /// <summary>Taneleri (bağlı köşe adaları) ve her parça için topa sabit gürültüyü bir kez hazırlar.</summary>
+    void BuildRice()
+    {
+        riceBuilt = true;
+        foreach (Target t in targets)
+        {
+            if (t.original.subMeshCount < 2 || t.filter.GetComponentInParent<ToppingPart>() != null) continue;
+            if (riceTarget == null || t.rest.Length > riceTarget.rest.Length) riceTarget = t;
+        }
+        if (riceTarget != null) BuildGrains(riceTarget);
+
+        // Gürültü topun kendi uzayında hesaplanır: top döndükçe desen yüzeyle birlikte döner.
+        Matrix4x4 toBall = transform.worldToLocalMatrix;
+        float inv = 1f / Mathf.Max(0.05f, radius);
+        foreach (Target t in targets)
+        {
+            Matrix4x4 m = toBall * t.filter.transform.localToWorldMatrix;
+            t.noise = new float[t.rest.Length];
+            for (int i = 0; i < t.rest.Length; i++)
+            {
+                // Tane köşeleri tanenin merkezini kullanır: tane bütün halinde kayar, aralık açılmaz.
+                Vector3 p = t == riceTarget && grainOf[i] >= 0 ? grainRest[grainOf[i]] : t.rest[i];
+                t.noise[i] = Noise(m.MultiplyPoint3x4(p) * inv);
+            }
+        }
+    }
+
+    static float Noise(Vector3 q)
+    {
+        // Düşük frekanslı, sürekli: komşu taneler benzer değer alır (topaklı ama kopuksuz).
+        float a = Mathf.Sin(q.x * 2.7f + 1.3f) * Mathf.Sin(q.y * 3.1f + 0.7f);
+        float b = Mathf.Sin(q.z * 2.3f + 2.1f) * Mathf.Sin((q.x + q.y) * 1.9f + 0.4f);
+        return (a + b) * 0.5f;
+    }
+
+    void BuildGrains(Target t)
+    {
+        Mesh m = t.original;
+        Vector3[] v = t.rest;
+        int count = v.Length;
+        var parent = new int[count];
+        for (int i = 0; i < count; i++) parent[i] = i;
+        int Find(int a) { while (parent[a] != a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; }
+        void Union(int a, int b) { a = Find(a); b = Find(b); if (a != b) parent[a] = b; }
+
+        // Alt mesh 0 pirincin çekirdeğidir (tane değil); diğer alt mesh'lerdeki bağlı adalar tanedir.
+        var core = new bool[count];
+        for (int s = 0; s < m.subMeshCount; s++)
+        {
+            int[] tris = m.GetTriangles(s);
+            if (s == 0) { foreach (int i in tris) core[i] = true; continue; }
+            for (int i = 0; i < tris.Length; i += 3) { Union(tris[i], tris[i + 1]); Union(tris[i + 1], tris[i + 2]); }
+        }
+        var weld = new Dictionary<Vector3Int, int>();
+        for (int i = 0; i < count; i++)
+        {
+            if (core[i]) continue;
+            Vector3Int key = Vector3Int.RoundToInt(v[i] * 10000f);
+            if (weld.TryGetValue(key, out int j)) Union(i, j); else weld[key] = i;
+        }
+
+        grainOf = new int[count];
+        var map = new Dictionary<int, int>();
+        var sums = new List<Vector3>();
+        var counts = new List<int>();
+        for (int i = 0; i < count; i++)
+        {
+            if (core[i]) { grainOf[i] = -1; continue; }
+            int root = Find(i);
+            if (!map.TryGetValue(root, out int g)) { g = sums.Count; map[root] = g; sums.Add(Vector3.zero); counts.Add(0); }
+            grainOf[i] = g;
+            sums[g] += v[i]; counts[g]++;
+        }
+        int n = sums.Count;
+        grainRest = new Vector3[n];
+        grainNormal = new Vector3[n];
+        grainState = new float[n];
+        grainLag = new float[n];
+        var random = new System.Random(5113);
+        for (int g = 0; g < n; g++)
+        {
+            grainRest[g] = sums[g] / counts[g];
+            grainNormal[g] = grainRest[g].sqrMagnitude > 1e-8f ? grainRest[g].normalized : Vector3.up;
+            grainLag[g] = (float)random.NextDouble();
+        }
+    }
+
+    /// <summary>0..1: temas noktasından (h = 1) yukarı doğru azalan yerel ağırlık.</summary>
+    static float Reach(float h, float h0, float invSpan, float power)
+    {
+        float w = (h - h0) * invSpan;
+        if (w <= 0f) return 0f;
+        if (w >= 1f) return 1f;
+        return Mathf.Pow(w, power);
+    }
+
+    /// <summary>Her tanenin sıkışma hedefi: hızlı yassılır, kendi gecikmesiyle yavaşça toparlanır.</summary>
+    void UpdateGrains(float dt, Vector3 center, Vector3 support, float flat, float h0, float invSpan)
+    {
+        grainMax = 0f;
+        if (riceTarget == null || grainState == null) return;
+        Transform tr = riceTarget.filter.transform;
+        Matrix4x4 l2w = tr.localToWorldMatrix, w2l = tr.worldToLocalMatrix;
+        float invR = 1f / radius, power = settings.compressionFalloff, response = settings.grainResponse;
+        float attack = 1f - Mathf.Exp(-dt / 0.025f);
+        float baseRecovery = settings.grainRecoveryTime, jitter = settings.grainRecoveryJitter;
+
+        for (int g = 0; g < grainState.Length; g++)
+        {
+            Vector3 p = l2w.MultiplyPoint3x4(grainRest[g]) - center;
+            float c = 0f;
+            Vector3 dir = Vector3.zero;
+            if (flat > 1e-4f)
+            {
+                float w = Reach(-Vector3.Dot(p, support) * invR, h0, invSpan, power) * flat;
+                c += w; dir += support * w;
+            }
+            for (int k = 0; k < MaxDents; k++)
+            {
+                if (dents[k].amount <= 1e-4f) continue;
+                float w = Reach(-Vector3.Dot(p, dents[k].normal) * invR, h0, invSpan, power) * dents[k].amount;
+                c += w; dir += dents[k].normal * w;
+            }
+            float target = Mathf.Clamp01(c * response);
+            float s = grainState[g];
+            if (target > s)
+            {
+                s += (target - s) * attack;
+                if (dir.sqrMagnitude > 1e-10f) grainNormal[g] = w2l.MultiplyVector(dir).normalized;
+            }
+            else if (s > 0f)
+            {
+                // Toparlanma: sıkışma yönü mesh'e bağlı kalır; top dönerken ezik taneler yukarı taşınıp yavaşça açılır.
+                float tau = baseRecovery * (1f + jitter * grainLag[g]);
+                s = target + (s - target) * Mathf.Exp(-dt / tau);
+                if (s < 1e-3f) s = 0f;
+            }
+            grainState[g] = s;
+            if (s > grainMax) grainMax = s;
+        }
+    }
+
+    void ApplyRice(float dt)
+    {
+        Vector3 center = transform.position + VisualOffset;
+        float speed = rb.velocity.magnitude;
+        float support = contactWeight * (1f - Mathf.Clamp01(FloatWeight));
+        // Kalıcı alt sıkışma hızdan bağımsızdır; eski yassılma hızla azalmaya devam eder.
+        float flat = (settings.contactFlatten * Mathf.Lerp(1f, 0.4f, Mathf.Clamp01(speed * settings.flattenSpeedFalloff)) +
+                      settings.restCompression) * support;
+        float stretchAmount = stretch.magnitude;
+        Vector3 n = supportNormal;
+
+        float reach = settings.compressionReach;
+        float h0 = 1f - 2f * reach, invSpan = 1f / (2f * reach), power = settings.compressionFalloff;
+        UpdateGrains(dt, center, n, flat, h0, invSpan);
+
+        bool anyDent = false;
+        for (int k = 0; k < MaxDents; k++) if (dents[k].amount > 1e-4f) anyDent = true;
+        if (flat < 1e-4f && stretchAmount < 1e-4f && !anyDent && grainMax < 1e-3f)
+        {
+            foreach (Target t in targets) if (!t.atRest) Restore(t);
+            return;
+        }
+
+        float sink = flat * radius;
+        Vector3 plane = center - n * radius;
+        float band = settings.contactSoftness * radius;
+        Vector3 axis = stretchAmount > 1e-4f ? stretch / stretchAmount : Vector3.up;
+        float asym = settings.stretchAsymmetry, organic = settings.organicStretch;
+        float perp = 1f / Mathf.Sqrt(1f + stretchAmount);
+        float spread = settings.localSpread, bulge = settings.contactBulge, blend = settings.flattenNormalBlend;
+        float gSquash = settings.grainSquash, gSpread = settings.grainSpread;
+        Matrix4x4 stretchMatrix = stretchAmount > 1e-4f ? AxisScale(axis, 1f + stretchAmount) : Matrix4x4.identity;
+
+        var dn = new Vector3[MaxDents];
+        var da = new float[MaxDents];
+
+        foreach (Target t in targets)
+        {
+            if (t.renderer == null || !t.renderer.enabled || !t.filter.gameObject.activeInHierarchy) continue;
+            Transform tr = t.filter.transform;
+            Matrix4x4 w2l = tr.worldToLocalMatrix, l2w = tr.localToWorldMatrix;
+            Vector3 nl = w2l.MultiplyVector(n);
+            float toLocal = nl.magnitude;
+            nl /= toLocal;
+            float R = radius * toLocal, invR = 1f / R;
+            Vector3 c0 = w2l.MultiplyPoint3x4(center);              // deformasyon merkezi
+            Vector3 cl = w2l.MultiplyPoint3x4(center - n * sink);   // ağırlıkla çökmüş merkez
+            Vector3 al = w2l.MultiplyVector(axis).normalized;
+            Vector3 pl = w2l.MultiplyPoint3x4(plane);
+            float b = band * toLocal, invB = 1f / b;
+            float planeD = Vector3.Dot(pl, nl);
+            bool flatten = sink > 1e-5f;
+
+            int dc = 0;
+            for (int k = 0; k < MaxDents; k++)
+            {
+                if (dents[k].amount <= 1e-4f) continue;
+                dn[dc] = w2l.MultiplyVector(dents[k].normal).normalized;
+                da[dc] = dents[k].amount * R;
+                dc++;
+            }
+
+            // Normaller için yaklaşık dönüşüm: ortalama uzama (tane ve temas düzeltmeleri ayrıca uygulanır).
+            Matrix4x4 nm = (w2l * stretchMatrix * l2w).inverse.transpose;
+            bool grains = t == riceTarget && grainOf != null && grainMax >= 1e-3f;
+            bool doStretch = stretchAmount > 1e-4f;
+
+            Vector3[] rest = t.rest, verts = t.verts, rn = t.restNormals, nn = t.normals;
+            float[] noise = t.noise;
+            bool hasNormals = nn != null;
+
+            // Sıcak döngü (~15 bin köşe/kare): Vector3 operatörleri yerine yerel float'lar.
+            float c0x = c0.x, c0y = c0.y, c0z = c0.z, clx = cl.x, cly = cl.y, clz = cl.z;
+            float ax = al.x, ay = al.y, az = al.z;
+            float n00 = nm.m00, n01 = nm.m01, n02 = nm.m02, n10 = nm.m10, n11 = nm.m11, n12 = nm.m12, n20 = nm.m20, n21 = nm.m21, n22 = nm.m22;
+            float spreadInvR = spread * invR;
+
+            for (int i = 0; i < rest.Length; i++)
+            {
+                Vector3 r = rest[i];
+                float rx = r.x, ry = r.y, rz = r.z, ox = 0f, oy = 0f, oz = 0f;
+                if (hasNormals) { Vector3 o = rn[i]; ox = o.x; oy = o.y; oz = o.z; }
+
+                // 1) Tane: sıkışma yönünde yassılır, yüzey boyunca yayılır (tane merkezi yerinde kalır).
+                if (grains)
+                {
+                    int g = grainOf[i];
+                    if (g >= 0)
+                    {
+                        float s = grainState[g];
+                        if (s > 1e-3f)
+                        {
+                            Vector3 gn = grainNormal[g], gc = grainRest[g];
+                            float gx = gn.x, gy = gn.y, gz = gn.z;
+                            float dx = rx - gc.x, dy = ry - gc.y, dz = rz - gc.z;
+                            float dd = dx * gx + dy * gy + dz * gz;
+                            float sq = -dd * s * gSquash, sp = s * gSpread;
+                            rx = gc.x + dx + gx * sq + (dx - gx * dd) * sp;
+                            ry = gc.y + dy + gy * sq + (dy - gy * dd) * sp;
+                            rz = gc.z + dz + gz * sq + (dz - gz * dd) * sp;
+                            if (hasNormals)
+                            {
+                                float on = ox * gx + oy * gy + oz * gz;
+                                float ti = 1f / (1f + sp), ni = on / (1f - s * gSquash);
+                                ox = (ox - gx * on) * ti + gx * ni;
+                                oy = (oy - gy * on) * ti + gy * ni;
+                                oz = (oz - gz * on) * ti + gz * ni;
+                            }
+                        }
+                    }
+                }
+
+                float px = rx - c0x, py = ry - c0y, pz = rz - c0z;
+
+                // 2) Organik uzama: ön taraf daha çok, yüzey boyunca düzensiz; dik yönlerde hacim korunur.
+                if (doStretch)
+                {
+                    float along = px * ax + py * ay + pz * az;
+                    float proj = along * invR;
+                    if (proj > 1f) proj = 1f; else if (proj < -1f) proj = -1f;
+                    float fa = 1f + stretchAmount * (1f + asym * proj) * (1f + organic * noise[i]);
+                    float ka = along * fa - along * perp;
+                    px = px * perp + ax * ka;
+                    py = py * perp + ay * ka;
+                    pz = pz * perp + az * ka;
+                }
+
+                // 3) Yerel sıkışma: temas tarafı yerinde kalır, kütle temasa doğru çöker ve yanlara yayılır;
+                //    üst taraf bütün halinde kayar, yuvarlak siluet bozulmaz.
+                for (int k = 0; k < dc; k++)
+                {
+                    Vector3 dk = dn[k];
+                    float kx = dk.x, ky = dk.y, kz = dk.z;
+                    float pd = px * kx + py * ky + pz * kz;
+                    float w = Reach(-pd * invR, h0, invSpan, power);
+                    float shift = da[k] * (1f - w);
+                    px -= kx * shift; py -= ky * shift; pz -= kz * shift;
+                    if (w > 0f)
+                    {
+                        float pd2 = pd - shift;
+                        float f = da[k] * spreadInvR * w;
+                        px += (px - kx * pd2) * f; py += (py - ky * pd2) * f; pz += (pz - kz * pd2) * f;
+                    }
+                }
+
+                float qx = clx + px, qy = cly + py, qz = clz + pz;
+                float mx = 0f, my = 0f, mz = 0f;
+                if (hasNormals)
+                {
+                    mx = n00 * ox + n01 * oy + n02 * oz;
+                    my = n10 * ox + n11 * oy + n12 * oz;
+                    mz = n20 * ox + n21 * oy + n22 * oz;
+                }
+
+                // 4) Yer düzlemi: alt taraf yumuşakça yassılır, zemine girmez (orijinal temas yassılması).
+                if (flatten)
+                {
+                    float e = planeD - (qx * nl.x + qy * nl.y + qz * nl.z);
+                    if (e > -b)
+                    {
+                        float push = e + b * Mathf.Exp(-(e + b) * invB);
+                        qx += nl.x * push; qy += nl.y * push; qz += nl.z * push;
+                        float sx = qx - pl.x, sy = qy - pl.y, sz = qz - pl.z;
+                        float a2 = sx * nl.x + sy * nl.y + sz * nl.z;
+                        sx -= nl.x * a2; sy -= nl.y * a2; sz -= nl.z * a2;
+                        float sm = Mathf.Sqrt(sx * sx + sy * sy + sz * sz);
+                        if (sm > 1e-5f)
+                        {
+                            float k = push * bulge / sm;
+                            qx += sx * k; qy += sy * k; qz += sz * k;
+                        }
+                        if (hasNormals)
+                        {
+                            float inv = 1f / Mathf.Sqrt(mx * mx + my * my + mz * mz + 1e-12f);
+                            float w = Mathf.Clamp01(push * invB) * blend;
+                            mx = mx * inv + (nl.x - mx * inv) * w;
+                            my = my * inv + (nl.y - my * inv) * w;
+                            mz = mz * inv + (nl.z - mz * inv) * w;
                         }
                     }
                 }

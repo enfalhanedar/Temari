@@ -51,4 +51,90 @@ public class SoftBodySettings : ScriptableObject
     [Header("Normaller")]
     [Tooltip("Yassılan bölgenin normalinin temas normaline yaklaşma oranı (ışıkta yassılığı gösterir).")]
     [Range(0f, 1f)] public float flattenNormalBlend = 0.5f;
+
+    [Header("Pirinç kütlesi (kapalıysa orijinal davranış)")]
+    [Tooltip("Açıkken tek parça elipsoid ezilmesi yerine temas noktasında yerel, tane tane deformasyon kullanılır. Yalnız görseldir.")]
+    public bool riceMass = false;
+    [Tooltip("Yerde dururken ve yuvarlanırken hızdan bağımsız kalıcı alt sıkışma (yarıçapa oranla).")]
+    [Range(0f, 0.15f)] public float restCompression = 0.03f;
+    [Tooltip("Yerel sıkışmanın temas noktasından ne kadar yukarı uzandığı (0.5 = ekvatora kadar). Küçükse üst siluet daha yuvarlak kalır.")]
+    [Range(0.15f, 0.8f)] public float compressionReach = 0.45f;
+    [Tooltip("Sıkışmanın temas noktasına doğru yoğunlaşması (üs). Büyüdükçe daha yerel.")]
+    [Range(1f, 4f)] public float compressionFalloff = 1.6f;
+    [Tooltip("Sıkışan kütlenin yüzey boyunca yanlara yayılma oranı (hacmi korur).")]
+    [Range(0f, 1.5f)] public float localSpread = 0.6f;
+    [Tooltip("Çarpma ezilmesinin ekseni temas normalinden çarpma yönüne ne kadar döner.")]
+    [Range(0f, 1f)] public float impactDirectionBlend = 0.3f;
+    [Tooltip("Çarpma ezilmesinin tepe değerine ulaşma süresi (s).")]
+    [Range(0.005f, 0.1f)] public float impactAttackTime = 0.03f;
+    [Tooltip("Çarpma ezilmesinin geri dönüş süresi (s). Salınım yoktur; yavaşsa daha yapışkan.")]
+    [Range(0.03f, 0.6f)] public float impactRecoveryTime = 0.16f;
+
+    [Header("Pirinç taneleri (pirinç kütlesi açıkken)")]
+    [Tooltip("Sıkışma bölgesindeki tanelerin temas normali boyunca yassılması.")]
+    [Range(0f, 0.8f)] public float grainSquash = 0.4f;
+    [Tooltip("Sıkışma bölgesindeki tanelerin yüzey boyunca yayılması.")]
+    [Range(0f, 0.8f)] public float grainSpread = 0.25f;
+    [Tooltip("Sıkışma miktarının tane tepkisine çevrilme oranı. Büyüdükçe taneler daha az sıkışmayla tam yassılır.")]
+    [Range(1f, 40f)] public float grainResponse = 8f;
+    [Tooltip("Tanelerin eski şekline dönme süresi (s). Top döndükçe ezilen taneler yukarı taşınıp yavaşça toparlanır.")]
+    [Range(0.02f, 1f)] public float grainRecoveryTime = 0.22f;
+    [Tooltip("Taneler arasında toparlanma süresi farkı (0 = hepsi aynı anda).")]
+    [Range(0f, 1.5f)] public float grainRecoveryJitter = 0.7f;
+
+    [Header("Organik uzama (pirinç kütlesi açıkken)")]
+    [Tooltip("Uzamanın yüzey boyunca düzensizliği (topaklı, eşit olmayan uzama).")]
+    [Range(0f, 1f)] public float organicStretch = 0.35f;
+    [Tooltip("Ön tarafın arka taraftan fazla uzaması (damla biçimi).")]
+    [Range(0f, 0.8f)] public float stretchAsymmetry = 0.25f;
+
+    [Header("Pirinç kafesi v2 (pirinç kütlesi açıkken; kapalıysa v1 kullanılır)")]
+    [Tooltip("Açıkken topa bağlı hacimsel bir kafes (162 düğüm) kullanılır: hafızalı, yapışkan, yerel deformasyon. Elipsoid ölçekleme yoktur. Kapalıysa önceki pirinç kütlesi (v1) çalışır.")]
+    public bool riceLattice = false;
+    [Tooltip("Düğümlerin hedef şekle dönme sertliği (1/s²). Büyüdükçe daha sıkı pirinç.")]
+    [Range(40f, 1200f)] public float latticeStiffness = 260f;
+    [Tooltip("Sönüm oranı. 1 ve üstü salınımsızdır (jöle etkisi olmaz).")]
+    [Range(0.8f, 3f)] public float latticeDamping = 1.25f;
+    [Tooltip("Hız değişiminde (iniş, zıplama, dash, çarpma) kütlenin geride kalma oranı.")]
+    [Range(0f, 1.5f)] public float inertia = 0.55f;
+    [Tooltip("Kendi itişiyle hızlanmada (zıplama, dash, boost) arka tarafın geride kalıp uzama oranı. Çarpmalarda 'inertia' kullanılır.")]
+    [Range(0f, 1.5f)] public float launchInertia = 0.35f;
+    [Tooltip("Yerdeyken hacim düzeltmesinin alt yanlarda toplanma oranı (taşan kütle yanlara yayılır; üst siluet yuvarlak kalır).")]
+    [Range(0f, 1f)] public float lowerSpreadBias = 0.8f;
+    [Tooltip("Yerde kütlenin kendi ağırlığıyla çökmesi (yarıçapa oranla). Alt taraf sıkışır, üst taraf bütün halinde iner.")]
+    [Range(0f, 0.2f)] public float restSag = 0.07f;
+    [Tooltip("Çökmenin alt taraftan ne kadar yukarı yayıldığı (0..1, 0.5 = ekvator). Üstü bütün halinde iner.")]
+    [Range(0.2f, 1f)] public float sagReach = 0.55f;
+    [Tooltip("Sıkışan hacmin yanlara yeniden dağılma gücü (yaklaşık hacim korunur).")]
+    [Range(0f, 1f)] public float volumeStiffness = 0.55f;
+    [Tooltip("Komşu düğümlerin birbirini izlemesi (kohezyon). Büyüdükçe daha bütünlüklü, daha az yerel.")]
+    [Range(0f, 0.6f)] public float cohesion = 0.2f;
+    [Tooltip("Deformasyonun hafızaya geçen oranı: şekil hemen tam toparlanmaz, kısa süre iz kalır.")]
+    [Range(0f, 0.8f)] public float residualAmount = 0.4f;
+    [Tooltip("Deformasyonun hafızaya geçme süresi (s).")]
+    [Range(0.02f, 0.6f)] public float residualAttackTime = 0.12f;
+    [Tooltip("Hafızadaki izin silinme süresi (s). Uzunsa daha yapışkan, kalıcı iz.")]
+    [Range(0.1f, 3f)] public float residualRecoveryTime = 0.9f;
+    [Tooltip("Yerden kalkarken alt yüzeyin yere yapışık kalma süresi (s).")]
+    [Range(0f, 0.4f)] public float adhesionTime = 0.12f;
+    [Tooltip("Yapışmanın kopmadan önce en fazla uzayabileceği mesafe (yarıçapa oranla).")]
+    [Range(0f, 0.4f)] public float adhesionReach = 0.14f;
+    [Tooltip("Yapışma çekişinin gücü (kare başına).")]
+    [Range(0f, 1f)] public float adhesionStrength = 0.45f;
+    [Tooltip("Havada arka tarafın hız başına (m/s) geride uzaması (yarıçapa oranla). Ön taraf yuvarlak kalır.")]
+    [Range(0f, 0.05f)] public float airTail = 0.014f;
+    [Tooltip("Yerde yuvarlanırken arka tarafın hız başına uzaması.")]
+    [Range(0f, 0.03f)] public float rollTail = 0.004f;
+    [Tooltip("Dash sırasında ek arka uzama (yarıçapa oranla).")]
+    [Range(0f, 0.4f)] public float dashTail = 0.16f;
+    [Tooltip("Arka uzamanın üst sınırı (yarıçapa oranla).")]
+    [Range(0f, 0.5f)] public float maxTail = 0.24f;
+    [Tooltip("Bir düğümün en fazla kayması (yarıçapa oranla).")]
+    [Range(0.05f, 0.5f)] public float maxOffset = 0.3f;
+    [Tooltip("Tanelerin deforme yüzeyle birlikte eğilme oranı.")]
+    [Range(0f, 1.5f)] public float grainTilt = 1f;
+    [Tooltip("Tanelerin sıkışınca kendi ekseni etrafında hafifçe dönmesi (radyan).")]
+    [Range(0f, 0.6f)] public float grainTwist = 0.2f;
+    [Tooltip("Bu kadar içe kayma (yarıçapa oranla) bir taneyi tam sıkıştırır.")]
+    [Range(0.02f, 0.3f)] public float grainCompressionRef = 0.08f;
 }
