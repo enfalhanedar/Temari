@@ -153,7 +153,7 @@ Temari Challenge is a **momentum-driven Japanese fantasy playground**.
        - The user's falloff 0 and boostInAir on are kept.
      - The jump (2.0 m center rise) still cannot skip a 2.3 m mochi step.
      - Short check (Unity MCP, simulated input; editor unfocused, so timings are coarse): 9 m/s reached; W+D turned the heading 45° within 0.5 s with no speed loss; S+A reversed the direction in 0.2 s; standing jump apex 1.98 m. Console clean. Not tested: manual feel, slopes, mochi, kickers, chopsticks, Level01 (the arcade path is off there; checked by reading the code).
-2. **Terrain & world layout (Blender Phase 1)** ← current: themed landmark layout built in Blender as v03, **awaiting the user's approval; nothing applied to Unity** (see Phase 1c)
+2. **Terrain & world layout (Blender Phase 1)** ← current: themed landmark layout refined in Blender as v04, **awaiting the user's approval; nothing applied to Unity** (see Phase 1d)
 3. Gameplay relocation on the new layout: serving plate, mochi route, chopsticks, pickups; Wasabi arena variant; many collectibles and encounters (final objective and scoring TBD)
 4. Difficulty system (`Configure()` + visual menu, Easy / Normal / Hard / Impossible) and regression checks
 5. River behaviour (provisional penalties)
@@ -237,7 +237,9 @@ A grey-box spatial plan on the unchanged v02 terrain, sized from the current are
 - **Existing dressing to review later:** a garden pavilion sits at the south-west end of the village street (on the loop road); the Phase 1 relocation list above still applies.
 - **Open questions for the user:** double jump / air dash yes or no (affects only the crown and yagura roof); castle gate ramp slope (15–17°) acceptable; whether the loop road should be marked on the ground (path material) or stay implicit.
 
-## Phase 1c — Themed landmark layout (2026-12-15, Blender v03, awaiting approval)
+## Phase 1c — Themed landmark layout (2026-12-15, Blender v03, not approved)
+
+**Refined by Phase 1d (v04).** The items below still hold unless Phase 1d changes them.
 
 Replaces the Phase 1b boxes with Japanese-themed landmarks shaped around rolling, boost, mochi bounces and momentum chains. Composition and level geometry only: no final materials, no decorative detail. Nothing is applied to Unity.
 
@@ -316,6 +318,50 @@ Replaces the Phase 1b boxes with Japanese-themed landmarks shaped around rolling
 | Rock terrace and cliff pieces | Mountain, Koi Leap | Stackable, flat tops |
 | Stepping stones (river) | Sakura River | Flat-topped, mossy |
 | Stone lanterns (tōrō), stone-stair pieces | Pilgrim road | Optional, after layout approval |
+| Sori roof module (machiya) | Rooftop Village | Smooth curved tile roof with an up-turned eave; collider stays the smooth grey-box roof |
+| Musha-gaeshi ishigaki curve | Castle north waves | Concave stone face matching the quarter pipe; smooth collider |
+| Waterfall cliff + cave mouth set | Sakura River east end | Rock arc, cave walls and roof; curtain VFX separate |
+| Zen garden rocks (Hōrai group, sanzon triad, kame / tsuru) | Far bank, river | Flat walkable tops at the given heights |
+| Gravel bed edging (kerb stones) | Zen garden | Low, no gameplay |
+| Cliff vegetation (shrubs, azalea, small pines) | Mountain back, waterfall | No collider |
+
+## Phase 1d — v04 refinement (2026-12-16, Blender v04, awaiting approval)
+
+Refines v03 on the user's request. Layout and playable geometry only: final materials, waterfall VFX, collectibles and enemies are deferred. Nothing is applied to Unity; player physics unchanged.
+
+- **Files:**
+  - `Desktop/Temari_SE417_Arena_v04.blend`. Built from v02 with the v03 pipeline plus the v04 changes, because v03 had no manual edits (file time = build time). v01, v02 and v03 are unchanged.
+  - Script: `../Blender/scripts/temari_se417_v04_layout.py` (`build <v02> <v04> <report_dir>` / `preview`). It reuses `temari_se417_themed_layout.py` and overrides only the changed parts.
+  - Previews and `themed_layout.json` (with a `v04` block): `../Blender/SE417_Arena/previews/themed_v04/`.
+- **Sync:** same rules as v03. New collections `SE417_New_FarBank`, `SE417_New_ZenGarden` and `SE417_New_Waterfall`. Vegetation reuses perimeter shrub meshes as `_NOCOL` objects. Export dry run (scratch folder): 172 new meshes, 0 protected changed, the same 2 pre-existing deleted objects; all 11 materials map to existing Unity materials.
+- **Area split:** open 55.4 %, momentum 26.0 %, landmark 18.7 %. Far-bank playable area 5,482 m², of which hills 2.0 % and the gravel bed 6.9 % of the arena.
+- **Mountain Shrine back:** the smooth rear cone is gone. The back face is steep (summit 22 → ground by about 12 m from the centre) and covered by five organic rock-cliff groups with ledge gaps and 19 shrubs. The ground stays level from the cliff foot to the boundary. The pilgrim road, terraces and front side are unchanged.
+- **Rooftop Village:**
+  - The gable roofs and monoboshi decks are replaced by smooth **sori roofs**: rounded ridge, a concave run that accelerates the ball downhill, and a 0.3 m eave lip that exits at about 28°. Ridges 4.5–5.5. The collider is the smooth roof itself (40 segments, no tiles).
+  - The street is about 10.8 m eave to eave: a boost launch from one lip onto the opposite roof.
+  - The lacquered bridge now links the In1 and Out1 ridges near the gable ends.
+  - The back-lane ramp lands at the Out3 back eave. The fire tower deck is one jump above the In1 ridge. The well mochi stays; the In1 roof mochi is removed.
+- **Sakura Castle:** concept kept. The accessible route is unchanged (W/E gate ramps, inner ramp, `Mochi_01–05` stair).
+  - The north bastion and its mochi are removed. The honmaru is shortened to z −7..9. The keep moved to (−2.5, 5.5) and is narrower, so the plate (0, 10.56, 0) stays clear.
+  - **Ishigaki Wave** (x −12.5..−5.5): a musha-gaeshi quarter pipe from the ground to a 4.8 m stone ledge (needs about 8.6 m/s, boost). A mochi on the ledge bounces to the ninomaru (7.3).
+  - **Dash Wave** (x 4.5..10.5): a quarter pipe straight to the ninomaru (needs about 10.2 m/s: boost + dash at the foot). Hard optional shortcut.
+  - Required speeds use v² = 2gh; they need tuning in Unity.
+- **Far bank** (the former empty outer band, 140–300°):
+  - **Hanami Hills:** a 5 m hill (183°), a 3.6 m hill rolling down to the ford (207°) and three low swells.
+  - **Hill launch:** a curved kicker on the Hanami Hill's river face. The run-in drops from 5 m; the lip is at 2.7 m, exits at 28° and points across the 13.5 m channel to the inner bank. Fast and risky; needs Unity tuning.
+  - **Zen rock garden** (222–262°): a levelled gravel bed (material later) with three rock compositions with flat tops:
+    - a sanzon triad 1.2 / 2.6 / 4.0 (single jumps);
+    - a Hōrai group 1.5 / 3.0 / 4.5 with a mochi to the 7.4 peak;
+    - a low stone and a 3.6 standing rock with a mochi on the gravel.
+  - **Kame / Tsuru rocks** (236°): two rocks mid-river (tops +0.75 and +2.1 above the water); gaps 3.5 / 3.6 m, single jumps.
+  - **Waterfall** at the river's east end (136°): a rock-cliff arc on a raised shoulder (mostly outside the boundary); the curtain is a `_NOCOL` mesh with the river material.
+  - **Hidden cave** behind the curtain: floor 0.3, 4.3 m roof, about 9 × 7 m, rock walls. It is reserved for a future rare collectible.
+  - **Ledge path:** a shelf carved along the lobe's south shore, with stone slabs (top 0.75), runs from the far-bank meadow behind the curtain.
+- **River crossings:** the stepping stones, Koi Leap, ford and three bridges stay. New crossings: Kame / Tsuru and the hill launch.
+- **Dressing:**
+  - Boundary rocks BND 018–021, GardenWall_004 and SakuraFar_26 (all outside the boundary) now sit on the waterfall shoulder.
+  - SakuraFar_27 stands at the foot of the mountain cliffs. These two trees are reported as near the new rocks; this is intended.
+- **Still open:** Pickup_Nori is buried 3.8 m inside the mountain front, as in v03, and must move at integration. 11 planned mochi are `MochiPad_*` placeholders. The Ishigaki Wave, the Dash Wave and the hill launch need Unity tests.
 
 ## Status
 
