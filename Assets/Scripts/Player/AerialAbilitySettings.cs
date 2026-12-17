@@ -39,6 +39,16 @@ public class AerialAbilitySettings : ScriptableObject
     [Tooltip("İki hava dash'i arasındaki en kısa süre (s). Yer dash'inin bekleme süresi ayrı ve değişmez.")]
     [Min(0f)] public float airDashCooldown = 0.3f;
 
+    [Header("Hava dash'i çıkışı (0 = önceki davranış)")]
+    [Tooltip("Dash bitince fazla hızın normal hava sınırına sönme süresi (s, üstel). 0 = pirinç topu ayarındaki dashExitDecayTime.")]
+    [Min(0f)] public float airDashExitDecayTime = 0f;
+    [Tooltip("Sönme bu süre (s) içinde 0'dan tam güce kademeli başlar; dash bitişinde hız kırılması olmaz. 0 = hemen.")]
+    [Min(0f)] public float airDashExitDecayRamp = 0f;
+    [Tooltip("Dash çıkışında fazla hız varken havadaki yönlendirme çarpanı; hız sınıra indikçe 1'e döner. 1 = önceki.")]
+    [Range(0f, 1f)] public float airDashExitSteerScale = 1f;
+    [Tooltip("Dash bitince yerçekimi bu süre (s) içinde 0'dan normale çıkar (yükseklik sabit dash'ten yumuşak düşüş). 0 = hemen.")]
+    [Min(0f)] public float airDashGravityBlendTime = 0f;
+
     [Header("Yenilenme")]
     [Tooltip("Mochi'den sekince havada haklar yenilensin (mochi zinciri).")]
     public bool resetOnMochiBounce = true;

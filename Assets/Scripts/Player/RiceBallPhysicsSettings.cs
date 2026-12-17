@@ -121,4 +121,27 @@ public class RiceBallPhysicsSettings : ScriptableObject
     [Range(0f, 1f)] public float knockbackSteerScale = 0.35f;
     [Tooltip("Yerdeyken topun dönüşünün yuvarlanma dönüşüne eşitlenme oranı (her fizik adımında). 1 = sürtünme yönlendirmeye hiç karşı koymaz.")]
     [Range(0f, 1f)] public float spinSync = 1f;
+
+    // SE417 arenası: yumuşak yönlendirme. Yalnız arcadeControl açıkken çalışır. Kapalıyken (varsayılan) arcade
+    // kontrol olduğu gibi kalır. Açıkken: klavye girdisinin yönü ve büyüklüğü zamanla değişir (W'ye D eklenince
+    // anında 45° atlamaz), yerdeki dönüş hızı yanal ivmeyle sınırlanır (hızlıyken geniş, yavaşken dar kavis)
+    // ve hedef yöne yaklaşırken yumuşar; tuş bırakılınca fren kademeli gelir.
+
+    [Header("Yumuşak yönlendirme (SE417, arcade)")]
+    [Tooltip("Açıkken yumuşak yönlendirme kullanılır. Kapalı = önceki arcade davranışı.")]
+    public bool smoothSteering = false;
+    [Tooltip("Girdi yönünün yeni tuş yönüne dönme hızı (derece/s). Klavyede W→W+D geçişi 45°/bu değer sürer. Ters yöne basış (reverseAngle) anında geçer.")]
+    [Min(1f)] public float inputTurnRate = 540f;
+    [Tooltip("Tuşa basınca girdi büyüklüğünün 0'dan 1'e çıkma süresi (s).")]
+    [Min(0f)] public float inputRiseTime = 0.06f;
+    [Tooltip("Tuş bırakılınca girdi büyüklüğünün 1'den 0'a inme süresi (s). Fren bu süre içinde kademeli gelir.")]
+    [Min(0f)] public float inputReleaseTime = 0.12f;
+    [Tooltip("Yerde en yüksek yanal ivme (m/s²). Dönüş hızı en çok bu/hız olur: hızlıyken geniş kavis, yavaşken turnRate sınırı. 0 = yalnız turnRate.")]
+    [Min(0f)] public float steerLateralAccel = 24f;
+    [Tooltip("Havada en yüksek yanal ivme (m/s²); airTurnRate ile birlikte sınırlar. 0 = yalnız airTurnRate.")]
+    [Min(0f)] public float airSteerLateralAccel = 30f;
+    [Tooltip("Hedef yöne bu açıdan (derece) yakınken dönüş yumuşar; yön hedefe kilitlenmeden oturur. 0 = kapalı.")]
+    [Min(0f)] public float steerEaseAngle = 20f;
+    [Tooltip("Yumuşama sırasında dönüş hızının en düşük oranı (dönüşün bitmesini garanti eder).")]
+    [Range(0.05f, 1f)] public float steerEaseMinRate = 0.25f;
 }

@@ -23,8 +23,12 @@ MonoBehaviour:
   airDashDistance: 4
   airDashDuration: 0.16
   airDashVerticalSpeed: 0
-  airDashExitKeep: 0.55
+  airDashExitKeep: 1
   airDashCooldown: 0.3
+  airDashExitDecayTime: 0.2
+  airDashExitDecayRamp: 0.06
+  airDashExitSteerScale: 0.5
+  airDashGravityBlendTime: 0.1
   resetOnMochiBounce: 1
   maxAirHorizontalSpeed: 24
   maxRiseSpeed: 20

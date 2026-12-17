@@ -186,7 +186,7 @@ Temari Challenge is a **momentum-driven Japanese fantasy playground**.
 4. **Movement mechanics**: done; values provisional (double jump, air dash, resets, caps, camera).
    - Rice soft body: lattice v2 approved on 2026-12-17 (see "Sticky rice lattice v2"); Challenge only.
    - **Pending movement refinements (manual playtest by the user, then tuning):**
-     - arcade ground control (`RiceBallPhysics_Arena` `arcadeControl`): steering, braking and speed feel with the keyboard;
+     - arcade ground control (`RiceBallPhysics_Arena` `arcadeControl`): steering, braking and speed feel with the keyboard; smooth steering and the air dash exit were added on 2026-12-17 (see "Smooth steering and air dash exit");
      - jump arc ("Jump arc refinement" values), air jump and air dash timing;
      - mochi chains, kickers and chopstick knockback;
      - camera feel (vertical follow, speed pull-back);
@@ -711,6 +711,44 @@ v1 still read as an ellipsoid on repeated jumps: its `AxisScale` stretch (includ
   - Too much lingering shape → shorten `residualRecoveryTime` or lower `residualAmount`.
   - Too much takeoff lag → lower `adhesionStrength`.
 - **Backup:** `../Blender/backups/Unity_SE417_before_rice_lattice_20261217_001755/`.
+
+### Smooth steering and air dash exit (2026-12-17, values temporary, for manual tuning)
+
+Challenge only. New fields default to the previous behaviour; only `RiceBallPhysics_Arena` and `AerialAbilities_Arena` turn them on. Level01 (`arcadeControl` off, no aerial abilities) and Level02 are unchanged. Jump arc, the other tuned values and rice lattice v2 are untouched.
+- **Ground steering — cause:** the arcade path rotated the velocity at a fixed rate (300°/s at 9 m/s), and keyboard input jumps instantly from W to W+D. So the heading snapped 45° in ~0.15 s and stopped dead on the diagonal. Level01 turns with a force plus `lateralGrip` (6 m/s²), which gives curved paths; that was the reference.
+- **Fix** (`RiceBallPhysicsSettings` → "Yumuşak yönlendirme (SE417, arcade)", `smoothSteering`):
+  - Input smoothing: the movement input direction turns toward the keys at `inputTurnRate`. Its magnitude rises over `inputRiseTime` and falls over `inputReleaseTime`. A reverse press (past `reverseAngle`) and the first press from rest switch at once. Dash, boost and the air jump still use the raw input.
+  - Speed-dependent turning: the turn rate is also limited by `steerLateralAccel / speed`, so arcs widen with speed (radius ≈ v²/a). The air uses `airSteerLateralAccel`.
+  - Settle: within `steerEaseAngle` of the target the turn rate eases (down to `steerEaseMinRate`), so the heading settles without locking.
+  - Release: while the input fades, braking ramps in with it, toward `cap × input`.
+  - Speed is kept through turns (the existing `turnSpeedLoss`); there is no added slip or drift.
+- **Air dash exit — cause:** at the end of the dash, 25 m/s dropped to 13.75 m/s in one step (`airDashExitKeep` 0.55). The rest decayed with the ground value 0.1 s, and gravity came back at full strength.
+- **Fix** (`AerialAbilitySettings` → "Hava dash'i çıkışı"; 0 / 1 = previous behaviour):
+  - `airDashExitKeep` 1, as in the approved ground dash exit (`dashExitSpeedKeep` 1).
+  - `airDashExitDecayTime`: the over-speed decays to the normal airborne cap, including boost when `boostInAir` is on. `airDashExitDecayRamp` eases the decay in.
+  - `airDashExitSteerScale`: air steering is reduced while over speed and comes back as the speed drops.
+  - `airDashGravityBlendTime`: gravity fades back in after the level dash.
+  - The 24 m/s air cap does not clip the exit (it can't exceed the dash speed and only decays). Air jump, knockback, mochi, landing and a new dash cancel the gravity blend.
+- **Exploit limits:** air dash charges and cooldown are unchanged. During the exit the speed only decays. Steering and acceleration never add speed above the cap. The air speed caps still apply outside the dash exit. One air dash now carries further, about 3–4 m more than before (~6 m of over-speed travel at these values). Check the route gaps during the playtest; lower `airDashExitDecayTime` or `airDashExitKeep` if it is too far.
+- **Arena values:**
+
+  | Setting | Value |
+  |---|---|
+  | inputTurnRate | 540°/s |
+  | input rise / release | 0.06 / 0.12 s |
+  | steerLateralAccel | 28 m/s² (≈178°/s at 9 m/s, ≈123°/s at 13 m/s boost) |
+  | airSteerLateralAccel | 30 m/s² |
+  | steerEaseAngle / min rate | 15° / 0.25 |
+  | airDashExitKeep | 0.55 → 1 |
+  | airDashExitDecayTime / ramp | 0.2 / 0.06 s |
+  | airDashExitSteerScale | 0.5 |
+  | airDashGravityBlendTime | 0.1 s |
+
+- **Short check (Unity MCP, simulated input, Play Mode, editor unfocused so timings are coarse):**
+  - W at 9 m/s, then W+D: the heading reached 19° after 0.11 s, 40° after 0.26 s and 44° after 0.37 s, with no overshoot. Speed stayed at 8.9–9.8 m/s.
+  - Air dash at 9 m/s: 25 m/s during the dash. Exit: 23.5 → 20.9 → 16.9 → 12.9 → 10.6 → 9.2 m/s over about 0.6 s, with no step. Vertical speed went from −0.1 to −2.0 m/s within 0.2 s after the dash.
+  - Console clean.
+- **Not tested:** key release on flat ground (the test spot sloped), ground-dash turning (now also limited by the lateral acceleration), jump → double jump → air dash → mochi chains, Level01 (the new paths are off there; checked by reading the code), and the manual keyboard feel.
 
 ## Gameplay content (2026-12-16, autonomous session phase 4)
 

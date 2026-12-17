@@ -52,3 +52,11 @@ MonoBehaviour:
   airTurnRate: 240
   knockbackSteerScale: 0.35
   spinSync: 1
+  smoothSteering: 1
+  inputTurnRate: 540
+  inputRiseTime: 0.06
+  inputReleaseTime: 0.12
+  steerLateralAccel: 28
+  airSteerLateralAccel: 30
+  steerEaseAngle: 15
+  steerEaseMinRate: 0.25

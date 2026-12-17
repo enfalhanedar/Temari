@@ -93,6 +93,14 @@ public class TemariController : MonoBehaviour, ISlowable
     float airborneTime;                 // zeminden ayrıldıktan beri geçen süre
     float airDashCooldownTimer;
     bool airDashActive;                 // şu anki dash havada başladı (hava dash'i değerleri)
+    bool dashExitAir;                   // süren dash çıkışı hava dash'inden (hava sınırı ve yönlendirme çarpanı)
+    float dashExitTau;                  // dash çıkışında fazla hızın sönme süresi (s)
+    float dashExitRamp;                 // sönmenin kademeli başlama süresi (s)
+    float dashExitTime;                 // dash çıkışı başladığından beri geçen süre
+    float dashExitStartOver;            // çıkış başında sınırın üstündeki hız (yönlendirme çarpanı için)
+    float airGravityBlend;              // hava dash'inden sonra yerçekiminin normale çıkma süresi (0 = yok)
+    float airGravityElapsed;
+    Vector2 smoothMove;                 // yumuşak yönlendirme: zamanla değişen girdi (smoothSteering)
     AerialAbilitySettings Aerial => aerialAbilities != null && aerialAbilities.enabled ? aerialAbilities : null;
 
     /// <summary>
@@ -151,10 +159,16 @@ public class TemariController : MonoBehaviour, ISlowable
         UpdateGrounded(dt);
         Vector3 moveDir = CameraRelativeDirection(TemariInput.Move);
         MoveIntent = moveDir;
+        // Yumuşak yönlendirme (arena): hareket zamanla değişen girdiyle yapılır; dash, boost ve havada zıplama
+        // yönü ham girdiyi kullanır (anında tepki).
+        RiceBallPhysicsSettings riceNow = Rice;
+        Vector3 steerDir = riceNow != null && riceNow.arcadeControl && riceNow.smoothSteering
+            ? CameraRelativeDirection(SmoothMoveInput(riceNow, dt))
+            : moveDir;
 
         UpdateDash(dt, moveDir);
         UpdateStamina(dt, moveDir);
-        if (!IsDashing) ApplyMovement(moveDir);
+        if (!IsDashing) ApplyMovement(steerDir);
         ApplyMomentumDecay(dt);
         SettleSpin(dt, moveDir);
         ApplyAdhesion(dt);
@@ -373,6 +387,7 @@ public class TemariController : MonoBehaviour, ISlowable
                 {
                     float t = Mathf.Clamp01(speed / Mathf.Max(0.1f, settings.maxSpeed));
                     float rate = grounded ? Mathf.Lerp(rice.turnRateSlow, rice.turnRateFast, t) : rice.airTurnRate;
+                    if (rice.smoothSteering) rate = SmoothTurnRate(rice, rate, grounded, speed, angle);
                     float turn = Mathf.Min(angle, rate * input * steer * dt);
                     dir = Vector3.RotateTowards(dir, want, turn * Mathf.Deg2Rad, 0f);
                     if (grounded) speed *= 1f - rice.turnSpeedLoss * turn / 90f;
@@ -401,6 +416,12 @@ public class TemariController : MonoBehaviour, ISlowable
                 }
                 else if (input <= 0.01f)
                     brake = settings.braking * (1f - Mathf.Clamp01(SlopeAngle / Mathf.Max(0.01f, settings.coastSlopeAngle)));
+                else if (rice.smoothSteering && input < 0.99f && speed > cap * input)
+                {
+                    // Tuş bırakılırken girdi kademeli söner: fren de onunla birlikte kademeli gelir.
+                    brake = settings.braking * (1f - input) * (1f - Mathf.Clamp01(SlopeAngle / Mathf.Max(0.01f, settings.coastSlopeAngle)));
+                    target = cap * input;
+                }
                 if (surface != null) brake += surface.rollingResistance;
                 brake += rice.rollingResistance * (1f - Mathf.Clamp01(SlopeAngle / Mathf.Max(0.01f, settings.coastSlopeAngle)));
                 if (brake > 0f) planar = planar / speed * Mathf.MoveTowards(speed, target, brake * dt);
@@ -415,6 +436,50 @@ public class TemariController : MonoBehaviour, ISlowable
             Vector3 roll = Vector3.Cross(up, planar) / radius;
             rb.angularVelocity = Vector3.Lerp(rb.angularVelocity, roll, rice.spinSync);
         }
+    }
+
+    /// <summary>
+    /// Yumuşak yönlendirme: ham klavye girdisinin yönü inputTurnRate ile döner, büyüklüğü inputRiseTime /
+    /// inputReleaseTime ile değişir. Ters yöne basış (reverseAngle) ve duruştan ilk basış anında geçer.
+    /// </summary>
+    Vector2 SmoothMoveInput(RiceBallPhysicsSettings rice, float dt)
+    {
+        Vector2 raw = Vector2.ClampMagnitude(TemariInput.Move, 1f);
+        float rawMag = raw.magnitude;
+        float curMag = smoothMove.magnitude;
+        Vector2 dir = curMag > 1e-3f ? smoothMove / curMag : Vector2.zero;
+        if (rawMag > 0.01f)
+        {
+            Vector2 rawDir = raw / rawMag;
+            if (curMag <= 1e-3f || Vector2.Angle(dir, rawDir) > rice.reverseAngle) dir = rawDir;
+            else
+            {
+                Vector3 d = Vector3.RotateTowards(dir, rawDir, rice.inputTurnRate * Mathf.Deg2Rad * dt, 0f);
+                dir = new Vector2(d.x, d.y).normalized;
+            }
+        }
+        float time = rawMag > curMag ? rice.inputRiseTime : rice.inputReleaseTime;
+        float mag = time > 0f ? Mathf.MoveTowards(curMag, rawMag, dt / time) : rawMag;
+        smoothMove = mag > 1e-3f ? dir * mag : Vector2.zero;
+        return smoothMove;
+    }
+
+    /// <summary>
+    /// Yumuşak yönlendirmede dönüş hızı (derece/s): yanal ivmeyle sınırlanır (hız arttıkça kavis genişler),
+    /// hedef yöne yaklaşırken yumuşar ve hava dash'i çıkışında fazla hız varken azalır.
+    /// </summary>
+    float SmoothTurnRate(RiceBallPhysicsSettings rice, float rate, bool grounded, float speed, float angle)
+    {
+        float lateral = grounded ? rice.steerLateralAccel : rice.airSteerLateralAccel;
+        if (lateral > 0f) rate = Mathf.Min(rate, lateral / Mathf.Max(0.1f, speed) * Mathf.Rad2Deg);
+        if (rice.steerEaseAngle > 0f) rate *= Mathf.Clamp(angle / rice.steerEaseAngle, rice.steerEaseMinRate, 1f);
+        AerialAbilitySettings a = Aerial;
+        if (dashExiting && dashExitAir && !grounded && a != null && a.airDashExitSteerScale < 1f && dashExitStartOver > 0.01f)
+        {
+            float over = Mathf.Clamp01((speed - MoveCap(IsBoosting && rice.boostInAir)) / dashExitStartOver);
+            rate *= Mathf.Lerp(1f, a.airDashExitSteerScale, over);
+        }
+        return rate;
     }
 
     /// <summary>Hız sınırı: boost, yavaşlama ve dış çarpan dahil (zemin türü hariç).</summary>
@@ -443,9 +508,12 @@ public class TemariController : MonoBehaviour, ISlowable
 
         if (dashExiting)
         {
-            float cap = MoveCap(IsBoosting && IsGrounded);
+            // Hava dash'i çıkışında hedef, havadaki normal sınırdır (boostInAir dahil); yer dash'i önceki gibi.
+            float cap = MoveCap(IsBoosting && (IsGrounded || (dashExitAir && rice.boostInAir)));
+            dashExitTime += dt;
+            float k = dashExitRamp > 0f ? Mathf.SmoothStep(0f, 1f, dashExitTime / dashExitRamp) : 1f;
             if (hs <= cap + 0.05f) dashExiting = false;
-            else newHs = cap + (hs - cap) * Mathf.Exp(-dt / Mathf.Max(0.02f, rice.dashExitDecayTime));
+            else newHs = cap + (hs - cap) * Mathf.Exp(-dt * k / Mathf.Max(0.02f, dashExitTau));
         }
         else if (jumpAirborne && !IsGrounded && rice.airOverSpeedDrag > 0f)
         {
@@ -548,7 +616,7 @@ public class TemariController : MonoBehaviour, ISlowable
     void ApplyAirGravity(float dt)
     {
         RiceBallPhysicsSettings rice = Rice;
-        if (rice == null || IsGrounded || SteamVent.AnyPlayerInside) { fallTime = releaseTime = 0f; return; }
+        if (rice == null || IsGrounded || SteamVent.AnyPlayerInside) { fallTime = releaseTime = 0f; airGravityBlend = 0f; return; }
         float vy = Velocity.y;
         float rising = launchRise ? rice.riseGravityScale : rice.freeRiseGravityScale;
         if (vy > 0f && ownJump && !TemariInput.JumpHeld)
@@ -561,6 +629,15 @@ public class TemariController : MonoBehaviour, ISlowable
         fallTime = vy < 0f ? fallTime + dt : 0f;
 
         float scale = AirGravityScale(rice, vy, rising, fallTime);
+        // Hava dash'inden sonra yerçekimi kademeli geri gelir (dash süresince yükseklik sabit tutulur).
+        if (airGravityBlend > 0f && !IsDashing)
+        {
+            airGravityElapsed += dt;
+            float k = Mathf.SmoothStep(0f, 1f, airGravityElapsed / airGravityBlend);
+            if (k >= 1f) airGravityBlend = 0f;
+            scale *= k;
+            fallTime = 0f;   // düşüş rampası yerçekimi geri geldikten sonra başlar
+        }
         if (!Mathf.Approximately(scale, 1f)) rb.AddForce(Physics.gravity * (scale - 1f), ForceMode.Acceleration);
         if (rice.maxFallSpeed > 0f && vy < -rice.maxFallSpeed)
             Velocity = new Vector3(Velocity.x, -rice.maxFallSpeed, Velocity.z);
@@ -630,6 +707,7 @@ public class TemariController : MonoBehaviour, ISlowable
             groundIgnoreTimer = 0.15f;
             IsGrounded = false;
             launchRise = ownJump = true;
+            airGravityBlend = 0f;
             if (Rice != null) LimitJumpSpeed(Rice);
             Jumped?.Invoke();
         }
@@ -663,6 +741,7 @@ public class TemariController : MonoBehaviour, ISlowable
 
         airJumpsUsed++;
         jumpBufferTimer = 0f;
+        airGravityBlend = 0f;
         launchRise = ownJump = jumpAirborne = true;
         Jumped?.Invoke();
         AirJumped?.Invoke();
@@ -677,7 +756,8 @@ public class TemariController : MonoBehaviour, ISlowable
         bool changed = false;
         if (a.maxRiseSpeed > 0f && v.y > a.maxRiseSpeed) { v.y = a.maxRiseSpeed; changed = true; }
         float hs = new Vector2(v.x, v.z).magnitude;
-        if (a.maxAirHorizontalSpeed > 0f && hs > a.maxAirHorizontalSpeed)
+        // Hava dash'i çıkışında fazla hız zaten söner ve dash hızını aşamaz; sınır onu tek adımda kesmez.
+        if (a.maxAirHorizontalSpeed > 0f && hs > a.maxAirHorizontalSpeed && !(dashExiting && dashExitAir))
         {
             float k = a.maxAirHorizontalSpeed / hs;
             v.x *= k; v.z *= k; changed = true;
@@ -730,6 +810,7 @@ public class TemariController : MonoBehaviour, ISlowable
                         airDashCooldownTimer = a.airDashCooldown;
                         airDashesUsed++;
                         dashExiting = false;
+                        airGravityBlend = 0f;
                         Dashed?.Invoke();
                         AirDashed?.Invoke();
                     }
@@ -769,6 +850,15 @@ public class TemariController : MonoBehaviour, ISlowable
             Vector3 end = dashDirection * Mathf.Max(Mathf.Min(dashSpeed, settings.maxSpeed), dashSpeed * keep);
             Velocity = new Vector3(end.x, Velocity.y, end.z);
             dashExiting = keep > 0f;
+            // Çıkış ayarları: hava dash'inin kendi değerleri, boşsa (0) pirinç topu ayarındaki yer dash'i değeri.
+            dashExitAir = air != null;
+            dashExitTau = air != null && air.airDashExitDecayTime > 0f ? air.airDashExitDecayTime
+                        : rice != null ? rice.dashExitDecayTime : 0.15f;
+            dashExitRamp = air != null ? air.airDashExitDecayRamp : 0f;
+            dashExitTime = 0f;
+            dashExitStartOver = Mathf.Max(0f, end.magnitude - MoveCap(IsBoosting && (rice == null || rice.boostInAir)));
+            airGravityBlend = air != null && !IsGrounded ? air.airDashGravityBlendTime : 0f;
+            airGravityElapsed = 0f;
         }
     }
 
@@ -784,6 +874,8 @@ public class TemariController : MonoBehaviour, ISlowable
         dashTimer = 0f;
         dashExiting = jumpAirborne = launchRise = ownJump = airDashActive = false;
         airJumpsUsed = airDashesUsed = 0;
+        airGravityBlend = 0f;
+        smoothMove = Vector2.zero;
     }
 
     /// <summary>
@@ -801,6 +893,7 @@ public class TemariController : MonoBehaviour, ISlowable
         Velocity = velocity;
         dashTimer = 0f;
         dashExiting = jumpAirborne = ownJump = airDashActive = false;
+        airGravityBlend = 0f;
         launchRise = launch;
         knockbackTimer = settings != null ? settings.knockbackGrace : 0f;
         // Mochi fırlatması (launch) havada hakları yeniler: mochi zinciri.
