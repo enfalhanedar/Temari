@@ -35,4 +35,8 @@ public class ArenaPlayerSettings : ScriptableObject
     [Min(0f)] public float cameraSpeedPullback = 1.4f;
     [Tooltip("Geri çekilmenin başladığı ve tamamlandığı yatay hızlar (m/s).")]
     public Vector2 cameraPullbackSpeedRange = new Vector2(9f, 20f);
+
+    [Header("Nehir boyaması")]
+    [Tooltip("Sakura nehri pirinç tanelerini pembeye boyar (yalnız görsel). Boşsa boyama yok.")]
+    public RiverStainSettings riverStain;
 }

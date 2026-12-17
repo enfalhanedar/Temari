@@ -223,12 +223,19 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Yalnız arenada açık. Adventure'da (Level01, Level02) kullanıcı istemeden açılmaz.
     - Kapalıyken v1, `riceMass` kapalıyken orijinal yol çalışır.
     - Ayrıntı `SE417_ARENA.md` "Sticky rice lattice v2".
-  - **2026-12-17 kafes temas yayılması (oyun testi bekliyor):** `SoftBodySettings`'e "Kafes temas yayılması" alanları eklendi.
+  - **2026-12-17 Sakura nehri pirinç boyaması (değerler geçici):** `TemariRiverStain` + `RiverStainSettings` (`RiverStain_Arena.asset`).
+    - Level01 soya kaplamasının yolunu kullanır: tane başına köşe rengi ve `Temari/RiceSoyCoat`, pembe tint. Level01 soya dosyaları değişmedi.
+    - Nehirde taneler kademeli boyanır, hafif ıslak parlar ve ~15 s'de ilk renge döner. Yeniden giriş tazeler.
+    - Boya kafes deformasyonunda kendi tanesinde kalır. Malzeme renkleri değişmez.
+    - `ArenaPlayer` bileşeni oyun başında ekler; sahne değişmedi. Nehir cezası yok.
+    - Ayrıntı `SE417_ARENA.md` "Sakura River rice staining".
+  - **Kafes yumuşaklık ayarı ertelendi (2026-12-17).** Hareket ve kafes iyileştirmeleri kabul edildi.
+  - **2026-12-17 kafes temas yayılması (kullanıcı şimdilik kabul etti; olduğu gibi korunur):** `SoftBodySettings`'e "Kafes temas yayılması" alanları eklendi.
     - Varsayılan kapalı; yalnız `SoftBodySettings_Arena`'da açık.
     - Zemin ve duvar ayrı izlenir. Temas yaması yüzey boyunca genişler ve sıkışan pirinç yana taşar. Uyum ve yapışma, süren temasla artar; temas bitince yavaşça soyulur.
     - Yuvarlanırken etki söner. Dinlenme sarkması ve iniş/kalkış tepkisi korunur.
     - Yedek: `../Blender/backups/Unity_SE417_before_lattice_contact_20261217_041153/`. Ayrıntı `SE417_ARENA.md` "Lattice contact spreading".
-  - **2026-12-17 kafes iniş/kalkış tepkisi (oyun testi bekliyor):** `SoftBodySettings`'e "Kafes iniş" ve "Kafes kalkış" alanları eklendi.
+  - **2026-12-17 kafes iniş/kalkış tepkisi (kullanıcı şimdilik kabul etti; olduğu gibi korunur):** `SoftBodySettings`'e "Kafes iniş" ve "Kafes kalkış" alanları eklendi.
     - Varsayılanlar onaylı v2'dir; yalnız `SoftBodySettings_Arena`'da açık.
     - İnişte bütün kütle çöker, alt yanlar şişer, üst taneler gecikir. Kalkışta alt kütle daha uzun tutunur ve yumuşak kopar.
     - Dinlenme şekli, taneler, yuvarlanma ve hareket fiziği değişmedi.

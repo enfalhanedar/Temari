@@ -23,3 +23,4 @@ MonoBehaviour:
   cameraSoftVerticalLimit: 1
   cameraSpeedPullback: 1.4
   cameraPullbackSpeedRange: {x: 9, y: 20}
+  riverStain: {fileID: 11400000, guid: 8c9bca930f9d8d94ca7c6d1e21834f8b, type: 2}

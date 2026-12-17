@@ -859,6 +859,58 @@ Challenge only. New fields default to the previous behaviour; only `RiceBallPhys
   - Console clean.
 - **Not tested:** key release on flat ground (the test spot sloped), ground-dash turning (now also limited by the lateral acceleration), jump → double jump → air dash → mochi chains, Level01 (the new paths are off there; checked by reading the code), and the manual keyboard feel.
 
+### Sakura River rice staining (2026-12-17, values temporary)
+
+The movement and rice lattice refinements were accepted by the user on 2026-12-17 and stay unchanged. Further softness tuning is deferred.
+
+Staining is visual only and arena-only. It does not change river geometry, the water's appearance, movement physics, lattice deformation or the Level01 soy sauce. There are no river penalties yet.
+- **Reuse:** it follows Level01's `TemariSoyCoating` approach.
+  - Each rice grain (a connected group of vertices) is tracked on its own.
+  - Stain and wetness are written to vertex colours (R = 1 − stain, G = 1 − wet) and drawn by the existing `Temari/RiceSoyCoat` shader, with a pink tint in place of brown.
+  - The vertex colours sit on the soft body's own mesh copy, so a stain stays on its grain through lattice deformation and rolling.
+  - The Level01 soy scripts, settings and shader are not changed.
+- **Components:**
+  - `TemariRiverStain` (`Assets/Scripts/Arena`) and its settings `RiverStainSettings`, with values in `Assets/Settings/Arena/RiverStain_Arena.asset`.
+  - `ArenaPlayer` adds the component at the start of play, when `ArenaPlayerSettings.riverStain` is assigned. The scene was not edited.
+  - Water surfaces are the scene's `LiquidSurface` renderers (`Arena_River_Surface`).
+  - A grain stains when its lowest point, read from the deformed mesh, goes `contactDepth` below the water plane inside the surface bounds. Terrain covers the plane outside the river, so only river contact counts.
+- **Behaviour:**
+  - Staining builds up the longer the ball stays in the water, plus a bit on every new entry (`stainPerDip`, `stainPerSecond`).
+  - After leaving the water each grain starts fading after its own random delay. Wet gloss goes first (`wetFadeFraction`), then the colour, and the rice is back to its original colour within `fadeSeconds`.
+  - Re-entry refreshes the stain.
+  - Only the rice renderer's materials are replaced, so topping colours stay as they are.
+- **Inspector values** (`RiverStain_Arena`):
+
+  | Setting | Value |
+  |---|---|
+  | tint | (0.96, 0.62, 0.72) |
+  | intensity | 0.55 |
+  | stainGloss | 0.3 |
+  | wetGloss | 0.7 |
+  | wetDarken | 0.12 |
+  | wetFadeFraction | 0.4 |
+  | stainPerDip / stainPerSecond | 0.3 / 0.5 |
+  | fadeSeconds | 15 |
+  | fadeVariation | 0.4 |
+  | contactDepth | 0.02 m |
+  | updateHz | 20 |
+
+  Changes made in Play Mode reach the material within 0.5 s (editor only).
+- **Check (Unity MCP, arena Play Mode, simulated rolling at 3.5 m/s through the river near (−16, −66), then teleported onto the bank):**
+
+  | Moment | Coverage |
+  |---|---|
+  | In the water after 2 s | 0.70 |
+  | 5 s after leaving | 0.57 |
+  | 10 s after leaving | 0.13 |
+  | 15.3 s after leaving | 0.00 |
+  | 0.6 s after re-entry | 0.33 |
+
+  - Only the rice renderer has the river materials; the 8 topping and other materials are unchanged.
+  - Console clean.
+  - Close-up: `Library/ClaudeCaptures/river_stain/1_exit_0.3s.png` shows soft pink grains with a light wet gloss.
+- **Not tested:** manual play, look under the game camera with final lighting, waterfall and pond edges, the soy and river stains together (the arena has no soy).
+
 ## Gameplay content (2026-12-16, autonomous session phase 4)
 
 Values are provisional. Setup: **Temari > SE417 > Setup Challenge Content (level owner, once)**. It never overwrites existing assets, and if `Arena_Challenge` already exists it leaves the scene alone, so hand placement is kept. Backup: `../Blender/backups/Unity_SE417_before_challenge_*/`.

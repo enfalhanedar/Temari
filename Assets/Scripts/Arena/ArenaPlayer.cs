@@ -38,6 +38,11 @@ public class ArenaPlayer : MonoBehaviour
         // DefaultExecutionOrder Start'ı da öne alır; yemek modeli TemariToppings.Start'ta eklenir. Hiza ilk Update'te,
         // yumuşak gövdenin kurulduğu ilk LateUpdate'ten önce yapılır.
         fitPending = settings != null && settings.fitDishToCollider;
+        if (settings != null && settings.riverStain != null && settings.riverStain.stainEnabled)
+        {
+            if (!TryGetComponent(out TemariRiverStain stain)) stain = gameObject.AddComponent<TemariRiverStain>();
+            stain.Bind(settings.riverStain);
+        }
     }
 
     bool fitPending;
