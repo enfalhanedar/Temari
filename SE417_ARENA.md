@@ -712,6 +712,61 @@ v1 still read as an ellipsoid on repeated jumps: its `AxisScale` stretch (includ
   - Too much takeoff lag → lower `adhesionStrength`.
 - **Backup:** `../Blender/backups/Unity_SE417_before_rice_lattice_20261217_001755/`.
 
+### Lattice landing and takeoff response (2026-12-17, values temporary, awaiting the user's playtest)
+
+The approved v2 resting shape, grains, rolling and movement physics are unchanged. All new fields in `SoftBodySettings` default to the approved v2 behaviour; only `SoftBodySettings_Arena` sets them. Visual only.
+- **Audit (why landing felt like a rigid core):**
+  - The impact kick reached only the upper nodes: lag = height², so the top got 1, the equator 0.25 and the bottom 0. The collider stopped the centre at once, the base stayed put and only the top sank over ~60 ms. The bulge stayed small (+5 cm).
+  - At takeoff, the adhesion pull weakened with speed (÷(1 + 0.12·v)). It ended at `adhesionTime` 0.12 s and let go at full tension, so the lower mass lagged only 3–5 cm.
+- **Changes in `TemariSoftBodyLattice.cs`** (header "Kafes iniş" / "Kafes kalkış"):
+  - **Landing** fires only after ≥ 0.06 s in the air, on a ground contact, at ≥ `landingMinSpeed`. Bumps and rolling never trigger it.
+    - `landingMassCarry`: the whole mass keeps moving into the contact. The base spreads on the contact plane and volume correction pushes the sides out.
+    - `landingBulge`: an outward push on the lower sides.
+    - `landingUpperShare` / `landingUpperDelay`: part of the top kick arrives over a short delay, so the upper grains collapse after the base (grain inertia).
+    - `landingSoftTime` with `landingStiffnessScale` / `landingDampingScale` / `landingMemoryAttackScale`: right after landing the lattice is softer and more damped (deeper, viscous collapse with no jelly bounce). The memory builds faster, so repeated jumps keep the impact shape. Everything blends back to the approved values within `landingSoftTime`.
+  - **Takeoff** fires on a clear upward Δv (≥ `takeoffMinSpeed`) while in contact: jumps and mochi. Dash, boost and rolling never trigger it.
+    - `takeoffInertia`: the lower mass lags behind.
+    - `takeoffClingTime`, `takeoffAdhesionScale` and `takeoffReachScale`: the bottom nodes stay anchored longer and stronger. The pull does not fade with speed.
+    - `takeoffSoftRelease`: the pull fades out near the break distance, so the grains peel off without a rubber snap.
+- **Arena values:**
+
+  | Setting | Value |
+  |---|---|
+  | landingMassCarry | 0.25 |
+  | landingBulge | 0.3 |
+  | landingUpperShare / delay | 0.35 / 0.05 s |
+  | landingSoftTime | 0.35 s |
+  | landingStiffnessScale / DampingScale / MemoryAttackScale | 0.6 / 1.35 / 0.75 |
+  | landingMinSpeed | 2 m/s |
+  | takeoffInertia | 0.6 |
+  | takeoffClingTime | 0.12 s |
+  | takeoffAdhesionScale / ReachScale | 1.8 / 1.6 |
+  | takeoffSoftRelease | 0.8 |
+  | takeoffMinSpeed | 2.5 m/s |
+
+- **Check (Unity MCP, arena Play Mode, simulated input).** Lattice node extremes are given as top / bottom / width change in cm. The approved v2 baseline was measured in the same session with a neutral clone of the settings.
+
+  | Case | Approved v2 | New |
+  |---|---|---|
+  | 3 m drop, peak | −20 / +2 / +5 | −25 / +1 / +7; the compression is already visible on the contact frame |
+  | Settle after the drop | −13 at ~0.5 s | Monotonic, no bounce; −13 / +2 / +3 by ~1.5 s |
+  | Repeated jump landings | −15…−16 / +3…+4 | −19…−20 / +5 |
+  | Takeoff, lower-mass lag | −3…−5, released by ~0.3 s | −5…−7, held ~0.15 s longer and released gradually |
+  | Rest after the final landing | −13 / +2 / +3 | −13 / +2 / +3 (identical) |
+
+  - Close-ups: `Library/ClaudeCaptures/rice_v2e/1_landing_peak.png` (flattened top, wide spread base) and `2_takeoff.png`.
+  - At 0.05 s after takeoff the ball is already well off the ground, so the cling is short and subtle on screen.
+  - Console clean.
+- **Not tested:** manual feel; mochi takeoffs; air jump and air dash landings; slopes and wall impacts; Level01 (all fields default there; checked by reading the code).
+- **Tuning hints:**
+  - Harder or softer whole-mass collapse → `landingMassCarry`.
+  - More side spread → `landingBulge`.
+  - Slower, heavier collapse → lower `landingStiffnessScale`.
+  - Longer cling at takeoff → `takeoffClingTime`, `takeoffReachScale`.
+  - A visible snap at release → raise `takeoffSoftRelease`.
+  - To return to the approved v2 exactly: set `landingMassCarry`, `landingBulge`, `landingUpperShare`, `landingSoftTime`, `takeoffInertia` and `takeoffClingTime` to 0.
+- **Backup of the approved state:** `../Blender/backups/Unity_SE417_before_lattice_landing_20261217_035507/` (`SoftBodySettings_Arena.asset`, `SoftBodySettings.cs`, `TemariSoftBody.cs`, `TemariSoftBodyLattice.cs`).
+
 ### Smooth steering and air dash exit (2026-12-17, values temporary, for manual tuning)
 
 Challenge only. New fields default to the previous behaviour; only `RiceBallPhysics_Arena` and `AerialAbilities_Arena` turn them on. Level01 (`arcadeControl` off, no aerial abilities) and Level02 are unchanged. Jump arc, the other tuned values and rice lattice v2 are untouched.

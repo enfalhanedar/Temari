@@ -137,4 +137,41 @@ public class SoftBodySettings : ScriptableObject
     [Range(0f, 0.6f)] public float grainTwist = 0.2f;
     [Tooltip("Bu kadar içe kayma (yarıçapa oranla) bir taneyi tam sıkıştırır.")]
     [Range(0.02f, 0.3f)] public float grainCompressionRef = 0.08f;
+
+    // Kafes v2'nin yalnız iniş ve kalkış tepkisi. Varsayılanlar (0 / 1) onaylı v2 davranışıdır; dinlenme, yuvarlanma
+    // ve hareket fiziği bu alanlardan etkilenmez (yalnız havadan inişte ve zıplama kalkışında çalışır).
+
+    [Header("Kafes iniş (0 / 1 = onaylı v2)")]
+    [Tooltip("İnişte bütün kütleye verilen ortak aşağı hız (Δv oranı). Kütle temas anında bütün halinde çöker, taban yayılır, yanlar şişer. 0 = yalnız üst taraf.")]
+    [Range(0f, 1.5f)] public float landingMassCarry = 0f;
+    [Tooltip("İnişte alt yanlara verilen dışa doğru hız (Δv oranı): kütle yana taşar. 0 = yalnız hacim düzeltmesi.")]
+    [Range(0f, 1f)] public float landingBulge = 0f;
+    [Tooltip("Üst taraf tekmesinin gecikmeli verilen payı: üst taneler alttan biraz sonra çöker (tane ataleti).")]
+    [Range(0f, 1f)] public float landingUpperShare = 0f;
+    [Tooltip("Gecikmeli payın yayıldığı süre (s). 0 = gecikme yok.")]
+    [Range(0f, 0.2f)] public float landingUpperDelay = 0f;
+    [Tooltip("İnişten sonra kafesin yumuşadığı süre (s); değer bu sürede onaylı değere döner. 0 = kapalı.")]
+    [Range(0f, 1f)] public float landingSoftTime = 0f;
+    [Tooltip("Yumuşama başında kafes sertliği çarpanı (daha derin, daha yavaş çökme).")]
+    [Range(0.2f, 1f)] public float landingStiffnessScale = 1f;
+    [Tooltip("Yumuşama başında sönüm çarpanı (geri dönüş viskoz olur, jöle salınımı olmaz).")]
+    [Range(1f, 3f)] public float landingDampingScale = 1f;
+    [Tooltip("Yumuşama başında hafıza oluşma süresi çarpanı (küçük = iniş izi daha çabuk kalıcılaşır; tekrar zıplamada hafıza).")]
+    [Range(0.2f, 1f)] public float landingMemoryAttackScale = 1f;
+    [Tooltip("Bu hızdan (m/s) küçük inişler bu ayarları tetiklemez (tümsekler, yuvarlanma).")]
+    [Range(0.5f, 6f)] public float landingMinSpeed = 1.5f;
+
+    [Header("Kafes kalkış (0 / 1 = onaylı v2)")]
+    [Tooltip("Zıplama kalkışında arka (alt) tarafın geride kalma kazancı. 0 = launchInertia.")]
+    [Range(0f, 1.5f)] public float takeoffInertia = 0f;
+    [Tooltip("Kalkışta alt kütlenin yere tutunduğu en uzun süre (s). 0 = kapalı (onaylı yapışma).")]
+    [Range(0f, 0.4f)] public float takeoffClingTime = 0f;
+    [Tooltip("Kalkış süresince yapışma çekişi çarpanı (hızla zayıflamaz).")]
+    [Range(1f, 3f)] public float takeoffAdhesionScale = 1f;
+    [Tooltip("Kalkış süresince yapışmanın kopma mesafesi çarpanı.")]
+    [Range(1f, 3f)] public float takeoffReachScale = 1f;
+    [Tooltip("Kopma mesafesine yaklaşırken çekiş yumuşakça azalır (lastik gibi geri fırlamaz). 0 = sert kopma.")]
+    [Range(0f, 1f)] public float takeoffSoftRelease = 0f;
+    [Tooltip("Bu yukarı hız değişiminden (m/s) küçük itişler kalkış sayılmaz (dash, boost, yuvarlanma).")]
+    [Range(0.5f, 6f)] public float takeoffMinSpeed = 2f;
 }

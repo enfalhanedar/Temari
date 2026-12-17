@@ -29,6 +29,13 @@ public partial class TemariSoftBody
     float[] spreadWeight;
     bool latticeHasPrev;
 
+    // İniş / kalkış tepkisi (SoftBodySettings "Kafes iniş/kalkış"; varsayılanlarda kullanılmaz).
+    float latAirTime;                  // temassız geçen süre (iniş yalnız havadan sonra)
+    float latLandTimer;                // inişten sonraki yumuşama süresi
+    float latTakeoffTimer;             // kalkış tutunma süresi
+    Vector3 latPendingKick;            // üst tanelere gecikmeli verilecek hız
+    float latPendingTime;
+
     // Tane kafes bağları ve her karede hesaplanan dönüşümleri (pirinç mesh uzayı).
     int[] grainSkinIdx;
     float[] grainSkinW;
@@ -62,6 +69,8 @@ public partial class TemariSoftBody
     void ResetLattice()
     {
         latticeHasPrev = false;
+        latLandTimer = latTakeoffTimer = latPendingTime = latAirTime = 0f;
+        latPendingKick = Vector3.zero;
         if (!latticeBuilt) return;
         System.Array.Clear(nodeOff, 0, nodeCount);
         System.Array.Clear(nodeVel, 0, nodeCount);
@@ -257,26 +266,91 @@ public partial class TemariSoftBody
         latticePrevVel = v;
         float dvm = dv.magnitude;
         if (dvm > 30f) dvm = 0f;   // ışınlanma / respawn
+        bool recent = Time.time - lastContactTime <= Time.fixedDeltaTime * 2f + 0.01f;
+        float airBefore = latAirTime;
+        latAirTime = recent ? 0f : latAirTime + dt;
         if (dvm > 0.05f)
         {
             Vector3 k = dv / dvm;
             // Çarpma: hız bir temas yüzeyine doğruyken kesilir. Kütle temasa doğru çöker (önde kalan taraf geride kalır).
             // İtiş (zıplama, dash, boost): arka taraf geride kalır ve uzar.
-            bool impact = false;
-            bool recent = Time.time - lastContactTime <= Time.fixedDeltaTime * 2f + 0.01f;
+            bool impact = false, groundImpact = false;
             if (recent)
                 for (int c = 0; c < contactCount; c++)
-                    if (Vector3.Dot(prevVelForImpact, contactNormal[c]) < -1f && Vector3.Dot(k, contactNormal[c]) > 0.4f) impact = true;
-            float gain = impact ? s.inertia : s.launchInertia;
+                    if (Vector3.Dot(prevVelForImpact, contactNormal[c]) < -1f && Vector3.Dot(k, contactNormal[c]) > 0.4f)
+                    {
+                        impact = true;
+                        if (contactNormal[c].y > 0.5f) groundImpact = true;
+                    }
+            // İniş: havadan yere (tümsek ve yuvarlanma değil). Kalkış: yerden belirgin yukarı itiş (zıplama, mochi).
+            bool landing = groundImpact && airBefore > 0.06f && dvm >= s.landingMinSpeed;
+            bool takeoff = !impact && s.takeoffClingTime > 0f && dv.y >= s.takeoffMinSpeed && contactWeight > 0.3f;
+            float gain = impact ? s.inertia : (takeoff && s.takeoffInertia > 0f ? s.takeoffInertia : s.launchInertia);
             float sign = impact ? 1f : -1f;
+            float defer = landing && s.landingUpperDelay > 0f ? s.landingUpperShare : 0f;
+            float carry = landing ? s.landingMassCarry : 0f;
             for (int i = 0; i < nodeCount; i++)
             {
                 float lag = Mathf.Clamp01(0.5f + 0.5f * sign * Vector3.Dot(nodeRigidN[i], k));
                 lag = lag * lag * (1f + 0.35f * nodeNoise[i]);
-                nodeVel[i] -= dv * (gain * lag);
+                // carry: kütlenin tamamı temasa doğru yoluna devam eder (taban düzleme yayılır, yanlar şişer).
+                nodeVel[i] -= dv * (gain * lag * (1f - defer) + carry * (1f + 0.15f * nodeNoise[i]));
+            }
+            if (landing)
+            {
+                if (s.landingBulge > 0f)
+                {
+                    // Alt yanlar (tabanın biraz üstü) temas düzleminde dışa taşar.
+                    Vector3 up = k;
+                    for (int i = 0; i < nodeCount; i++)
+                    {
+                        float hb = (Vector3.Dot(nodeRigidN[i], up) + 1f) * 0.5f;   // 0 alt, 1 üst
+                        float band = Mathf.Exp(-((hb - 0.35f) * (hb - 0.35f)) / 0.03f);
+                        Vector3 side = nodeRigidN[i] - up * Vector3.Dot(nodeRigidN[i], up);
+                        nodeVel[i] += side * (dvm * s.landingBulge * band * (1f + 0.3f * nodeNoise[i]));
+                    }
+                }
+                if (defer > 0f) { latPendingKick += dv * (gain * defer); latPendingTime = s.landingUpperDelay; }
+                latLandTimer = s.landingSoftTime;
+            }
+            if (takeoff)
+            {
+                latTakeoffTimer = s.takeoffClingTime;
+                for (int i = 0; i < nodeCount; i++)
+                    if (nodeStick[i] > 0f) nodeStick[i] = Mathf.Max(nodeStick[i], s.takeoffClingTime);
             }
         }
         prevVelForImpact = v;
+
+        // Üst tanelerin gecikmeli çöküşü: kalan pay, süre boyunca yükseklikle ağırlıklı verilir.
+        if (latPendingTime > 0f)
+        {
+            float f = Mathf.Min(1f, dt / latPendingTime);
+            Vector3 part = latPendingKick * f;
+            latPendingKick -= part;
+            latPendingTime -= dt;
+            float pm = part.magnitude;
+            if (pm > 1e-4f)
+            {
+                Vector3 k = part / pm;
+                for (int i = 0; i < nodeCount; i++)
+                {
+                    float lag = Mathf.Clamp01(0.5f + 0.5f * Vector3.Dot(nodeRigidN[i], k));
+                    nodeVel[i] -= part * (lag * lag * lag * (1f + 0.35f * nodeNoise[i]));
+                }
+            }
+            if (latPendingTime <= 0f) latPendingKick = Vector3.zero;
+        }
+        // Yumuşama ağırlığı: inişte 1, landingSoftTime içinde 0'a (onaylı değerlere) iner.
+        float landW = 0f;
+        if (latLandTimer > 0f && s.landingSoftTime > 0f)
+        {
+            float u = latLandTimer / s.landingSoftTime;
+            landW = u * u * (3f - 2f * u);
+            latLandTimer -= dt;
+        }
+        bool takeoffActive = latTakeoffTimer > 0f;
+        if (takeoffActive) latTakeoffTimer -= dt;
 
         // 2) Hedef: hafıza + ağırlıkla çökme (alt sıkışır, üst bütün halinde iner) + hız yönünün arkasında uzama.
         Vector3 tailDir = Vector3.zero;
@@ -326,11 +400,20 @@ public partial class TemariSoftBody
         float speed = v.magnitude;
         float adhesionReach = s.adhesionReach * R;
         float adhesionPull = s.adhesionStrength / (1f + speed * 0.12f);
+        float stickTime = s.adhesionTime;
+        if (takeoffActive)
+        {
+            // Kalkış: alt kütle hızla zayıflamayan, daha uzağa uzanan bir çekişle kısa süre yerde kalır.
+            adhesionPull = Mathf.Min(0.95f, s.adhesionStrength * s.takeoffAdhesionScale);
+            adhesionReach *= s.takeoffReachScale;
+            stickTime = Mathf.Max(s.adhesionTime, s.takeoffClingTime);
+        }
 
         // 3) Alt adımlar: aşırı sönümlü yay, kohezyon, hacim, sınır, temas ve yapışma.
         int steps = Mathf.Clamp(Mathf.CeilToInt(dt / SubStep), 1, 6);
         float h = dt / steps;
-        float kStiff = s.latticeStiffness, cDamp = 2f * s.latticeDamping * Mathf.Sqrt(kStiff);
+        float kStiff = s.latticeStiffness * Mathf.Lerp(1f, s.landingStiffnessScale, landW);
+        float cDamp = 2f * s.latticeDamping * Mathf.Lerp(1f, s.landingDampingScale, landW) * Mathf.Sqrt(kStiff);
         float maxOff = s.maxOffset * R;
         float pullStep = 1f - Mathf.Pow(1f - adhesionPull, h * 60f);
         for (int step = 0; step < steps; step++)
@@ -385,7 +468,7 @@ public partial class TemariSoftBody
                     if (vn < 0f) nodeVel[i] -= pn * vn;
                     if (-e > nodePen[i]) nodePen[i] = -e;
                     hit = true;
-                    if (pn.y > 0.5f) { nodeStick[i] = s.adhesionTime; nodeAnchor[i] = x; }
+                    if (pn.y > 0.5f) { nodeStick[i] = takeoffActive ? stickTime : s.adhesionTime; nodeAnchor[i] = x; }
                 }
                 if (hit) nodeHit[i] = true;
                 else if (nodeStick[i] > 0f)
@@ -395,7 +478,14 @@ public partial class TemariSoftBody
                     if (pull.sqrMagnitude > adhesionReach * adhesionReach) nodeStick[i] = 0f;
                     else
                     {
-                        float k = pullStep * nodeStick[i] / Mathf.Max(1e-4f, s.adhesionTime);
+                        float k = pullStep * Mathf.Min(1f, nodeStick[i] / Mathf.Max(1e-4f, stickTime));
+                        if (takeoffActive && s.takeoffSoftRelease > 0f)
+                        {
+                            // Kopma mesafesine yaklaşınca çekiş söner: tane yerden yumuşakça ayrılır, geri fırlamaz.
+                            float r = pull.magnitude / Mathf.Max(1e-4f, adhesionReach);
+                            float fade = Mathf.Clamp01((r - 0.55f) / 0.45f);
+                            k *= 1f - s.takeoffSoftRelease * fade * fade * (3f - 2f * fade);
+                        }
                         nodeOff[i] += pull * k;
                         nodeStick[i] -= h;
                     }
@@ -405,7 +495,7 @@ public partial class TemariSoftBody
 
         // 4) Hafıza: deformasyonun bir kısmı topun uzayına yazılır ve yavaş silinir (top dönerken iz taşınır).
         Quaternion inv = Quaternion.Inverse(rot);
-        float memAttack = 1f - Mathf.Exp(-dt / s.residualAttackTime);
+        float memAttack = 1f - Mathf.Exp(-dt / (s.residualAttackTime * Mathf.Lerp(1f, s.landingMemoryAttackScale, landW)));
         float memDecay = Mathf.Exp(-dt / s.residualRecoveryTime);
         float maxDisp = 0f;
         for (int i = 0; i < nodeCount; i++)

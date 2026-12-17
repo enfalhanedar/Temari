@@ -69,3 +69,18 @@ MonoBehaviour:
   grainTilt: 1
   grainTwist: 0.2
   grainCompressionRef: 0.06
+  landingMassCarry: 0.25
+  landingBulge: 0.3
+  landingUpperShare: 0.35
+  landingUpperDelay: 0.05
+  landingSoftTime: 0.35
+  landingStiffnessScale: 0.6
+  landingDampingScale: 1.35
+  landingMemoryAttackScale: 0.75
+  landingMinSpeed: 2
+  takeoffInertia: 0.6
+  takeoffClingTime: 0.12
+  takeoffAdhesionScale: 1.8
+  takeoffReachScale: 1.6
+  takeoffSoftRelease: 0.8
+  takeoffMinSpeed: 2.5

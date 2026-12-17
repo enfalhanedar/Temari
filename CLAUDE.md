@@ -223,7 +223,12 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Yalnız arenada açık. Adventure'da (Level01, Level02) kullanıcı istemeden açılmaz.
     - Kapalıyken v1, `riceMass` kapalıyken orijinal yol çalışır.
     - Ayrıntı `SE417_ARENA.md` "Sticky rice lattice v2".
-  - **2026-12-17 yumuşak yönlendirme ve hava dash'i çıkışı:** `RiceBallPhysicsSettings.smoothSteering` ve `AerialAbilitySettings` çıkış alanları eklendi.
+  - **2026-12-17 kafes iniş/kalkış tepkisi (oyun testi bekliyor):** `SoftBodySettings`'e "Kafes iniş" ve "Kafes kalkış" alanları eklendi.
+    - Varsayılanlar onaylı v2'dir; yalnız `SoftBodySettings_Arena`'da açık.
+    - İnişte bütün kütle çöker, alt yanlar şişer, üst taneler gecikir. Kalkışta alt kütle daha uzun tutunur ve yumuşak kopar.
+    - Dinlenme şekli, taneler, yuvarlanma ve hareket fiziği değişmedi.
+    - Onaylı hal yedeklendi: `../Blender/backups/Unity_SE417_before_lattice_landing_20261217_035507/`. Ayrıntı `SE417_ARENA.md` "Lattice landing and takeoff response".
+  - **2026-12-17 yumuşak yönlendirme ve hava dash'i çıkışı (kullanıcı onayladı; olduğu gibi korunur):** `RiceBallPhysicsSettings.smoothSteering` ve `AerialAbilitySettings` çıkış alanları eklendi.
     - Yalnız arena asset'lerinde açık; Level01 ve Level02 değişmedi.
     - Dönüş artık hıza bağlı kavisle, girdi geçişleri kademeli. Hava dash'i hızı tek adımda düşmüyor, ~0.6 s'de sönüyor.
     - Değerler geçicidir. Ayrıntı `SE417_ARENA.md` "Smooth steering and air dash exit".
