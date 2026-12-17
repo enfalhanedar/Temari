@@ -53,7 +53,11 @@ Her level bir sipariş fişiyle başlar. Oyuncu fişteki malzemeleri toplar; tar
 - **Challenge:** bağımsız, tekrar oynanabilir açık arenalar: serbest keşif, malzeme toplama, momentum ve düşmandan kaçış. Easy, Normal, Hard ve Impossible zorluk preset'leri vardır. Zorluk ayarları Adventure'dan yalıtılmıştır.
   - İlk Challenge arenası `SE417_OpenArena`'dır.
 - **SE417 teslimi:** ayrı bir `SE417_MainMenu` (Play, Difficulty, Settings, Quit) mevcut menü görselleri ve UI sistemleriyle yapılır. Build'e yalnız bu menü ve arena girer.
-- Challenge'ın Temari ana menüsüne alınması teslimden sonraya ertelendi. Liderlik tablosu, ek arena ya da yeni mod kapsam dışıdır.
+- **Tam oyun (2026-12-17 kararı):** `MainMenu` sırası Play (Adventure), Challenge Arena (zorluk ekranı → arena), Settings, Quit.
+  - Ayrı bir tam oyun build'i iki modu birlikte içerir.
+  - Menüden açılan Challenge'da free roam kapalıdır. Pause ve sonuç ekranı açan menüye döner.
+  - SE417 menüsü ve build'i teslim için ayrı kalır.
+- Liderlik tablosu, ek arena ya da yeni mod kapsam dışıdır.
 
 **Kontroller**
 
@@ -259,6 +263,12 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Paylaşılan kanca: `PauseMenuView.Panel` / `AddButton`. Level01 regresyonu temiz.
     - Gelecek dünya tasarımı yalnız belgelendi: [`SE417_WORLD_DESIGN_V2.md`](SE417_WORLD_DESIGN_V2.md).
     - Yedek: `../Blender/backups/Unity_SE417_before_tutorial_20261217_145636/`.
+  - **2026-12-17 menü navigasyonu (commit edilmedi; görsel yenileme ayrıca yapılacak).** Ayrıntı ve testler `SE417_ARENA.md` "Menu navigation".
+    - `MainMenu`'ye Challenge Arena butonu ve zorluk ekranı eklendi (`ChallengeMenuEntry`; sahnede yalnız bu bileşen eklendi).
+    - `ChallengeLaunch`: menüden açılınca free roam kapanır ve pause/sonuç açan menüye döner. Editörde doğrudan açılan arenada free roam korunur.
+    - Tam oyun build menüsü: **Temari > Build > Full Game**. SE417 build'i, Build Settings ve LevelList'ler değişmedi.
+    - Paylaşılan kancalar: `MainMenuView.AddButtonAfterPlay` ve `GameManager.SetMainMenuScene`. Level01 regresyonu temiz.
+    - Yedek: `../Blender/backups/Unity_before_menu_navigation_20261217_155811/`.
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,

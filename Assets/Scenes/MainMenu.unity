@@ -705,8 +705,43 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 944445052835709492, guid: 1c2779537de994c40b05c9ed86fdbbf5, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 161650462}
   m_SourcePrefab: {fileID: 100100000, guid: 1c2779537de994c40b05c9ed86fdbbf5, type: 3}
+--- !u!1 &161650460 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 944445052835709492, guid: 1c2779537de994c40b05c9ed86fdbbf5, type: 3}
+  m_PrefabInstance: {fileID: 161650459}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &161650461 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8820050186736744312, guid: 1c2779537de994c40b05c9ed86fdbbf5, type: 3}
+  m_PrefabInstance: {fileID: 161650459}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 161650460}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a4886f649f2544b4c9948f4f19739298, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &161650462
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 161650460}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e6aa6b40790fb134ea10038b5e1bfd7c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  menu: {fileID: 161650461}
+  challenge: {fileID: 11400000, guid: b4e56045637e0164fb5ad386def989e7, type: 2}
+  arenaScene: SE417_OpenArena
+  buttonLabel: Challenge Arena
 --- !u!1 &699770584
 GameObject:
   m_ObjectHideFlags: 0

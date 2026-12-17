@@ -61,8 +61,8 @@ public class SE417MainMenuView : MonoBehaviour
 
     void Play()
     {
-        if (!SceneFader.CanLoad(arenaScene)) { Debug.LogWarning($"SE417MainMenuView: '{arenaScene}' yüklenemiyor (build'de yok).", this); return; }
-        SceneFader.LoadAnywhere(arenaScene);
+        // Menüden açılan oturum: free roam kapalı, pause/sonuç bu menüye döner.
+        ChallengeLaunch.Begin(ChallengeDifficultySelection.Current, arenaScene);
     }
 
     void OpenSettings()

@@ -1,9 +1,11 @@
 using UnityEngine;
 
 /// <summary>
-/// SE417 ayarlar ekranının ek seçenekleri: Invert Y, grafik kalitesi, çözünürlük ve tam ekran. Mevcut SettingsView'a
-/// (ses ve kamera hassasiyeti kaydırıcıları zaten orada) Back butonunun kopyaları olarak eklenir; görsel stil aynıdır.
-/// Değerler GameSettings'te PlayerPrefs ile kalıcıdır. Yalnız SE417 ana menüsü ve arena kurar; Adventure ekranı değişmez.
+/// Ayarlar ekranının ek seçenekleri. Mevcut SettingsView'a (ses ve kamera hassasiyeti kaydırıcıları zaten orada)
+/// Back butonunun kopyaları olarak eklenir; görsel stil aynıdır. Değerler PlayerPrefs ile kalıcıdır.
+/// - Install: Invert Y, grafik kalitesi, çözünürlük, tam ekran + öğretici seçenekleri (SE417 menüsü ve arena).
+/// - InstallTutorial: yalnız Tutorial On/Off ve Reset Tutorial (tam oyunun ana menüsü, ChallengeMenuEntry).
+/// Adventure'ın kendi ekranları değişmez.
 /// </summary>
 public static class SE417SettingsOptions
 {
@@ -19,13 +21,20 @@ public static class SE417SettingsOptions
         view.AddOption(() => { Vector2Int r = GameSettings.Resolution; return $"Resolution: {r.x} x {r.y}"; }, NextResolution);
         view.AddOption(() => "Fullscreen: " + (GameSettings.Fullscreen ? "On" : "Off"),
                        () => GameSettings.Fullscreen = !GameSettings.Fullscreen);
-        view.AddOption(() => "Tutorial: " + (TutorialProgress.Enabled ? "On" : "Off"),
-                       () => TutorialProgress.Enabled = !TutorialProgress.Enabled);
-        view.AddOption(() => tutorialReset ? "Tutorial Reset" : "Reset Tutorial",
-                       () => { TutorialProgress.ResetAll(); tutorialReset = true; });
+        InstallTutorial(view);
     }
 
-    static bool tutorialReset;
+    public static void InstallTutorial(SettingsView view)
+    {
+        if (view == null || view.GetComponentInChildren<TutorialSettingsMarker>(true) != null) return;
+        view.gameObject.AddComponent<TutorialSettingsMarker>();
+        view.AddOption(() => "Tutorial: " + (TutorialProgress.Enabled ? "On" : "Off"),
+                       () => TutorialProgress.Enabled = !TutorialProgress.Enabled);
+        // Sıfırlanınca bu ekranda "Tutorial Reset" yazar; bir sonraki sahnede yeniden "Reset Tutorial" olur.
+        bool done = false;
+        view.AddOption(() => done ? "Tutorial Reset" : "Reset Tutorial",
+                       () => { TutorialProgress.ResetAll(); done = true; });
+    }
 
     static void NextResolution()
     {
@@ -38,3 +47,6 @@ public static class SE417SettingsOptions
 
 /// <summary>Seçeneklerin bir kez eklendiğini işaretler.</summary>
 public class SE417SettingsMarker : MonoBehaviour { }
+
+/// <summary>Öğretici seçeneklerinin bir kez eklendiğini işaretler.</summary>
+public class TutorialSettingsMarker : MonoBehaviour { }

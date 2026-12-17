@@ -38,7 +38,18 @@ public class GameManager : MonoBehaviour
     /// <summary>Kazanınca sıradaki level'e geçişe kalan süre (s); sonuç ekranı geri sayım için okur.</summary>
     public float NextLevelCountdown => levelList != null ? Mathf.Max(0f, levelList.nextLevelDelay - wonTimer) : 0f;
     /// <summary>Ana menü sahnesi Build Settings'te var mı?</summary>
-    public bool HasMainMenu => levelList != null && SceneFader.CanLoad(levelList.mainMenuScene);
+    public bool HasMainMenu => SceneFader.CanLoad(MainMenuScene);
+
+    /// <summary>Pause ve sonuç ekranının döndüğü menü: SetMainMenuScene ile verildiyse o, yoksa Level List'teki.</summary>
+    public string MainMenuScene => !string.IsNullOrEmpty(mainMenuOverride) ? mainMenuOverride : levelList != null ? levelList.mainMenuScene : null;
+
+    /// <summary>
+    /// Bu oturumda dönülecek ana menüyü değiştirir (ör. Challenge, tam oyunun menüsünden açıldıysa MainMenu'ye döner).
+    /// Çağrılmazsa davranış aynıdır.
+    /// </summary>
+    public void SetMainMenuScene(string scene) => mainMenuOverride = scene;
+
+    string mainMenuOverride;
 
     /// <summary>Açıkken süre akmaz ve süre bitimiyle kaybedilmez. Varsayılan kapalı; yalnız test modları açar.</summary>
     public bool TimerPaused { get; set; }
@@ -180,7 +191,7 @@ public class GameManager : MonoBehaviour
     /// <summary>Ana menüye dön (sahne yoksa hiçbir şey yapmaz).</summary>
     public void LoadMainMenu()
     {
-        if (HasMainMenu) SceneFader.LoadAnywhere(levelList.mainMenuScene);
+        if (HasMainMenu) SceneFader.LoadAnywhere(MainMenuScene);
     }
 
     void SetState(GameState newState)

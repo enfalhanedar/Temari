@@ -1118,6 +1118,56 @@ A reusable, data-driven tutorial module (`Assets/Scripts/Tutorial/`) shared by b
   - Scenes unchanged.
 - **Backup:** `../Blender/backups/Unity_SE417_before_tutorial_20261217_145636/`.
 
+## Menu navigation: full game and SE417 (2026-12-17)
+
+Navigation only. The visual style is the current one for now; the full menu and HUD redesign comes separately.
+
+- **Full-game main menu (`MainMenu.unity`):** Play, Challenge Arena, Settings, Quit.
+  - Play starts Adventure as before (`LevelList.asset`: Level01 → Level02).
+  - Challenge Arena opens a difficulty screen: Easy, Normal, Hard, Impossible, Back. Esc also goes back.
+    - The small line under the title shows the selected preset's time, hearts and goal.
+    - Choosing a difficulty saves it (`ChallengeDifficultySelection`) and opens the arena.
+  - Settings gets Tutorial On/Off and Reset Tutorial. Display options stay in the SE417 menu and the arena.
+  - Built at runtime by `Arena/UI/ChallengeMenuEntry.cs`, a component on the `MainMenu` object in `MainMenu.unity` (the only scene change, saved by the editor). The difficulty screen is a runtime clone of the menu card.
+  - If the arena scene is not in the build, nothing is added and the menu stays Adventure-only.
+- **Launch context (`Arena/Challenge/ChallengeLaunch.cs`):** both menus open the arena through `ChallengeLaunch.Begin`.
+  - A menu-launched session has free roam off at runtime: damage on, timer running, recipe required. Retry keeps this.
+  - Pause › Main Menu and the results screen return to the menu that launched it: `MainMenu` in the full game, `SE417_MainMenu` in the SE417 build.
+  - Opening `SE417_OpenArena` directly in the editor keeps `ArenaSessionSettings.freeRoam` for development. The values reset at every Play Mode start.
+- **Builds:**
+  - SE417 submission: unchanged, `Temari > SE417 > Build` (SE417_MainMenu + arena).
+  - Full game: `Temari > Build > Full Game (Adventure + Challenge) > Windows Development/Release Build`. It builds the enabled Build Settings scenes plus the arena into `../Builds/Temari_Full_Windows(_Dev)/Temari.exe`.
+  - `EditorBuildSettings`, `LevelList.asset` and `LevelList_SE417.asset` are unchanged.
+- **Shared hooks (backward-compatible; without a caller nothing changes):**
+  - `MainMenuView.Panel`, `.Settings` and `.AddButtonAfterPlay()`.
+  - `GameManager.SetMainMenuScene()` and `.MainMenuScene`.
+  - `SE417SettingsOptions.InstallTutorial()`, split out of `Install`, which still adds everything.
+- **Tested (Unity MCP, Play Mode; buttons invoked from code, not clicked):**
+  - Full-game menu:
+    - The menu shows Play, Challenge Arena, Settings, Quit, and the difficulty screen shows its five buttons. Screenshot: `Library/ClaudeCaptures/menu_challenge_difficulty-1.png`.
+    - Back returns to the menu.
+    - Normal opened the arena with free roam off, timer running, damage on, difficulty Normal and the return menu set to MainMenu.
+    - Pause › Main Menu returned to MainMenu. Hard then opened the arena with difficulty Hard.
+    - Retry kept free roam off and the return to MainMenu. Results (Lost) › Main Menu returned to MainMenu.
+    - Play opened Level01. Level01 has no tutorial and its pause buttons are unchanged.
+  - SE417_MainMenu: Play opened the arena with free roam off and the return menu set to SE417_MainMenu.
+  - Arena opened directly in the editor: free roam on, timer paused.
+  - Tutorial:
+    - The intro showed after a reset. Closing it saved it, and the next launch had no intro.
+    - Settings › Reset Tutorial in SE417_MainMenu cleared it, and the intro showed again.
+  - The full-game build scene list resolves to MainMenu, Level01, Level02, SE417_OpenArena.
+  - Console clean.
+- **Not tested:**
+  - Neither build was run.
+  - Real mouse and keyboard navigation (hover, Esc on the difficulty screen).
+  - The win path's "next level" behaviour in the full build: the arena's LevelList_SE417 has no next level, so a win shows Demo Completed, and Enter replays the arena.
+  - Level02.
+- Tutorial progress was left reset, so the intro shows on the next run.
+- **Files:**
+  - New: `Arena/Challenge/ChallengeLaunch.cs`, `Arena/UI/ChallengeMenuEntry.cs`, `Arena/Editor/FullGameBuild.cs`.
+  - Changed: `UI/MainMenuView.cs`, `Game/GameManager.cs`, `Arena/ArenaSession.cs`, `Arena/UI/SE417MainMenuView.cs`, `Arena/UI/SE417SettingsOptions.cs`, `Scenes/MainMenu.unity`.
+- **Backup:** `../Blender/backups/Unity_before_menu_navigation_20261217_155811/` (Scripts, Settings, Data, MainMenu, SE417_MainMenu and arena scenes).
+
 ## Status
 
 See the "Güncel durum" section of `CLAUDE.md`.

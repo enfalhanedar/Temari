@@ -15,7 +15,8 @@ public class ArenaSession : MonoBehaviour
 
     GUIStyle labelStyle;
 
-    public bool FreeRoam => settings != null && settings.freeRoam;
+    /// <summary>Free roam yalnız arena editörde doğrudan açıldığında; bir menüden açılan oturumda her zaman kapalı.</summary>
+    public bool FreeRoam => settings != null && settings.freeRoam && !ChallengeLaunch.FromMenu;
 
     void Awake()
     {
@@ -24,7 +25,13 @@ public class ArenaSession : MonoBehaviour
         if (temariHealth != null)
         {
             temariHealth.FallY = settings.fallY;
-            temariHealth.DamageDisabled = settings.freeRoam;
+            temariHealth.DamageDisabled = FreeRoam;
+        }
+        // Menüden açıldıysa pause ve sonuç ekranı o menüye döner (tam oyun: MainMenu, teslim: SE417_MainMenu).
+        if (!string.IsNullOrEmpty(ChallengeLaunch.ReturnMenuScene))
+        {
+            GameManager game = FindObjectOfType<GameManager>();
+            if (game != null) game.SetMainMenuScene(ChallengeLaunch.ReturnMenuScene);
         }
     }
 

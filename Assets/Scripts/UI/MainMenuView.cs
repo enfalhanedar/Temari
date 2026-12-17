@@ -14,6 +14,25 @@ public class MainMenuView : MonoBehaviour
     [SerializeField] SettingsView settingsView;
     [SerializeField] LevelList levelList;
 
+    /// <summary>Menü kartı (ek ekranlar açılırken gizlemek için).</summary>
+    public MenuPanel Panel => panel;
+    /// <summary>Ayarlar ekranı (ek seçenekler kurmak için).</summary>
+    public SettingsView Settings => settingsView;
+
+    /// <summary>
+    /// Play butonunun hemen altına aynı görünümde bir buton ekler (ör. Challenge Arena). Çağrılmazsa menü aynıdır.
+    /// </summary>
+    public InkButton AddButtonAfterPlay(string label, System.Action onClick)
+    {
+        InkButton b = Instantiate(play, play.transform.parent);
+        b.name = label.Replace(" ", "") + "Button";
+        b.transform.SetSiblingIndex(play.transform.GetSiblingIndex() + 1);
+        b.Label.text = label;
+        b.Button.onClick.RemoveAllListeners();
+        b.Button.onClick.AddListener(() => onClick());
+        return b;
+    }
+
     void Start()
     {
         // Level'den dönülünce oyun durmuş ya da fare kilitli kalmış olabilir.
