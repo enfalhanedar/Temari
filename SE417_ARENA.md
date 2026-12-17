@@ -712,6 +712,60 @@ v1 still read as an ellipsoid on repeated jumps: its `AxisScale` stretch (includ
   - Too much takeoff lag → lower `adhesionStrength`.
 - **Backup:** `../Blender/backups/Unity_SE417_before_rice_lattice_20261217_001755/`.
 
+### Lattice contact spreading (2026-12-17, values temporary, awaiting the user's playtest)
+
+This works on top of the landing and takeoff response below, which is kept as it is. It is visual only and arena-only. Every new field in `SoftBodySettings` (header "Kafes temas yayılması") defaults to off, so the shape stays exactly as before unless the arena asset turns it on.
+- **Contact surfaces are tracked separately.** The ground and each wall get their own entry (up to 4, matched by normal), so ground and wall can deform at the same time without collapsing the whole ball.
+  - On contact, part of the effect (`contactInstant`) appears at once. The rest builds up over `contactConformTime` while contact lasts.
+  - When contact ends, the effect peels off over `contactPeelTime`. The shape memory (`nodeMem`) keeps the imprint.
+  - Above `contactRollSpeed` along the surface the effect fades out, so rolling looks the same.
+- **Per surface, only inside a band of `contactReach`·R from the surface, and only on the side facing it:**
+  - `contactConformity`: nodes near the surface are pulled onto it, so the contact patch widens.
+  - `contactSpread`: compressed rice moves sideways along the surface. That is horizontal on the ground and along the wall plane on a wall, which forms a soft bulge around the patch. The rest of the ball stays round.
+  - Both act on the lattice goal, so the existing springs, cohesion and contact projection apply. That prevents penetration, detached grains and slime-like flow.
+- **Adhesion:**
+  - `contactAdhesionGain`: ground adhesion grows with sustained contact.
+  - `contactWallAdhesion`: walls also anchor nodes, at this fraction of ground adhesion.
+  - `contactSoftRelease`: grains peel off gradually instead of snapping.
+- **Arena values:**
+
+  | Setting | Value |
+  |---|---|
+  | contactSpread | 0.12 |
+  | contactConformity | 0.7 |
+  | contactReach | 0.3 |
+  | contactInstant | 0.4 |
+  | contactConformTime | 0.8 s |
+  | contactPeelTime | 0.35 s |
+  | contactRollSpeed | 2 m/s |
+  | contactAdhesionGain | 0.6 |
+  | contactWallAdhesion | 0.5 |
+  | contactSoftRelease | 0.6 |
+
+- **Check (Unity MCP, arena Play Mode, temporary test wall not saved).** "Patch" means the radius of the nodes within 1.5 cm of the surface. "Without contact spreading" uses a clone of the arena settings with the contact fields set to 0, measured in the same session.
+
+  | Case | Without contact spreading | New |
+  |---|---|---|
+  | Resting top / bottom / width | −12 / +2 / +3 cm | −12 / +1 / +2 cm |
+  | Resting ground patch | 26 cm | 35 cm at 0.15 s, 40 cm at 2 s (grows with sustained contact) |
+  | Wall + ground at once | — | Wall patch 40 cm and ground patch 40 cm; wall side flattened by 4 cm; top unchanged |
+  | After the wall is removed | — | The wall side is round again within about 0.2 s |
+  | 3 m drop | −25 / width +7 cm (previous run) | −24 / width +6 cm; landing response unchanged |
+  | Rolling at 7 m/s, patch | 21 cm | 23 cm |
+
+  - Close-ups: `Library/ClaudeCaptures/rice_v2f/` (`1_corner_ground_wall.png`, `2_ground_rest_low.png`).
+  - Console clean.
+  - The rolling fade was strengthened after the rest, wall and peel measurements. Those cases involve almost no sliding speed, so the change should not affect them, but they were not measured again.
+- **Not tested:** manual feel; slopes; moving platforms; wall adhesion while sliding down a wall; mochi; Level01 (all fields default to off there; checked by reading the code).
+- **Tuning hints:**
+  - Wider contact patch → `contactConformity`, `contactReach`.
+  - Stronger side bulge → `contactSpread`.
+  - Faster or slower imprint → `contactInstant`, `contactConformTime`.
+  - Longer imprint after contact ends → `contactPeelTime`.
+  - Rolling looks flat → lower `contactRollSpeed`.
+  - To turn it all off: set `contactSpread`, `contactConformity`, `contactAdhesionGain` and `contactWallAdhesion` to 0.
+- **Backup of the state before this change:** `../Blender/backups/Unity_SE417_before_lattice_contact_20261217_041153/`.
+
 ### Lattice landing and takeoff response (2026-12-17, values temporary, awaiting the user's playtest)
 
 The approved v2 resting shape, grains, rolling and movement physics are unchanged. All new fields in `SoftBodySettings` default to the approved v2 behaviour; only `SoftBodySettings_Arena` sets them. Visual only.

@@ -174,4 +174,26 @@ public class SoftBodySettings : ScriptableObject
     [Range(0f, 1f)] public float takeoffSoftRelease = 0f;
     [Tooltip("Bu yukarı hız değişiminden (m/s) küçük itişler kalkış sayılmaz (dash, boost, yuvarlanma).")]
     [Range(0.5f, 6f)] public float takeoffMinSpeed = 2f;
+
+    [Header("Kafes temas yayılması (0 = onaylı)")]
+    [Tooltip("Temas yamasındaki sıkışan pirincin yüzey boyunca yana taşması (yarıçap oranı). Zeminde yatay, duvarda duvar düzleminde.")]
+    [Range(0f, 0.3f)] public float contactSpread = 0f;
+    [Tooltip("Yüzeye yakın düğümlerin yüzeye uyma oranı: temas yaması genişler. Yalnız yerel; genel ezilmeyi artırmaz.")]
+    [Range(0f, 0.8f)] public float contactConformity = 0f;
+    [Tooltip("Yayılma ve uyumun etkilediği yüzeye yakın bant kalınlığı (yarıçap oranı).")]
+    [Range(0.05f, 0.5f)] public float contactReach = 0.25f;
+    [Tooltip("Temas anında hemen gelen pay; geri kalanı süren temasla contactConformTime içinde büyür.")]
+    [Range(0f, 1f)] public float contactInstant = 0.5f;
+    [Tooltip("Süren temasta uyum ve yapışmanın tam değere ulaşma süresi (s).")]
+    [Range(0.05f, 3f)] public float contactConformTime = 0.6f;
+    [Tooltip("Temas bitince yerel izin silinme (soyulma) süresi (s).")]
+    [Range(0.05f, 2f)] public float contactPeelTime = 0.35f;
+    [Tooltip("Yüzey boyunca bu hızın (m/s) üstünde etki söner: yuvarlanma görünümü korunur.")]
+    [Range(0.5f, 10f)] public float contactRollSpeed = 2f;
+    [Tooltip("Süren zemin temasıyla yapışma çekişi çarpanı artışı. 0 = onaylı yapışma.")]
+    [Range(0f, 2f)] public float contactAdhesionGain = 0f;
+    [Tooltip("Duvar temasında yapışma (zemin yapışmasına oran). 0 = duvara yapışmaz.")]
+    [Range(0f, 1f)] public float contactWallAdhesion = 0f;
+    [Tooltip("Temas bitince yapışma kopma mesafesine yaklaşırken yumuşakça söner. 0 = onaylı.")]
+    [Range(0f, 1f)] public float contactSoftRelease = 0f;
 }

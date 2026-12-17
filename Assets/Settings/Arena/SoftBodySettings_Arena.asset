@@ -84,3 +84,13 @@ MonoBehaviour:
   takeoffReachScale: 1.6
   takeoffSoftRelease: 0.8
   takeoffMinSpeed: 2.5
+  contactSpread: 0.12
+  contactConformity: 0.7
+  contactReach: 0.3
+  contactInstant: 0.4
+  contactConformTime: 0.8
+  contactPeelTime: 0.35
+  contactRollSpeed: 2
+  contactAdhesionGain: 0.6
+  contactWallAdhesion: 0.5
+  contactSoftRelease: 0.6

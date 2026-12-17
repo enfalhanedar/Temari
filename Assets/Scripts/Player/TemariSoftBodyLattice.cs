@@ -47,6 +47,15 @@ public partial class TemariSoftBody
     int contactCount;
     float contactStamp = -1f;
 
+    // Süren temas yüzeyleri (zemin ve duvarlar ayrı izlenir): uyum birikimi ve soyulma.
+    const int MaxSurf = 4;
+    readonly Vector3[] surfN = new Vector3[MaxSurf], surfP = new Vector3[MaxSurf];
+    readonly float[] surfSeat = new float[MaxSurf];
+    readonly float[] surfW = new float[MaxSurf];
+    readonly bool[] surfLive = new bool[MaxSurf];
+    float latGroundSeat;
+    float[] nodeStickW;
+
     // Hedef başına kafes bağı.
     readonly Dictionary<Target, Skin> skins = new Dictionary<Target, Skin>();
     class Skin { public int[] idx; public float[] w; public int[] best; }
@@ -76,6 +85,9 @@ public partial class TemariSoftBody
         System.Array.Clear(nodeVel, 0, nodeCount);
         System.Array.Clear(nodeMem, 0, nodeCount);
         System.Array.Clear(nodeStick, 0, nodeCount);
+        System.Array.Clear(surfSeat, 0, MaxSurf);
+        System.Array.Clear(surfW, 0, MaxSurf);
+        latGroundSeat = 0f;
         System.Array.Clear(nodeComp, 0, nodeCount);
     }
 
@@ -136,7 +148,7 @@ public partial class TemariSoftBody
         nodeOff = new Vector3[nodeCount]; nodeVel = new Vector3[nodeCount]; nodeMem = new Vector3[nodeCount];
         nodeAnchor = new Vector3[nodeCount]; nodeRigid = new Vector3[nodeCount]; nodeNrm = new Vector3[nodeCount];
         nodeRigidN = new Vector3[nodeCount]; nodeGoal = new Vector3[nodeCount]; nodeTmp = new Vector3[nodeCount];
-        nodeStick = new float[nodeCount]; nodePen = new float[nodeCount]; nodeComp = new float[nodeCount];
+        nodeStick = new float[nodeCount]; nodeStickW = new float[nodeCount]; nodePen = new float[nodeCount]; nodeComp = new float[nodeCount];
         nodeHit = new bool[nodeCount];
         spreadWeight = new float[nodeCount];
 
@@ -409,6 +421,15 @@ public partial class TemariSoftBody
             stickTime = Mathf.Max(s.adhesionTime, s.takeoffClingTime);
         }
 
+        // 2b) Yerel temas yayılması: yüzeye yakın düğümler yüzeye uyar, sıkışan pirinç yüzey boyunca yana taşar.
+        bool contactFx = s.contactSpread > 0f || s.contactConformity > 0f || s.contactAdhesionGain > 0f || s.contactWallAdhesion > 0f;
+        if (contactFx) ApplyContactPatches(s, dt, center, planes, margin, vtm, R);
+        else { latGroundSeat = 0f; System.Array.Clear(surfW, 0, MaxSurf); System.Array.Clear(surfSeat, 0, MaxSurf); }
+        if (latGroundSeat > 0f && s.contactAdhesionGain > 0f)
+            adhesionPull = Mathf.Min(0.95f, adhesionPull * (1f + s.contactAdhesionGain * latGroundSeat));
+        float softRelease = takeoffActive ? s.takeoffSoftRelease : 0f;
+        if (contactFx) softRelease = Mathf.Max(softRelease, s.contactSoftRelease);
+
         // 3) Alt adımlar: aşırı sönümlü yay, kohezyon, hacim, sınır, temas ve yapışma.
         int steps = Mathf.Clamp(Mathf.CeilToInt(dt / SubStep), 1, 6);
         float h = dt / steps;
@@ -468,7 +489,8 @@ public partial class TemariSoftBody
                     if (vn < 0f) nodeVel[i] -= pn * vn;
                     if (-e > nodePen[i]) nodePen[i] = -e;
                     hit = true;
-                    if (pn.y > 0.5f) { nodeStick[i] = takeoffActive ? stickTime : s.adhesionTime; nodeAnchor[i] = x; }
+                    if (pn.y > 0.5f) { nodeStick[i] = takeoffActive ? stickTime : s.adhesionTime; nodeAnchor[i] = x; nodeStickW[i] = 1f; }
+                    else if (s.contactWallAdhesion > 0f) { nodeStick[i] = s.adhesionTime; nodeAnchor[i] = x; nodeStickW[i] = s.contactWallAdhesion; }
                 }
                 if (hit) nodeHit[i] = true;
                 else if (nodeStick[i] > 0f)
@@ -479,12 +501,13 @@ public partial class TemariSoftBody
                     else
                     {
                         float k = pullStep * Mathf.Min(1f, nodeStick[i] / Mathf.Max(1e-4f, stickTime));
-                        if (takeoffActive && s.takeoffSoftRelease > 0f)
+                        if (contactFx) k *= nodeStickW[i];
+                        if (softRelease > 0f)
                         {
-                            // Kopma mesafesine yaklaşınca çekiş söner: tane yerden yumuşakça ayrılır, geri fırlamaz.
+                            // Kopma mesafesine yaklaşınca çekiş söner: tane yüzeyden yumuşakça ayrılır, geri fırlamaz.
                             float r = pull.magnitude / Mathf.Max(1e-4f, adhesionReach);
                             float fade = Mathf.Clamp01((r - 0.55f) / 0.45f);
-                            k *= 1f - s.takeoffSoftRelease * fade * fade * (3f - 2f * fade);
+                            k *= 1f - softRelease * fade * fade * (3f - 2f * fade);
                         }
                         nodeOff[i] += pull * k;
                         nodeStick[i] -= h;
@@ -729,5 +752,74 @@ public partial class TemariSoftBody
         t.mesh.SetVertices(verts);
         if (nn != null) t.mesh.SetNormals(nn);
         t.atRest = false;
+    }
+
+    /// <summary>
+    /// Yerel temas yamaları. Her yüzey (zemin, duvar) ayrı izlenir: temas anında contactInstant payı gelir,
+    /// süren temasla uyum büyür, temas bitince contactPeelTime ile soyulur. Yüzeye yakın düğümler yüzeye uyar
+    /// (yama genişler), sıkışan pirinç yüzey boyunca dışa taşar. Temastan uzak bölgeler yuvarlak kalır.
+    /// </summary>
+    void ApplyContactPatches(SoftBodySettings s, float dt, Vector3 center, int planes, float margin, float vtm, float R)
+    {
+        for (int k = 0; k < MaxSurf; k++) surfLive[k] = false;
+        for (int c = 0; c < planes; c++)
+        {
+            Vector3 pn = contactNormal[c];
+            int slot = -1;
+            for (int k = 0; k < MaxSurf && slot < 0; k++)
+                if (surfW[k] > 0f && !surfLive[k] && Vector3.Dot(surfN[k], pn) > 0.9f) slot = k;
+            if (slot < 0)
+            {
+                float lo = float.MaxValue;
+                for (int k = 0; k < MaxSurf; k++)
+                    if (!surfLive[k] && surfW[k] < lo) { lo = surfW[k]; slot = k; }
+                if (slot < 0) continue;
+                surfSeat[slot] = 0f; surfW[slot] = 0f;
+            }
+            surfN[slot] = pn; surfP[slot] = contactPoint[c]; surfLive[slot] = true;
+        }
+
+        float roll = vtm / Mathf.Max(0.1f, s.contactRollSpeed);
+        float keep = 1f / (1f + roll * roll);                 // yuvarlanırken söner
+        float rise = 1f - Mathf.Exp(-dt / Mathf.Max(0.01f, s.contactConformTime));
+        float peel = Mathf.Exp(-dt / Mathf.Max(0.01f, s.contactPeelTime));
+        float reach = Mathf.Max(1e-4f, s.contactReach * R);
+        float spread = s.contactSpread * R;
+        latGroundSeat = 0f;
+        for (int k = 0; k < MaxSurf; k++)
+        {
+            float target;
+            if (surfLive[k])
+            {
+                surfSeat[k] += (keep - surfSeat[k]) * rise;
+                target = keep * s.contactInstant + (1f - s.contactInstant) * surfSeat[k];
+            }
+            else
+            {
+                surfSeat[k] *= peel;
+                target = 0f;
+            }
+            // Temas anında hemen gelir; azalırken soyulma süresiyle söner.
+            surfW[k] = target > surfW[k] ? target : target + (surfW[k] - target) * peel;
+            if (surfW[k] < 1e-3f && !surfLive[k]) { surfW[k] = 0f; surfSeat[k] = 0f; continue; }
+            if (surfN[k].y > 0.5f && surfSeat[k] > latGroundSeat) latGroundSeat = surfSeat[k];
+
+            float w = surfW[k] * (surfLive[k] ? keep : 1f);
+            Vector3 N = surfN[k], P = surfP[k];
+            for (int i = 0; i < nodeCount; i++)
+            {
+                float facing = -Vector3.Dot(nodeRigidN[i], N);
+                if (facing <= 0f) continue;
+                float d = Vector3.Dot(center + nodeRigid[i] + nodeGoal[i] - P, N) - margin;
+                if (d >= reach) continue;
+                float u = Mathf.Clamp01(d / reach);
+                float f = (1f - u * u) * w;
+                // Uyum: yüzeye yakın düğümler yüzeye iner (yama yüzey boyunca genişler).
+                if (d > 0f) nodeGoal[i] -= N * (d * s.contactConformity * f);
+                // Yayılma: sıkışan pirinç yama merkezinden yüzey boyunca dışa taşar (yumuşak, kohezif şişkinlik).
+                Vector3 tan = nodeRigidN[i] + N * facing;
+                nodeGoal[i] += tan * (spread * f * (1f + 0.25f * nodeNoise[i]));
+            }
+        }
     }
 }
