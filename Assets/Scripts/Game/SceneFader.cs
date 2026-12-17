@@ -30,6 +30,46 @@ public class SceneFader : MonoBehaviour
         UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(path, new LoadSceneParameters(LoadSceneMode.Single)));
 #endif
 
+    /// <summary>
+    /// Sahne adıyla yüklenebilir mi? Build'de Build Settings'e bakar. Editörde, Build Settings'te olmayan bir sahne
+    /// (SE417 menüsü ve arenası) projede varsa da true döner; o zaman LoadAnywhere yolundan yükler.
+    /// </summary>
+    public static bool CanLoad(string sceneName)
+    {
+        if (string.IsNullOrEmpty(sceneName)) return false;
+        if (Application.CanStreamedLevelBeLoaded(sceneName)) return true;
+#if UNITY_EDITOR
+        return EditorScenePath(sceneName) != null;
+#else
+        return false;
+#endif
+    }
+
+    /// <summary>Sahneyi adıyla yükler; editörde Build Settings'te değilse yolundan.</summary>
+    public static void LoadAnywhere(string sceneName)
+    {
+#if UNITY_EDITOR
+        if (!Application.CanStreamedLevelBeLoaded(sceneName))
+        {
+            string path = EditorScenePath(sceneName);
+            if (path != null) { LoadEditorScene(path); return; }
+        }
+#endif
+        Load(sceneName);
+    }
+
+#if UNITY_EDITOR
+    static string EditorScenePath(string sceneName)
+    {
+        foreach (string guid in UnityEditor.AssetDatabase.FindAssets(sceneName + " t:Scene", new[] { "Assets/Scenes" }))
+        {
+            string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
+            if (System.IO.Path.GetFileNameWithoutExtension(path) == sceneName) return path;
+        }
+        return null;
+    }
+#endif
+
     static void Begin(Action load)
     {
         if (instance == null) Create();

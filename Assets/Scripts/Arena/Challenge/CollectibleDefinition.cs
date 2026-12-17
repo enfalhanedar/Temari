@@ -19,6 +19,14 @@ public class CollectibleDefinition : ScriptableObject
     [Tooltip("Sonuç ekranında 'nadir ödül' olarak sayılır.")]
     public bool countsAsRareReward;
 
+    [Header("Efekt (isteğe bağlı)")]
+    [Tooltip("Toplanınca topa uygulanan oynanış efekti (özel malzemeler, güçlendirmeler). Boş = efekt yok.")]
+    public GameplayEffectDefinition grantedEffect;
+
+    [Header("Ses ve VFX (isteğe bağlı)")]
+    [Tooltip("Bu türe özel toplama sesi/efekti. Boşsa ChallengeFeedbackSettings'teki genel toplama cue'su çalar.")]
+    public FeedbackCue collectCue = new FeedbackCue();
+
     [Header("Görünüm")]
     [Tooltip("İsteğe bağlı model. Boşsa aşağıdaki yer tutucu şekil ve renk kullanılır.")]
     public GameObject modelPrefab;

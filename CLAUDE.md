@@ -244,6 +244,13 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Yalnız arena asset'lerinde açık; Level01 ve Level02 değişmedi.
     - Dönüş artık hıza bağlı kavisle, girdi geçişleri kademeli. Hava dash'i hızı tek adımda düşmüyor, ~0.6 s'de sönüyor.
     - Değerler geçicidir. Ayrıntı `SE417_ARENA.md` "Smooth steering and air dash exit".
+  - **2026-12-17 otonom oturum: menü, kamera, efektler, build (commit edilmedi; değerler geçici).** Ayrıntı, testler ve dosya listesi `SE417_ARENA.md` "Menus, camera, effects and build".
+    - Kamera yörüngesi −40…82°, çarpışma ve zemin payı (`ArenaPlayer.asset`; Level01 orijinal yolda).
+    - `SE417_MainMenu` sahnesi (Play, Difficulty, Settings, Quit). Ayarlar kalıcı: ses, hassasiyet, invert Y, grafik, çözünürlük, tam ekran.
+    - Challenge olayları, HUD banner'ı, ses/VFX cue'ları (`ArtKit/Feedback`, boş) ve minimal oynanış efekti altyapısı. Aktif güçlendirme ya da ceza yok.
+    - Ayrı Windows build menüsü (yalnız iki SE417 sahnesi). Development build alındı: `../Builds/SE417_Windows_Dev/`. Adventure build ayarları değişmedi.
+    - Kalan: elle oyun testi (kamera hissi, ayarların kalıcılığı, build'de çözünürlük), cue'ların doldurulması (takım arkadaşı), `freeRoam` hâlâ açık.
+    - Yedek: `../Blender/backups/Unity_SE417_before_menus_effects_20261217_045706/`.
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,

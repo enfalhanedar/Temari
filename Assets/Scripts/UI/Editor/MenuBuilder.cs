@@ -97,7 +97,7 @@ static class MenuBuilder
     // ------------------------------------------------------------------ parçalar
 
     /// <summary>Tam ekran, hafif mürekkep karartmalı panel ve ortasında washi kâğıdı kart.</summary>
-    static MenuPanel Panel(string name, Transform root, out RectTransform card)
+    internal static MenuPanel Panel(string name, Transform root, out RectTransform card)
     {
         RectTransform panel = Rect(name, root, Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
         Stretch(panel, 0f);

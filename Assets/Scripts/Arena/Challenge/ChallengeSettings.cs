@@ -16,6 +16,10 @@ public class ChallengeSettings : ScriptableObject
     [Tooltip("Her toplanabilir türünden en az bir tane toplanınca (tam set) ek puan.")]
     [Min(0)] public int fullSetBonus = 100;
 
+    [Header("Ses ve VFX")]
+    [Tooltip("Challenge'a özel ses/VFX bağlantıları (ArtKit/Feedback/ChallengeFeedback.asset). Boşsa Challenge sesleri yok.")]
+    public ChallengeFeedbackSettings feedback;
+
     [Header("Test")]
     [Tooltip("Editörde zorluğu buradan zorla (menü yokken test için). None = seçili zorluk (ChallengeDifficultySelection).")]
     public bool overrideDifficultyInEditor;

@@ -989,6 +989,87 @@ Values are provisional. Setup: **Temari > SE417 > Setup Challenge Content (level
   - Level01 regression: 150 s, 5 hearts, gate and provider empty, original "Order Served!" screen. Console clean.
 - **Not tested:** manual play; difficulty balance; Easy, Hard and Impossible in Play Mode; Wasabi damage with free roam off (free roam is still on in `ArenaSession.asset`, so no damage and the timer is frozen; turn `freeRoam` off to play the real challenge); Wasabi pathing on the castle and roofs; NavMesh build time in a build; Level02.
 
+## Menus, camera, effects and build (2026-12-17, autonomous session)
+
+Backup before the work: `../Blender/backups/Unity_SE417_before_menus_effects_20261217_045706/` (Scripts, Settings, Data, Prefabs, arena scene, Build/Quality/Project settings). Nothing committed. All new values are temporary. Adventure (MainMenu, Level01, Level02), the shared `LevelList.asset` and `EditorBuildSettings` are unchanged.
+
+### Camera orbit (Phase 1)
+
+- `TemariCamera.OrbitOptions` + `ConfigureOrbit()`; enabled from `ArenaPlayer.asset` › "Kamera yörüngesi" (`cameraOrbitEnabled`, `cameraOrbit`). Without it (Level01/02) the original code path runs unchanged (pitch 5–65°).
+- Speed-dependent pull-back and pivot tracking are the approved code, reused.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `minPitch` / `maxPitch` | −40 / 82 | Vertical orbit range (negative = looking up from below). |
+| `lowPitchStart`, `lowPitchDistanceScale`, `lowPitchPivotLift` | 8, 0.45, 0.5 | Below `lowPitchStart` the camera moves closer and the pivot rises, so it slides along the ground instead of digging in. |
+| `highPitchDistanceScale` | 1.1 | Distance at `maxPitch` (top-down). |
+| `lookSmoothTime` | 0.03 | Mouse look smoothing (0 = raw). |
+| `honorInvertY` | true | Uses Settings › Invert Y. |
+| `collisionRadius` | 0.3 | Sphere cast radius (never smaller than the near-plane corners). |
+| `groundClearance` | 0.4 | Minimum height above ground under the camera; it rises and re-aims at the ball. |
+| `recoverDelay`, `recoverSmoothTime` | 0.2, 0.35 | Pull-in is instant; recovery waits, then eases out. |
+| `ignoreDynamicBodies` | true | Moving rigidbodies (pickups, props) do not push the camera. |
+
+- Camera snaps behind the ball on respawn (`TemariHealth.Respawned` → `Snap()`).
+
+### SE417 main menu and settings (Phase 2)
+
+- Scene `Assets/Scenes/SE417_MainMenu.unity`: a copy of `MainMenu.unity` (same map background, light, petals, orbit camera); its menu is `Assets/Prefabs/Arena/UI/SE417_MainMenu.prefab` (`SE417MainMenuView`): **Play, Difficulty, Settings, Quit**. Difficulty screen: Easy/Normal/Hard/Impossible, the preset's description and time/hearts/goal. Selection is written to `ChallengeDifficultySelection` (same as before) and read by `ChallengeManager`.
+- Tool: **Temari › SE417 › Setup SE417 Main Menu (level owner, once)**. It never overwrites an existing prefab or scene; delete them to rebuild.
+- `LevelList_SE417.mainMenuScene` = `SE417_MainMenu`: the arena's Pause/Results **Main Menu** returns there. In the editor, scenes not in Build Settings load by path (`SceneFader.LoadAnywhere`); Level01 behaviour unchanged.
+- Settings (persistent, `PlayerPrefs` via `GameSettings`): Volume and Camera Sensitivity (existing sliders) plus, only in SE417 scenes, **Invert Y, Graphics (quality level), Resolution, Fullscreen** (`SE417SettingsOptions` clones the Back button at runtime; the shared `GameMenus.prefab` is not modified). Display settings apply at start (`GameSettings.ApplyDisplay`) only after the player changed them; resolution changes only apply in a built player.
+
+### Challenge wiring and HUD (Phase 3)
+
+- `ChallengeManager` new events: `CollectibleCollected(collectible, points, firstOfKind)`, `ScoreGoalReached`, `FullSetCompleted`. Score is ignored outside `Playing`. With `requireRecipe` off the plate opens when the score goal is met.
+- `ChallengeHUD`: center banner ("Score goal reached!", "Full set!", "The castle plate is open!") and an active-effects line (top right) that shows only effects with `showInHud`.
+- Balance values unchanged; `ArenaSession.freeRoam` still **on** (no damage, timer frozen, plate open). Turn it off for the real challenge.
+
+### Audio / VFX bindings (Phase 4)
+
+- Arena `FeedbackPlayer` now uses `Assets/Art/Arena/ArtKit/Feedback/FeedbackSettings_Arena.asset` (a copy of the shared `FeedbackSettings`; land, damage, collect, delivery, results cues). The shared asset and Level01 are unchanged.
+- Challenge-only cues: `ArtKit/Feedback/ChallengeFeedback.asset` (`ChallengeFeedbackSettings`, assigned in `Challenge.asset › feedback`): `airJump`, `airDash`, `airRestored`, `mochiBounce` (volume by `mochiFullSpeed`), `collect`, `firstFind`, `rareFound`, `fullSet`, `scoreGoalReached`, `plateOpened`, `riverEnter`, `riverExit`, `riverLoop` (looping), `pauseOpen`, `pauseClose`.
+- A per-collectible `CollectibleDefinition.collectCue` overrides `collect`.
+- Every cue is optional: empty clips/effects are skipped, no missing-reference errors. Listener: `ChallengeFeedback` (added at runtime by `ChallengeManager`).
+- No final audio or VFX was created; all cue slots are empty.
+
+### Gameplay effects foundation (Phase 5)
+
+Minimal and Challenge-only; **no power-up, boost or penalty exists or is active.**
+
+- `GameplayEffectDefinition` (Create › Temari › SE417 › Gameplay Effect): `duration` (0 = until removed), `stacking` (Refresh, Extend, Stack, Replace, Ignore), `maxStacks`, `maxDuration`, `magnitude`, `modifiers` (stat: MoveSpeed, Acceleration, JumpHeight, ScoreMultiplier; multiplicative or additive), `behaviours` (`GameplayEffectBehaviour` ScriptableObjects with OnApplied/OnRefreshed/OnTick/OnRemoved for health, abilities, visuals…), `appliedCue`, `expiredCue`, `attachedVfx`, HUD `displayName`/`icon`/`hudColor`/`showInHud`.
+- `GameplayEffectController` (added to the ball by `ArenaPlayer`; settings `Assets/Settings/Arena/GameplayEffects_Arena.asset`): `Apply/Remove/RemoveFrom/ClearAll/Has/GetStat`, events. `maxActiveEffects` 8; per-stat clamps (MoveSpeed 0.5–1.5, Acceleration 0.5–1.75, JumpHeight 0.5–1.6, ScoreMultiplier 0.5–3). Effects clear on Won/Lost, scene unload and retry.
+- Stats reach movement through `TemariController.SetEffectScales()` (runtime multipliers, 1 = identical; base settings are never written).
+- Sources: `CollectibleDefinition.grantedEffect`, `GameplayEffectZone` (trigger; WhileInside or OnEnter), code. Sakura River: `TemariRiverStain.RiverEntered/RiverStay/RiverExited` events; `GameplayEffectSettings.riverEffect` applies while in the river (empty = nothing). Staining unchanged.
+
+### Windows build (Phase 6)
+
+- **Temari › SE417 › Build › Windows Development Build / Windows Release Build** (`SE417Setup.Build`): scenes `SE417_MainMenu` + `SE417_OpenArena` only, passed directly to `BuildPipeline`; `EditorBuildSettings` untouched. Output outside the repo: `../Builds/SE417_Windows[_Dev]/Temari_SE417.exe`.
+- Unity 2022.3.49f1 builds are affected by CVE-2025-59489; for public distribution, build with a patched 2022.3 (62f2+).
+
+### Tests done (Unity MCP, Play Mode)
+
+- Compiles with no errors.
+- SE417_MainMenu: buttons and settings options present; Hard selected → Play → arena loaded with the Hard preset, effect controller and feedback listener present; Main Menu from the arena returned to SE417_MainMenu with time scale 1 and effects cleared.
+- Effects: a stacked ×2 speed effect was clamped to 1.5 and reset to 1 by ClearAll.
+- Camera: orbit −40…82° active; at −40° the camera stayed above the ground, at 82° looked down from ~11 m. A HUD null-text bug found here was fixed.
+- Level01 regression: original camera (5–65°), no SE417 options, effect scale 1, Console clean.
+
+### Not tested / limitations
+
+- Manual play with keyboard and mouse: camera feel and collision in tight spaces (castle, cave, bridges), invert Y, settings persistence across restarts, resolution and fullscreen (built player only).
+- Pause cue sounds may be inaudible: the game pauses `AudioListener` while paused.
+- River events stop if `TemariRiverStain` fails to initialise (no settings or no water).
+- In the editor the resolution list only contains the current size.
+- Level02 not re-run (its code paths are the same as Level01's).
+
+### Modified files
+
+- Shared (backward-compatible): `Player/TemariCamera.cs`, `Player/TemariController.cs`, `Game/GameSettings.cs`, `Game/GameManager.cs`, `Game/SceneFader.cs`, `UI/SettingsView.cs`, `UI/Editor/MenuBuilder.cs` (`Panel` made internal).
+- Arena: `Arena/ArenaPlayer.cs`, `ArenaPlayerSettings.cs`, `TemariRiverStain.cs`, `Challenge/ChallengeManager.cs`, `ChallengeHUD.cs`, `ChallengeSettings.cs`, `CollectibleDefinition.cs`.
+- New: `Arena/Effects/*`, `Arena/UI/SE417MainMenuView.cs`, `SE417SettingsOptions.cs`, `Challenge/ChallengeFeedback.cs`, `ChallengeFeedbackSettings.cs`, `Arena/Editor/SE417Setup.cs`.
+- Assets: `SE417_MainMenu.unity`, `SE417_MainMenu.prefab`, `GameplayEffects_Arena.asset`, `ArtKit/Feedback/*` (new, then the teammate's), `ArenaPlayer.asset`, `Challenge.asset`, `LevelList_SE417.asset`, `SE417_OpenArena.unity` (FeedbackPlayer settings only).
+
 ## Status
 
 See the "Güncel durum" section of `CLAUDE.md`.

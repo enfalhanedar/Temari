@@ -71,5 +71,6 @@ MonoBehaviour:
     heartBonus: 50
   ingredientScore: 30
   fullSetBonus: 100
+  feedback: {fileID: 11400000, guid: b29d77d70b1fe2e44846f600dead88ff, type: 2}
   overrideDifficultyInEditor: 0
   editorDifficulty: 1

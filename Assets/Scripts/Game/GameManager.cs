@@ -38,8 +38,7 @@ public class GameManager : MonoBehaviour
     /// <summary>Kazanınca sıradaki level'e geçişe kalan süre (s); sonuç ekranı geri sayım için okur.</summary>
     public float NextLevelCountdown => levelList != null ? Mathf.Max(0f, levelList.nextLevelDelay - wonTimer) : 0f;
     /// <summary>Ana menü sahnesi Build Settings'te var mı?</summary>
-    public bool HasMainMenu => levelList != null && !string.IsNullOrEmpty(levelList.mainMenuScene) &&
-                               Application.CanStreamedLevelBeLoaded(levelList.mainMenuScene);
+    public bool HasMainMenu => levelList != null && SceneFader.CanLoad(levelList.mainMenuScene);
 
     /// <summary>Açıkken süre akmaz ve süre bitimiyle kaybedilmez. Varsayılan kapalı; yalnız test modları açar.</summary>
     public bool TimerPaused { get; set; }
@@ -181,7 +180,7 @@ public class GameManager : MonoBehaviour
     /// <summary>Ana menüye dön (sahne yoksa hiçbir şey yapmaz).</summary>
     public void LoadMainMenu()
     {
-        if (HasMainMenu) SceneFader.Load(levelList.mainMenuScene);
+        if (HasMainMenu) SceneFader.LoadAnywhere(levelList.mainMenuScene);
     }
 
     void SetState(GameState newState)

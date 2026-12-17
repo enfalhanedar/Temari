@@ -30,7 +30,11 @@ public class ArenaPlayer : MonoBehaviour
             playerCamera.ConfigureFollow(settings.cameraVerticalSmoothTime, settings.cameraMaxVerticalLag, settings.cameraSpeedPullback,
                                          settings.cameraPullbackSpeedRange.x, settings.cameraPullbackSpeedRange.y);
             playerCamera.ConfigureVerticalFollow(settings.cameraFallSmoothTime, settings.cameraSoftVerticalLimit);
+            if (settings.cameraOrbitEnabled) playerCamera.ConfigureOrbit(settings.cameraOrbit);
         }
+        GameSettings.ApplyDisplay();
+        if (settings.gameplayEffects != null && !TryGetComponent(out GameplayEffectController _))
+            gameObject.AddComponent<GameplayEffectController>().Bind(settings.gameplayEffects);
     }
 
     void Start()
@@ -38,6 +42,8 @@ public class ArenaPlayer : MonoBehaviour
         // DefaultExecutionOrder Start'ı da öne alır; yemek modeli TemariToppings.Start'ta eklenir. Hiza ilk Update'te,
         // yumuşak gövdenin kurulduğu ilk LateUpdate'ten önce yapılır.
         fitPending = settings != null && settings.fitDishToCollider;
+        // Respawn'da kamera yumuşatmadan hedefin arkasına yerleşir (eski konumdan süzülmez).
+        if (playerCamera != null && TryGetComponent(out TemariHealth health)) health.Respawned += playerCamera.Snap;
         if (settings != null && settings.riverStain != null && settings.riverStain.stainEnabled)
         {
             if (!TryGetComponent(out TemariRiverStain stain)) stain = gameObject.AddComponent<TemariRiverStain>();

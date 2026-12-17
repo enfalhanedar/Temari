@@ -23,4 +23,20 @@ MonoBehaviour:
   cameraSoftVerticalLimit: 1
   cameraSpeedPullback: 1.4
   cameraPullbackSpeedRange: {x: 9, y: 20}
+  cameraOrbitEnabled: 1
+  cameraOrbit:
+    minPitch: -40
+    maxPitch: 82
+    lowPitchStart: 8
+    lowPitchDistanceScale: 0.45
+    lowPitchPivotLift: 0.5
+    highPitchDistanceScale: 1.1
+    lookSmoothTime: 0.03
+    honorInvertY: 1
+    collisionRadius: 0.3
+    groundClearance: 0.4
+    recoverDelay: 0.2
+    recoverSmoothTime: 0.35
+    ignoreDynamicBodies: 1
+  gameplayEffects: {fileID: 11400000, guid: b2ff8c7f3e06dfb4386fbed974730c34, type: 2}
   riverStain: {fileID: 11400000, guid: 8c9bca930f9d8d94ca7c6d1e21834f8b, type: 2}

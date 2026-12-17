@@ -37,6 +37,28 @@ public class SettingsView : MonoBehaviour
         panel.Show();
     }
 
+    // ---- Ek seçenekler (SE417 menüsü: Invert Y, grafik, çözünürlük, tam ekran). Eklenmezse ekran orijinaldir. ----
+    readonly System.Collections.Generic.List<(InkButton button, Func<string> label)> options =
+        new System.Collections.Generic.List<(InkButton, Func<string>)>();
+
+    /// <summary>Back butonunun bir kopyasını Back'in üstüne ekler: tıklayınca onClick çalışır, yazısı label()'dan gelir.</summary>
+    public InkButton AddOption(Func<string> label, Action onClick)
+    {
+        InkButton b = Instantiate(back, back.transform.parent);
+        b.name = "OptionButton";
+        b.transform.SetSiblingIndex(back.transform.GetSiblingIndex());
+        b.Button.onClick.RemoveAllListeners();
+        b.Button.onClick.AddListener(() => { onClick(); RefreshOptions(); });
+        options.Add((b, label));
+        RefreshOptions();
+        return b;
+    }
+
+    void RefreshOptions()
+    {
+        foreach (var o in options) if (o.button != null) o.button.Label.text = o.label();
+    }
+
     public void Close()
     {
         if (!panel.IsOpen) return;
@@ -49,6 +71,7 @@ public class SettingsView : MonoBehaviour
 
     void Refresh()
     {
+        RefreshOptions();
         volumeValue.text = $"{Mathf.RoundToInt(volume.value * 100f)}%";
         // Arayüz İngilizce: ondalık ayırıcı sistem diline göre değişmesin (1.00, 1,00 değil).
         sensitivityValue.text = sensitivity.value.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "×";

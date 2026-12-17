@@ -217958,7 +217958,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1ed1b43f5cbaad54fbb332af66945830, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  settings: {fileID: 11400000, guid: 40539f562b22c2c458340a3ff7b394a4, type: 2}
+  settings: {fileID: 11400000, guid: e420bf450cd43ca44ad80c72ea5338cf, type: 2}
 --- !u!4 &1537020781
 Transform:
   m_ObjectHideFlags: 0
@@ -251556,6 +251556,7 @@ MonoBehaviour:
   theme: {fileID: 11400000, guid: 1e31bb20eea71f546a62c007546af349, type: 2}
   canvas: {fileID: 0}
   popupSeconds: 1.4
+  bannerSeconds: 2.2
 --- !u!114 &1760858399
 MonoBehaviour:
   m_ObjectHideFlags: 0

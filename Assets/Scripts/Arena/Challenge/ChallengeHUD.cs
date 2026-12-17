@@ -51,19 +51,65 @@ public class ChallengeHUD : MonoBehaviour
             BuildPips(root, "Air Dash", temari.MaxAirDashes, new Vector2(90f, 34f), dashPips);
         }
 
+        // Ortada kısa duyuru (skor hedefi, tam set, tabak açıldı) ve etkin efektler satırı.
+        bannerText = Text(root, "Banner", new Vector2(0.5f, 1f), new Vector2(0f, -150f), 40f, theme.headingFont, theme.sakura);
+        bannerGroup = bannerText.gameObject.AddComponent<CanvasGroup>();
+        bannerGroup.alpha = 0f;
+        effectsText = Text(root, "Effects", new Vector2(1f, 1f), new Vector2(-36f, -248f), 20f, theme.bodyFont, theme.paper);
+        effectsText.richText = true;
+
         challenge.ScoreChanged += OnScoreChanged;
         challenge.GoalsMet += Refresh;
+        challenge.GoalsMet += OnGoalsMet;
+        challenge.ScoreGoalReached += OnScoreGoal;
+        challenge.FullSetCompleted += OnFullSet;
         if (OrderManager.Instance != null) OrderManager.Instance.IngredientCollected += OnIngredient;
         Refresh();
     }
 
     void OnDestroy()
     {
-        if (challenge != null) { challenge.ScoreChanged -= OnScoreChanged; challenge.GoalsMet -= Refresh; }
+        if (challenge != null)
+        {
+            challenge.ScoreChanged -= OnScoreChanged; challenge.GoalsMet -= Refresh;
+            challenge.GoalsMet -= OnGoalsMet; challenge.ScoreGoalReached -= OnScoreGoal; challenge.FullSetCompleted -= OnFullSet;
+        }
         if (OrderManager.Instance != null) OrderManager.Instance.IngredientCollected -= OnIngredient;
     }
 
     void OnIngredient(Ingredient _) => Refresh();
+
+    TMP_Text bannerText, effectsText;
+    CanvasGroup bannerGroup;
+    float bannerTimer;
+    [SerializeField] float bannerSeconds = 2.2f;
+
+    void Banner(string text)
+    {
+        bannerText.text = text;
+        bannerTimer = bannerSeconds;
+    }
+
+    void OnScoreGoal() { if (!challenge.RecipeGoalMet) Banner("Score goal reached!"); }
+    void OnFullSet() => Banner("Full set!");
+    void OnGoalsMet() => Banner("The castle plate is open!");
+
+    void UpdateEffects()
+    {
+        GameplayEffectController fx = GameplayEffectController.Player;
+        if (fx == null || fx.Active.Count == 0) { if (!string.IsNullOrEmpty(effectsText.text)) effectsText.text = ""; return; }
+        var sb = new System.Text.StringBuilder();
+        foreach (ActiveGameplayEffect e in fx.Active)
+        {
+            if (!e.Definition.showInHud) continue;
+            if (sb.Length > 0) sb.Append("   ");
+            sb.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(e.Definition.hudColor)).Append('>').Append(e.Definition.displayName);
+            if (e.Stacks > 1) sb.Append(" x").Append(e.Stacks);
+            if (e.IsTimed) sb.Append(' ').Append(Mathf.CeilToInt(e.TimeLeft)).Append('s');
+            sb.Append("</color>");
+        }
+        effectsText.text = sb.ToString();
+    }
 
     void OnScoreChanged(int score, int added, string label)
     {
@@ -100,6 +146,12 @@ public class ChallengeHUD : MonoBehaviour
             popupTimer -= Time.unscaledDeltaTime;
             popupGroup.alpha = Mathf.Clamp01(popupTimer / (popupSeconds * 0.35f));
         }
+        if (bannerTimer > 0f)
+        {
+            bannerTimer -= Time.unscaledDeltaTime;
+            bannerGroup.alpha = Mathf.Clamp01(bannerTimer / (bannerSeconds * 0.3f));
+        }
+        UpdateEffects();
         if (temari == null) return;
         SetPips(jumpPips, temari.AirJumpsLeft);
         SetPips(dashPips, temari.AirDashesLeft);

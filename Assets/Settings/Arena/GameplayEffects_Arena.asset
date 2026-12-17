@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40f6a01dd10626a4aaf0d6c8d9a870c2, type: 3}
+  m_Name: GameplayEffects_Arena
+  m_EditorClassIdentifier: 
+  effectsEnabled: 1
+  maxActiveEffects: 8
+  limits:
+  - stat: 0
+    range: {x: 0.5, y: 1.5}
+  - stat: 1
+    range: {x: 0.5, y: 1.75}
+  - stat: 2
+    range: {x: 0.5, y: 1.6}
+  - stat: 3
+    range: {x: 0.5, y: 3}
+  riverEffect: {fileID: 0}
+  clearOnSessionEnd: 1

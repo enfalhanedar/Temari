@@ -15,4 +15,4 @@ MonoBehaviour:
   scenes:
   - SE417_OpenArena
   nextLevelDelay: 2.5
-  mainMenuScene: MainMenu
+  mainMenuScene: SE417_MainMenu

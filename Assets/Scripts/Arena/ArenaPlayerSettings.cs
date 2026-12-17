@@ -36,6 +36,16 @@ public class ArenaPlayerSettings : ScriptableObject
     [Tooltip("Geri çekilmenin başladığı ve tamamlandığı yatay hızlar (m/s).")]
     public Vector2 cameraPullbackSpeedRange = new Vector2(9f, 20f);
 
+    [Header("Kamera yörüngesi")]
+    [Tooltip("Geniş dikey yörünge, zemin koruması ve yumuşak uzaklık dönüşü. Kapalıysa kamera orijinal yörüngeyi (5°–65°) kullanır.")]
+    public bool cameraOrbitEnabled = true;
+    [Tooltip("Yörünge sınırları, yukarı bakarken yaklaşma, engel ve zemin davranışı.")]
+    public TemariCamera.OrbitOptions cameraOrbit = new TemariCamera.OrbitOptions();
+
+    [Header("Oynanış efektleri")]
+    [Tooltip("Geçici oynanış efektleri (GameplayEffectController). Boşsa efekt sistemi kapalıdır.")]
+    public GameplayEffectSettings gameplayEffects;
+
     [Header("Nehir boyaması")]
     [Tooltip("Sakura nehri pirinç tanelerini pembeye boyar (yalnız görsel). Boşsa boyama yok.")]
     public RiverStainSettings riverStain;

@@ -262,7 +262,7 @@ public class TemariController : MonoBehaviour, ISlowable
         if (rice != null && rice.arcadeControl) { ApplyArcadeMovement(moveDir, rice, surface); return; }
         bool boostPush = IsBoosting && (IsGrounded || rice == null || rice.boostInAir);
         float cap = MoveCap(boostPush);
-        float accel = boostPush ? settings.boostAcceleration : settings.acceleration;
+        float accel = (boostPush ? settings.boostAcceleration : settings.acceleration) * effectAccelScale;
         if (!IsGrounded) accel *= settings.airControl;
         else if (rice != null) accel *= rice.accelerationScale;
         if (surface != null)
@@ -359,7 +359,7 @@ public class TemariController : MonoBehaviour, ISlowable
         bool grounded = IsGrounded || (coyoteTimer > 0f && !ownJump && !launchRise);
         bool boostPush = IsBoosting && (grounded || rice.boostInAir);
         float cap = MoveCap(boostPush);
-        float accel = grounded ? (boostPush ? settings.boostAcceleration : settings.acceleration) : rice.airAcceleration;
+        float accel = (grounded ? (boostPush ? settings.boostAcceleration : settings.acceleration) : rice.airAcceleration) * effectAccelScale;
         if (surface != null)
         {
             cap *= surface.maxSpeedMultiplier;
@@ -487,7 +487,7 @@ public class TemariController : MonoBehaviour, ISlowable
     {
         float cap = boost ? settings.boostSpeed : settings.maxSpeed;
         if (IsSlowed) cap *= slowMultiplier;
-        return cap * speedMultiplier;
+        return cap * speedMultiplier * effectSpeedScale;
     }
 
     /// <summary>
@@ -697,7 +697,7 @@ public class TemariController : MonoBehaviour, ISlowable
         if (jumpBufferTimer > 0f && coyoteTimer <= 0f && !IsGrounded) TryAirJump(moveDir);
         if (jumpBufferTimer > 0f && coyoteTimer > 0f)
         {
-            float jumpVelocity = LaunchSpeedFor(settings.jumpHeight);
+            float jumpVelocity = LaunchSpeedFor(settings.jumpHeight * effectJumpScale);
             Vector3 v = Velocity;
             v.y = jumpVelocity;
             Velocity = v;
@@ -924,6 +924,19 @@ public class TemariController : MonoBehaviour, ISlowable
     /// Sınırın üstündeki hız aniden kesilmez, momentum gibi yavaşça söner.
     /// </summary>
     public void SetSpeedMultiplier(float multiplier) => speedMultiplier = Mathf.Clamp(multiplier, 0.05f, 1f);
+
+    /// <summary>
+    /// Geçici oynanış efektlerinin çarpanları (Challenge Mode, GameplayEffectController). Ayar asset'leri değişmez;
+    /// varsayılan 1 = orijinal davranış. Hız sınırı (boost dahil), ivme ve zıplama yüksekliğini ölçekler.
+    /// </summary>
+    public void SetEffectScales(float maxSpeed, float acceleration, float jumpHeight)
+    {
+        effectSpeedScale = Mathf.Clamp(maxSpeed, 0.1f, 3f);
+        effectAccelScale = Mathf.Clamp(acceleration, 0.1f, 3f);
+        effectJumpScale = Mathf.Clamp(jumpHeight, 0.1f, 3f);
+    }
+
+    float effectSpeedScale = 1f, effectAccelScale = 1f, effectJumpScale = 1f;
 
     // ------------------------------------------------------------------ yardımcılar
 

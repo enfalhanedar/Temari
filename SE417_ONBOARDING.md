@@ -70,7 +70,8 @@ Both developers commit directly to **`se417/arena`**. There are no personal or f
 | **VFX** | `Arena_Art/VFX` in the prefab | Add particle systems as children. Put particle prefabs and textures in `ArtKit/VFX`. |
 | **Reflection probes / light probes** | `Arena_Art/ReflectionProbes` (add a `LightProbes` child for probe groups) | Add them as children of the prefab. |
 | **Wasabi looks** | `ArtKit/Wasabi/WasabiVisual_<Variant>.asset` | Each variant (Guard, Hunter, Wanderer) has one profile with a model prefab, a scale, and material overrides per renderer slot. The profiles are applied when the wasabis spawn; gameplay (speed, AI, collider) is not affected. Put models and materials in `ArtKit/Wasabi`. |
-| **Audio** | `ArtKit/Audio/ArenaAmbience.asset` | Add looping clips (2D or positioned 3D). Settings › Volume scales everything. Gameplay sounds are event-driven and owned by the level owner; send requests. |
+| **Audio** | `ArtKit/Audio/ArenaAmbience.asset` | Add looping clips (2D or positioned 3D). Settings › Volume scales everything. |
+| **Gameplay sounds and VFX** | `ArtKit/Feedback/FeedbackSettings_Arena.asset`, `ArtKit/Feedback/ChallengeFeedback.asset` | Fill the empty cue slots (clips, volume, pitch, effect prefab). `FeedbackSettings_Arena` = landing, damage, collect, delivery, results (arena copy; Level01 is not affected). `ChallengeFeedback` = air jump, air dash, abilities restored, mochi bounce, collect/first find/rare, full set, score goal, plate opened, river enter/exit/loop, pause open/close. Empty slots are skipped safely. Effect prefabs go in `ArtKit/VFX`. Per-collectible sounds and gameplay-effect VFX are fields on level-owner assets: send the prefab name. |
 
 **Lighting bakes:**
 

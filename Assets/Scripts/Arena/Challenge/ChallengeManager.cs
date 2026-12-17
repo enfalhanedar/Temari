@@ -35,6 +35,14 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
     public event Action<int, int, string> ScoreChanged;
     /// <summary>İki hedef de tamamlanıp tabak açılınca.</summary>
     public event Action GoalsMet;
+    /// <summary>Bir toplanabilir alındı: (toplanabilir, kazandırdığı puan, türün ilk bulunuşu mu). Ses/VFX ve HUD için.</summary>
+    public event Action<ChallengeCollectible, int, bool> CollectibleCollected;
+    /// <summary>Skor hedefine ilk kez ulaşıldı (tarif eksik olabilir).</summary>
+    public event Action ScoreGoalReached;
+    /// <summary>Dört türün hepsi bulundu (tam set bonusu).</summary>
+    public event Action FullSetCompleted;
+
+    bool scoreGoalAnnounced;
 
     readonly HashSet<CollectibleDefinition> foundTypes = new HashSet<CollectibleDefinition>();
     readonly HashSet<CollectibleDefinition> allTypes = new HashSet<CollectibleDefinition>();
@@ -66,6 +74,10 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
         }
         ChallengeCollectible.Collected += OnCollected;
         EndScreenView.TextProvider = this;
+
+        if (settings.feedback != null) gameObject.AddComponent<ChallengeFeedback>().Bind(settings.feedback);
+        // Pause → Settings ekranına SE417 seçenekleri (Invert Y, grafik, çözünürlük, tam ekran).
+        SE417SettingsOptions.Install(FindObjectOfType<SettingsView>(true));
     }
 
     void Start()
@@ -113,33 +125,57 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
     void OnCollected(ChallengeCollectible c)
     {
         CollectibleDefinition d = c.Definition;
+        if (d == null) return;
         CollectiblesFound++;
-        int points = Mathf.RoundToInt(d.score * Preset.scoreMultiplier);
+        float mul = Preset.scoreMultiplier * EffectScoreMultiplier;
+        int points = Mathf.RoundToInt(d.score * mul);
         string label = d.displayName;
-        if (foundTypes.Add(d) && d.firstFindBonus > 0)
+        bool firstOfType = foundTypes.Add(d);
+        if (firstOfType && d.firstFindBonus > 0)
         {
-            points += Mathf.RoundToInt(d.firstFindBonus * Preset.scoreMultiplier);
+            points += Mathf.RoundToInt(d.firstFindBonus * mul);
             label += " · new!";
         }
         if (d.countsAsRareReward) RareFound++;
         AddScore(points, label);
+        CollectibleCollected?.Invoke(c, points, firstOfType);
+
+        if (d.grantedEffect != null && GameplayEffectController.Player != null)
+            GameplayEffectController.Player.Apply(d.grantedEffect, d);
 
         if (!FullSetAwarded && allTypes.Count > 1 && foundTypes.Count >= allTypes.Count)
         {
             FullSetAwarded = true;
             AddScore(Mathf.RoundToInt(settings.fullSetBonus * Preset.scoreMultiplier), "Full set!");
+            FullSetCompleted?.Invoke();
         }
     }
 
+    /// <summary>Etkin oynanış efektlerinin skor çarpanı (efekt yoksa 1). Teslim bonusuna uygulanmaz.</summary>
+    static float EffectScoreMultiplier =>
+        GameplayEffectController.Player != null ? GameplayEffectController.Player.GetStat(EffectStat.ScoreMultiplier) : 1f;
+
     void OnIngredient(Ingredient ingredient) =>
-        AddScore(Mathf.RoundToInt(settings.ingredientScore * Preset.scoreMultiplier), ingredient != null ? ingredient.displayName : "Ingredient");
+        AddScore(Mathf.RoundToInt(settings.ingredientScore * Preset.scoreMultiplier * EffectScoreMultiplier),
+                 ingredient != null ? ingredient.displayName : "Ingredient");
 
     void AddScore(int points, string label)
     {
         if (points == 0) return;
+        GameManager game = GameManager.Instance;
+        if (game != null && game.State != GameState.Playing) return;      // sonuçtan sonra skor değişmez
         Score += points;
         ScoreChanged?.Invoke(Score, points, label);
-        if (OrderManager.Instance != null) OrderManager.Instance.Reevaluate();
+        if (!scoreGoalAnnounced && Preset.targetScore > 0 && ScoreGoalMet)
+        {
+            scoreGoalAnnounced = true;
+            ScoreGoalReached?.Invoke();
+        }
+        OrderManager order = OrderManager.Instance;
+        if (order == null) return;
+        // Tarif gerekmeyen preset: skor hedefi tek başına tabağı açar.
+        if (!Preset.requireRecipe && ScoreGoalMet) order.CompleteForTesting();
+        else order.Reevaluate();
     }
 
     void OnOrderCompleted()

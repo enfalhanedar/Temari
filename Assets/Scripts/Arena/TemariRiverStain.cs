@@ -41,6 +41,16 @@ public class TemariRiverStain : MonoBehaviour
     /// <summary>Ortalama boya (0..1).</summary>
     public float Coverage { get; private set; }
 
+    // ---- Nehir teması olayları (ses, VFX ve oynanış efektleri için; boyamayı etkilemez) ----
+    /// <summary>Topun alt kısmı şu an nehir suyunun içinde mi.</summary>
+    public bool InRiver { get; private set; }
+    /// <summary>Nehre girildi.</summary>
+    public event System.Action RiverEntered;
+    /// <summary>Nehirdeyken her kare (değer: geçen süre, s).</summary>
+    public event System.Action<float> RiverStay;
+    /// <summary>Nehirden çıkıldı.</summary>
+    public event System.Action RiverExited;
+
     public void Bind(RiverStainSettings s)
     {
         settings = s;
@@ -58,6 +68,12 @@ public class TemariRiverStain : MonoBehaviour
         if (dt <= 0f) return;
 
         bool near = NearWater(out float waterY);
+        if (near != InRiver)
+        {
+            InRiver = near;
+            if (near) RiverEntered?.Invoke(); else RiverExited?.Invoke();
+        }
+        if (near) RiverStay?.Invoke(dt);
         if (!initialized)
         {
             if (!near) return;
