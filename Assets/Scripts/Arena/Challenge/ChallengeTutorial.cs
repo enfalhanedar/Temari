@@ -32,6 +32,8 @@ public class ChallengeTutorial : MonoBehaviour
         director = go.AddComponent<TutorialDirector>();
         director.Bind(content, player != null ? player.transform : null, theme);
         director.Objective = ObjectiveText;
+        director.FillTokens = Fill;
+        director.RequirementMet = key => key == "score" ? challenge.ScoreGoalMet : key == "order" ? challenge.RecipeGoalMet : key == "plate" && order != null && order.IsComplete;
 
         director.RegisterTargets("treasure", () => FindObjectsOfType<ChallengeCollectible>().Cast<Component>());
         director.RegisterTargets("ingredient", () => FindObjectsOfType<IngredientPickup>().Cast<Component>());
@@ -57,6 +59,20 @@ public class ChallengeTutorial : MonoBehaviour
         }
 
         ControlsReferencePanel.Install(FindObjectOfType<PauseMenuView>(true), content, theme);
+        if (content.skin != null) StartCoroutine(Restyle(content.skin, theme));
+    }
+
+    /// <summary>Sakura Reverie: öğretici kartları, sipariş fişi, pause, ayarlar, Controls ve sonuç kartları washi kâğıdına geçer (yalnız Challenge).</summary>
+    System.Collections.IEnumerator Restyle(UiSkin skin, UiTheme theme)
+    {
+        yield return null;
+        // Arenadaki tüm ekran canvas'ları (öğretici, HUD, menüler); sahne geçiş perdesi hariç.
+        foreach (Canvas canvas in FindObjectsOfType<Canvas>(true))
+        {
+            if (!canvas.isRootCanvas || canvas.renderMode == RenderMode.WorldSpace || canvas.GetComponent<SceneFader>() != null) continue;
+            ReverieRestyle.Apply(canvas.transform, theme, skin);
+            ReverieContrast.Attach(canvas.gameObject, 0.82f);
+        }
     }
 
     void OnDestroy()
@@ -112,11 +128,22 @@ public class ChallengeTutorial : MonoBehaviour
         string key = scoreMet && recipeMet ? "deliver" : scoreMet ? "order" : recipeMet ? "score" : "gather";
         string text = c.Objective(key) ?? c.Objective("gather");
         if (text == null) return null;
+        return Fill(text);
+    }
+
+    /// <summary>{score}, {target}, {left}, {order} anahtarlarını güncel değerlerle doldurur.</summary>
+    string Fill(string text)
+    {
+        if (text == null || challenge == null || challenge.Preset == null) return text;
         int target = challenge.Preset.targetScore;
         int orderLeft = 0;
         if (order != null && order.Recipe != null)
             foreach (Recipe.Entry e in order.Recipe.ingredients)
                 if (e != null && e.ingredient != null) orderLeft += Mathf.Max(0, e.count - order.Collected(e.ingredient));
+        int total = order != null && order.Recipe != null ? order.Recipe.TotalCount : 0;
+        bool plateOpen = order != null && order.IsComplete;
+        text = text.Replace("{have}", (total - orderLeft).ToString()).Replace("{total}", total.ToString())
+                   .Replace("{plate}", plateOpen ? "open, roll onto it!" : "closed");
         return text.Replace("{score}", challenge.Score.ToString())
                    .Replace("{target}", target.ToString())
                    .Replace("{left}", Mathf.Max(0, target - challenge.Score).ToString())

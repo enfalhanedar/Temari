@@ -12,6 +12,8 @@ public class ChallengeHUD : MonoBehaviour
 {
     [SerializeField] UiTheme theme;
     public UiTheme Theme => theme;
+    /// <summary>Çalışma anında kurulan HUD kökü (sonuç ekranında gizlenir).</summary>
+    public RectTransform Root { get; private set; }
     [Tooltip("Boşsa sahnedeki ilk Screen Space Canvas kullanılır.")]
     [SerializeField] Canvas canvas;
     [SerializeField] float popupSeconds = 1.4f;
@@ -19,6 +21,8 @@ public class ChallengeHUD : MonoBehaviour
     ChallengeManager challenge;
     TemariController temari;
     TMP_Text scoreText, goalText, popupText, difficultyText;
+    UiSkin skin;
+    RectTransform progressFill;
     CanvasGroup popupGroup;
     float popupTimer;
     readonly List<Image> jumpPips = new List<Image>();
@@ -35,13 +39,22 @@ public class ChallengeHUD : MonoBehaviour
         if (canvas == null) { enabled = false; return; }
 
         var root = new GameObject("ChallengeHUD", typeof(RectTransform)).GetComponent<RectTransform>();
+        Root = root;
         root.SetParent(canvas.transform, false);
         Stretch(root);
 
-        scoreText = Text(root, "Score", new Vector2(1f, 1f), new Vector2(-36f, -118f), 44f, theme.headingFont, theme.paper);
-        goalText = Text(root, "Goal", new Vector2(1f, 1f), new Vector2(-36f, -176f), 22f, theme.bodyFont, theme.paper);
-        difficultyText = Text(root, "Difficulty", new Vector2(1f, 1f), new Vector2(-36f, -96f), 16f, theme.bodyFont, theme.sakura);
-        popupText = Text(root, "Popup", new Vector2(1f, 1f), new Vector2(-36f, -212f), 24f, theme.headingFont, theme.sakura);
+        // Sakura Reverie skin'i varsa skor, ilerleme ve hazine durumu tek washi kartta; yoksa eski serbest metinler.
+        skin = challenge.Settings != null && challenge.Settings.tutorial != null ? challenge.Settings.tutorial.skin : null;
+        float below;
+        if (skin != null) below = BuildScoreCard(root);
+        else
+        {
+            scoreText = Text(root, "Score", new Vector2(1f, 1f), new Vector2(-36f, -118f), 44f, theme.headingFont, theme.paper);
+            goalText = Text(root, "Goal", new Vector2(1f, 1f), new Vector2(-36f, -176f), 22f, theme.bodyFont, theme.paper);
+            difficultyText = Text(root, "Difficulty", new Vector2(1f, 1f), new Vector2(-36f, -96f), 16f, theme.bodyFont, theme.sakura);
+            below = -212f;
+        }
+        popupText = Text(root, "Popup", new Vector2(1f, 1f), new Vector2(-36f, below), 24f, theme.headingFont, theme.sakura);
         popupGroup = popupText.gameObject.AddComponent<CanvasGroup>();
         popupGroup.alpha = 0f;
         difficultyText.text = challenge.Preset.displayName.ToUpperInvariant();
@@ -56,7 +69,7 @@ public class ChallengeHUD : MonoBehaviour
         bannerText = Text(root, "Banner", new Vector2(0.5f, 1f), new Vector2(0f, -150f), 40f, theme.headingFont, theme.sakura);
         bannerGroup = bannerText.gameObject.AddComponent<CanvasGroup>();
         bannerGroup.alpha = 0f;
-        effectsText = Text(root, "Effects", new Vector2(1f, 1f), new Vector2(-36f, -248f), 20f, theme.bodyFont, theme.paper);
+        effectsText = Text(root, "Effects", new Vector2(1f, 1f), new Vector2(-36f, below - 36f), 20f, theme.bodyFont, theme.paper);
         effectsText.richText = true;
 
         challenge.ScoreChanged += OnScoreChanged;
@@ -122,6 +135,7 @@ public class ChallengeHUD : MonoBehaviour
     void Refresh()
     {
         ChallengeDifficultyPreset p = challenge.Preset;
+        if (skin != null) { RefreshCard(p); return; }
         scoreText.text = p.targetScore > 0 ? $"{challenge.Score} <size=60%>/ {p.targetScore}</size>" : challenge.Score.ToString();
         scoreText.color = challenge.ScoreGoalMet ? theme.moss : theme.paper;
 
@@ -138,6 +152,63 @@ public class ChallengeHUD : MonoBehaviour
             ? "Serve it on the castle plate!"
             : $"{orderPart}Treasures {challenge.CollectiblesFound}/{challenge.CollectiblesTotal}   Rare {challenge.RareFound}/{challenge.RareTotal}";
         goalText.color = order != null && order.IsComplete ? theme.moss : theme.paper;
+    }
+
+    /// <summary>Sağ üstte skor kartı: zorluk, skor / hedef, ilerleme çubuğu, hazineler. Kartın alt kenarını döndürür.</summary>
+    float BuildScoreCard(RectTransform root)
+    {
+        const float top = -92f, width = 300f;
+        RectTransform card = ReverieUi.Rect("ScoreCard", root, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-30f, top), new Vector2(width, 0f));
+        ReverieUi.Paper(skin, card, false).pixelsPerUnitMultiplier = 2.2f;
+        ReverieUi.Column(card.gameObject, new RectOffset(24, 24, 14, 18), 2f, TextAnchor.UpperRight);
+        card.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        float inner = width - 48f;
+
+        difficultyText = ReverieUi.Label(skin, "Difficulty", card, challenge.Preset.displayName.ToUpperInvariant(), 13f, skin.vermilion, false, TextAlignmentOptions.MidlineRight);
+        difficultyText.fontStyle = FontStyles.Bold;
+        difficultyText.characterSpacing = 8f;
+        scoreText = ReverieUi.Label(skin, "Score", card, "", 42f, skin.ink, true, TextAlignmentOptions.MidlineRight);
+        ReverieUi.Size(scoreText, inner, 46f);
+
+        RectTransform bar = new GameObject("Progress", typeof(RectTransform)).GetComponent<RectTransform>();
+        bar.SetParent(card, false);
+        ReverieUi.Size(bar, inner, 7f);
+        Image track = bar.gameObject.AddComponent<Image>();
+        track.color = new Color(skin.ink.r, skin.ink.g, skin.ink.b, 0.14f);
+        track.raycastTarget = false;
+        Image fill = ReverieUi.Img("Fill", bar, null, skin.sakura);
+        progressFill = fill.rectTransform;
+        progressFill.anchorMin = Vector2.zero; progressFill.anchorMax = new Vector2(0f, 1f);
+        progressFill.offsetMin = progressFill.offsetMax = Vector2.zero;
+
+        RectTransform gap = new GameObject("Gap", typeof(RectTransform)).GetComponent<RectTransform>();
+        gap.SetParent(card, false);
+        ReverieUi.Size(gap, -1f, 4f);
+        goalText = ReverieUi.Label(skin, "Status", card, "", 17f, skin.ink, false, TextAlignmentOptions.MidlineRight);
+        ReverieUi.Size(goalText, inner, 22f);
+
+        LayoutRebuilder.ForceRebuildLayoutImmediate(card);
+        return top - card.rect.height - 10f;
+    }
+
+    void RefreshCard(ChallengeDifficultyPreset p)
+    {
+        bool met = challenge.ScoreGoalMet;
+        Color soft = new Color(skin.ink.r, skin.ink.g, skin.ink.b, 0.7f);
+        scoreText.text = p.targetScore > 0
+            ? $"{challenge.Score}<size=55%><color=#{ColorUtility.ToHtmlStringRGBA(soft)}>  / {p.targetScore}</color></size>"
+            : challenge.Score.ToString();
+        scoreText.color = skin.ink;
+        float k = p.targetScore > 0 ? Mathf.Clamp01((float)challenge.Score / p.targetScore) : 1f;
+        progressFill.anchorMax = new Vector2(k, 1f);
+        progressFill.GetComponent<Image>().color = met ? skin.matcha : skin.sakura;
+
+        // Sipariş sayısı fişte durur; burada yalnız hazineler ya da teslim çağrısı.
+        OrderManager order = OrderManager.Instance;
+        bool ready = order != null && order.IsComplete;
+        goalText.text = ready ? "Plate open: serve the order!" : $"Treasures {challenge.CollectiblesFound}/{challenge.CollectiblesTotal}   ·   Rare {challenge.RareFound}/{challenge.RareTotal}";
+        goalText.color = ready ? skin.vermilion : new Color(skin.ink.r, skin.ink.g, skin.ink.b, 0.88f);
+        goalText.fontStyle = ready ? FontStyles.Bold : FontStyles.Normal;
     }
 
     void Update()

@@ -18,7 +18,13 @@ public class ChallengeMenuEntry : MonoBehaviour
     [SerializeField] ChallengeSettings challenge;
     [SerializeField] string arenaScene = "SE417_OpenArena";
     [SerializeField] string buttonLabel = "Challenge Arena";
+    [Tooltip("Sakura Reverie zorluk ekranı. Boşsa menü kartının kopyasından basit bir ekran kurulur.")]
+    [SerializeField] DifficultyScreenView screenPrefab;
+    [Tooltip("Challenge Arena butonunun ikonu (stil kullanan menülerde).")]
+    [SerializeField] Sprite buttonIcon;
+    [SerializeField] string footerText = "Enter  Start     ·     Esc  Back";
 
+    DifficultyScreenView screen;
     MenuPanel difficultyPanel;
     TMP_Text description;
     readonly InkButton[] buttons = new InkButton[4];
@@ -28,8 +34,15 @@ public class ChallengeMenuEntry : MonoBehaviour
         if (menu == null) menu = GetComponent<MainMenuView>();
         if (menu == null || !SceneFader.CanLoad(arenaScene)) return;
         SE417SettingsOptions.InstallTutorial(menu.Settings);
-        BuildDifficultyPanel();
-        menu.AddButtonAfterPlay(buttonLabel, OpenDifficulty);
+        if (screenPrefab != null)
+        {
+            screen = Instantiate(screenPrefab, menu.transform);
+            screen.name = "ChallengeDifficulty";
+            screen.transform.SetAsLastSibling();
+        }
+        else BuildDifficultyPanel();
+        InkButton button = menu.AddButtonAfterPlay(buttonLabel, OpenDifficulty);
+        if (buttonIcon != null && button.Icon != null) button.Icon.sprite = buttonIcon;
     }
 
     void BuildDifficultyPanel()
@@ -98,6 +111,11 @@ public class ChallengeMenuEntry : MonoBehaviour
     void OpenDifficulty()
     {
         menu.Panel.Hide();
+        if (screen != null)
+        {
+            screen.Open(ChallengeDifficultySelection.Current, d => ChallengeLaunch.Begin(d, arenaScene), menu.Panel.Show, footerText);
+            return;
+        }
         InkButton current = buttons[(int)ChallengeDifficultySelection.Current];
         if (current != null) difficultyPanel.SetFirstSelected(current.gameObject);
         difficultyPanel.Show();

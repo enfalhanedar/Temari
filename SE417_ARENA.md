@@ -1168,6 +1168,188 @@ Navigation only. The visual style is the current one for now; the full menu and 
   - Changed: `UI/MainMenuView.cs`, `Game/GameManager.cs`, `Arena/ArenaSession.cs`, `Arena/UI/SE417MainMenuView.cs`, `Arena/UI/SE417SettingsOptions.cs`, `Scenes/MainMenu.unity`.
 - **Backup:** `../Blender/backups/Unity_before_menu_navigation_20261217_155811/` (Scripts, Settings, Data, MainMenu, SE417_MainMenu and arena scenes).
 
+## UI redesign: Sakura Reverie, foundation (2026-12-17, awaiting visual approval)
+
+"Sakura Reverie" is the art direction name, not a game subtitle. The concept sheet is the reference; it is not used as a texture. This first step covers only the main menus and the difficulty screen. Intro, HUD, pause/controls/settings and result screens come after approval. The menu background (live arena or kitchen) stays for now; the cinematic backdrop follows `SE417_WORLD_DESIGN_V2.md`.
+
+- **Tool:** `Temari > UI > Sakura Reverie > Build Menu Foundation (level owner)` (`Arena/Editor/ReverieMenusSetup.cs`). It can be re-run. It:
+  - generates the sprites, then creates the skin and button styles only if they are missing (an existing style is never overwritten),
+  - builds `Prefabs/Arena/UI/DifficultyScreen.prefab`,
+  - rebuilds only the "Main" card of `MainMenu.prefab` and `SE417_MainMenu.prefab`. The views, settings and navigation stay as they are.
+- **Reusable theme:**
+  - `UI/Reverie/UiSkin.cs` → `Settings/Ui/Reverie/SakuraReverie.asset`: palette (ink, cream, kraft, vermilion, sakura, matcha, gold), fonts (Shippori Mincho, Zen Maru Gothic, the existing shared fonts), sprites, icons and styles. Prepared for Adventure too; the Adventure HUD is not replaced.
+  - `UI/Reverie/UiButtonStyle.cs` → `Button_Primary`, `Button_Secondary`, `Button_Easy/Normal/Hard/Impossible`: plate, label and icon colours, selected scale, nudge and speed.
+  - Builders: `UI/Editor/ReverieMenuBuilder.cs` (paper card, ribbon and plaque buttons, hanko, blossoms, brush line); `UI/Editor/ReverieArt.cs` (procedural sprites).
+- **Sprites** (`Art/UI/Reverie`, generated, transparent, 9-sliced where noted): `UIR_Card` (washi card with burnt kraft edge, sliced), `UIR_PaperGrain` (tiling fibres), `UIR_InnerCard` (double frame, sliced), `UIR_Plaque` (tintable button plate, sliced), `UIR_Ribbon` (vermilion swallowtail with stitch, sliced), `UIR_Seigaiha` (tiling wave band), `UIR_CordBow` (red cord with tassels), glyph icons Play, Torii, Gear, Door, Back, Clock, Fan, and `UIR_Icon_Coin`. Only abstract shapes are generated; illustrated art is listed below.
+- **Main menus:** a cream washi card on the left with the Temari title, a vermilion brush line, a tagline, the 手毬 hanko and blossoms. Play is a vermilion ribbon with a red cord. The other buttons are paper plaques with icons. The selected button slides right and brightens.
+  - Full game: Play, Challenge Arena, Settings, Quit; tagline "Roll · Gather · Serve".
+  - SE417: Play, Difficulty: <name>, Settings, Quit; tagline "Challenge · Open Arena".
+- **Difficulty screen (shared by both menus):** a centred sheet with the torii title "Challenge Arena", four tinted difficulty plates (matcha, sakura, kraft, plum), a CURRENT tag on the saved difficulty, and a stats card for the selected button.
+  - Stats come from the presets: time, hearts (sakura blossoms, empty slots dimmed), goal points, Wasabi count and description. The card fades in when the selection changes.
+  - Full game: choosing launches the arena (`ChallengeLaunch`). SE417: choosing saves and returns to the menu. Back and Esc return.
+- **Shared hooks (backward-compatible):**
+  - `InkButton`: optional `style`, `plate`, `icon`, `accent` and `Icon`. Without a style the classic ink underline runs unchanged.
+  - `MainMenuView.AddButtonAfterPlay` now clones the Settings button (the same style as the new row) instead of Play.
+  - `ChallengeMenuEntry.screenPrefab` / `buttonIcon` and `SE417MainMenuView.difficultyScreen`: when empty, the old runtime panels are used.
+- **Scene:** `MainMenu.unity`: only the two `ChallengeMenuEntry` fields were set, and stale prefab overrides pointing at the removed old card were cleared. Saved by the editor. `SE417_MainMenu.unity` was not changed.
+- **Responsive:** the CanvasScaler stays at 1920x1080, match 0.5. The card (600x760) and the sheet (1240x760) were checked by calculation at 1280x720, 1366x768, 1920x1080, 2560x1440, 1920x1200, 2560x1080, 3440x1440, 1024x768 and 1280x1024: they fit everywhere. Only 16:9 was looked at in a screenshot.
+- **Tested (Unity MCP, Play Mode; buttons invoked from code):**
+  - Screenshots in `Library/ClaudeCaptures`: `reverie_mainmenu_16x9.png`, `reverie_difficulty_16x9.png`, `reverie_se417_menu.png`, `reverie_level01_pause_regression.png`.
+  - Full game: button order Play, Challenge Arena, Settings, Quit. Back closed the screen and reopened the menu. Normal launched the arena with free roam off, Normal difficulty and return to MainMenu. Pause › Main Menu returned. Play opened Level01.
+  - SE417: Difficulty opened the screen; Easy saved, closed it and showed "Difficulty: Easy". Settings opened and closed. Play launched the arena (free roam off, return to SE417_MainMenu) and Main Menu returned. The saved difficulty was put back to Normal.
+  - Stats follow the selected button (Normal: 4:00, 5 hearts, 300 points, 4 Wasabi).
+  - Level01 regression: the pause menu looks and works as before. Console has no errors.
+- **Not tested:** real mouse and keyboard (hover, Esc, keyboard navigation between the columns), other aspect ratios in a screenshot, builds, Level02.
+- **Illustrated assets wanted** (to replace placeholders; PNG, transparent background unless noted; size at 1080p, delivered at 2x):
+
+  | Asset | Size (px) | Notes |
+  |---|---|---|
+  | Temari logo lettering | 1024 × 384 | transparent; replaces the text title |
+  | Rice ball mascot | 512 × 512 | transparent; menu card and intro |
+  | Ingredient icons: Nori, Avocado, Shrimp | 256 × 256 each | transparent; order card and intro |
+  | Ability icons: Air Jump, Air Dash, Boost, Dash | 256 × 256 each | transparent; HUD and controls |
+  | Wasabi icon | 256 × 256 | transparent; difficulty stats and HUD warnings |
+  | Intro illustrations: gather, avoid, serve | 512 × 512 each | transparent; three-step intro |
+  | Treasure / Kin-Temari coin | 256 × 256 | transparent; replaces the generated coin |
+  | Sakura branch corner | 512 × 384 | transparent; card corners |
+  | Noren header banner | 512 × 160 | transparent; 9-slice borders about 96 px left and right |
+  | Ensō brush timer ring | 512 × 512 | transparent, white or ink, used as a radial fill |
+  | Difficulty crests (Easy, Normal, Hard, Impossible) | 128 × 128 each | transparent; replaces the blossom on each plate |
+
+- **Backup:** `../Blender/backups/Unity_before_ui_reverie_20261217_172051/` (both menu prefabs and scenes, `Scripts/UI`, `Scripts/Arena`, `UiTheme.asset`, `Art/UI` with the fonts).
+
+## Help, world map, settings and Reverie screens (2026-12-17, awaiting visual approval)
+
+Not committed. Backup: `../Blender/backups/Unity_before_help_worldmap_20261217_175438/`.
+
+### Rice ball stretched during the intro (fixed)
+
+- Cause: with a menu launch, the scene-load hitch frames make the ball land with large time steps. The lattice takes a big landing impulse (max node offset 0.32 m, a drop hanging downward). The intro then sets `timeScale = 0`, `TemariSoftBody.LateUpdate` stops, and the deformed shape stays frozen until Enter, then slowly recovers.
+- A direct editor play didn't reproduce it, because the intro opened while the ball was still airborne.
+- Fix: `TemariSoftBody.SettleToRest()`, called by `TutorialDirector.OpenIntro`.
+  - It resets the springs, dents and lattice, then steps a motionless rest for `SoftBodySettings.settleSeconds` (0.6 s, at 1/60).
+  - Only for a grounded, slow ball. In the air it is a rigid sphere.
+- Gameplay behaviour, movement and deformation values are unchanged. `LateUpdate`'s body moved into `Step(dt)` as-is.
+- Tested (Unity MCP, menu launch):
+  - Before the fix: max offset 0.32 m (`Library/ClaudeCaptures/ricebug_menu_launch_before_fix.png`).
+  - During the intro: 0.107 m, natural rest (`ricebug_intro_after_fix.png`).
+  - After dismissing: 0.124 m, no pop (`ricebug_after_dismiss.png`, `reverie_hud_after_intro.png`).
+
+### Help (non-modal)
+
+- `Assets/Scripts/Tutorial/HelpPanel.cs`. The `TutorialDirector` builds it when `TutorialContent.showHelp` is on and `TutorialContent.skin` is set; only Challenge sets these.
+- Controls:
+  - A small "?" button with an `[F1]` keycap sits top-right under the score.
+  - F1 toggles the panel. The panel closes with F1, × or "?".
+- The compact panel (600 px) shows:
+  - the goal (`helpGoal`, with `{target}`-style tokens filled by `ChallengeTutorial.Fill`; empty means the live objective);
+  - Controls (`content.controls`, the same list as pause › Controls);
+  - "Good to know" (`helpHints`: treasure, ingredient, mochi, wasabi, deliver).
+- It never touches `Time.timeScale`, the timer or `TutorialProgress`. It is hidden during the intro, pause and results.
+- Mouse: gameplay keeps the cursor locked, so mouse-look is unaffected. Holding Left Alt frees the cursor to click "?".
+  - The hook is `TemariCamera.AllowCursorHold`: opt-in, set by Help, reset when the camera is destroyed.
+  - While Alt is held, `TemariInput.UiCursor` suppresses the left-click rice throw.
+  - New `TemariInput` keys: `HelpPressed` (F1) and `CursorHeld` (Left Alt), in both input branches.
+- Two new control rows: `[F1] Help` and `Hold [Alt] Free cursor`.
+- Tested (Unity MCP, menu launch, Normal):
+  - The timer kept running with Help open (239.3 → 232.7 s).
+  - `timeScale` stayed 1; the game wasn't paused.
+  - The tutorial generation and intro flag were unchanged.
+  - Screenshots: `help_panel_compact.png`, `help_panel_open.png`.
+  - Not tested: real keyboard/mouse input (F1, Alt + click). These were checked only through code calls.
+
+### Settings
+
+- "Reset Tutorial" was removed. "Tutorial: On/Off" stays, and `TutorialProgress.ResetAll` stays in code. Help replaces the reset.
+- New "Advanced Camera +/-" row (SE417 menu and arena pause › Settings) expands and collapses Invert Y. It starts collapsed, and Invert Y still defaults to Off (`temari.invertY`).
+- Tested: options list, expand/collapse, Invert Y stays Off. The full-game MainMenu shows only Tutorial: On/Off.
+
+### Adventure world map
+
+- `Assets/Scripts/UI/WorldMap/`:
+  - `AdventureMap` (SO, `Assets/Data/AdventureMap.asset`);
+  - `AdventureProgress` (PlayerPrefs `temari.adventure.cleared.<scene>`; recorded on `GameManager.StateChanged → Won`);
+  - `WorldMapView` (built at runtime with `ReverieUi`).
+- Hook: `MainMenuView` gets the optional fields `worldMap` and `worldMapSkin`. Empty means the old Play behaviour. Only `MainMenu.prefab` assigns them; SE417 is unchanged.
+- Chapters are data-driven. Each has a scene, label, title, subtitle, description, icon and map position. `requires` defaults to the previous chapter. The first chapter is always open.
+  - Chapter 1: Japanese Kitchen (`Level01_Kitchen`).
+  - Chapter 2: Momentum Arena (`Level02_MomentumArena`); unlocks after chapter 1 is cleared.
+- States:
+  - Available: vermilion ring that breathes.
+  - Cleared: check seal and "Replay".
+  - Locked: muted disc with a lock and "Clear X to unlock".
+  - A legend explains them.
+- Selected chapter card: Play / Replay. Back button; Esc also goes back.
+- Temporary map: kraft paper, seigaiha sea and blossoms. `AdventureMap.backdrop` takes the final illustration.
+- Automatic progression is unchanged: LevelList, GameManager and Build Settings are untouched.
+- Tested (Unity MCP):
+  - Map opens from Play, with Level01 selected.
+  - Play opens Level01.
+  - A forced win records the clear and the outcome stays NextLevel; Level02 loaded automatically.
+  - Back in the menu, Level01 is cleared (Replay) and Level02 is unlocked. Back returns to the menu.
+  - Test progress was deleted afterwards.
+  - Screenshots: `worldmap_fresh-1.png`, `worldmap_level01_cleared.png`.
+
+### Sakura Reverie screens (Challenge only)
+
+- Intro: `TutorialContent.introSteps` adds three numbered step discs (Gather / Order / Serve) with temporary icons, a hanko and a shorter body text. Width is 860. Screenshot: `reverie_intro.png`.
+- `ReverieRestyle.Apply`: at runtime, every `UiTheme.paperPanel` card becomes the washi card with paper grain. This covers the order slip, objective, hint, pause, settings, Controls and results.
+  - Layout, text and buttons are unchanged. Adventure prefabs aren't affected.
+  - Screenshots: `reverie_pause.png`, `reverie_settings.png`, `reverie_results.png`.
+- New sprites (generated by the existing tool): help, close, lock, check, bowl, plate, map dot, disc and ring. They are referenced from `UiSkin`.
+- Known items:
+  - The "SERVED" stamp slightly overlaps the "Challenge Cleared!" title (old layout).
+  - The ChallengeHUD score text isn't restyled.
+
+### Regression
+
+- Level01 (direct play): no tutorial, Help or Alt cursor; the original paper cards and settings list; console clean.
+- SE417_MainMenu: Play, Difficulty, Settings, Quit; no world map.
+- Full-game MainMenu: Play, Challenge Arena, Settings, Quit.
+- Console: no errors or warnings during the checks.
+
+## Lighting regression, results and HUD refinements (2026-12-17, awaiting visual approval)
+
+Backup: `../Blender/backups/Unity_before_lighting_ui_fix_20261217_183507/`.
+
+### Lighting regression (root cause and fix)
+
+- **Symptom:** near-black shadows and a dark rice ball when the arena was opened from a menu. Direct play in the editor looked normal.
+- **Root cause:** `SE417_OpenArena` has never been baked (no LightingDataAsset in any commit). Its ambient (Skybox source) and default reflection are computed by the editor only for the scene open in the editor. When play starts in `MainMenu` or `SE417_MainMenu` and the arena is loaded with `LoadScene`, Unity keeps an empty ambient probe (0,0,0) and a 1 px black default reflection. Builds behave the same way. The scene's lighting values are identical in every commit; nothing was retuned.
+- **Measured (Unity MCP):** direct play probe up (0.136, 0.208, 0.339); menu launch before the fix (0, 0, 0).
+- **Fix:** `ArenaEnvironment` (user-owned script on the art prefab) waits one frame in play mode, calls `DynamicGI.UpdateEnvironment()` and renders a sky-only realtime reflection probe (`RuntimeSkyReflection`, culling mask 0, not saved). No lighting, sky, post or material asset changed; teammate files untouched.
+- **Verified:** direct play, MainMenu → Challenge and SE417_MainMenu → Play all give the editor probe and a 128 px sky reflection; screenshots match.
+- Screenshots (`Library/ClaudeCaptures`): before `light_before_direct.png`, `light_before_from_mainmenu.png`; after `light_after_direct-1.png`, `light_after_from_mainmenu.png`, `light_after_from_se417menu.png`.
+- A proper bake (teammate's domain) would also fix it; the runtime fix stays harmless after a bake.
+
+### Results screen
+
+- Shared hook: `EndScreenView.StampAnimation` (optional) and `Seal`. Empty = Level01's original stamp.
+- `ChallengeResults` (added by `ChallengeManager`): seal moved outside the title corner, a short stamp (0.35 s delay, scale 1.22 → 1, slight turn), and all gameplay HUD (order slip, timer, hearts, abilities, score card, tutorial cards) fades out on Won/Lost.
+- Text: Won shows score, treasures/rare/types and the delivery bonus; Lost names what was missing ("Score goal not reached", "Order not finished", both, or "not served").
+
+### Victory rules (tested)
+
+- Ingredients only: `IsComplete` false, `TryDeliver` false. Score only: `TryDeliver` false. Both: plate opens and delivery wins.
+
+### Score HUD, contrast and Help
+
+- Score card (washi): difficulty, score / goal, progress bar, treasures and rare. The order count was removed (the slip shows it). "Plate open: serve the order!" appears only when the plate is open.
+- `ReverieContrast`: faded ink text on Challenge canvases is raised to at least 0.82 alpha.
+- Help: compact two-column layout. "To serve" lists live score and order requirements with checkmarks and the plate state. The wrong "The castle plate is open!" help hint was removed. F1 and non-modal behaviour kept.
+- No new font characters.
+
+### Spawn spike on the rice ball
+
+- Cause: the scene-load frames last about 0.33 s and the lattice integrated them in one step, pushing a node 0.32 m (53% of the radius) before settling in ~0.4 s.
+- Fix: `TemariSoftBody` processes at most 1/20 s per frame (`MaxStepSeconds`). No settings changed; above 20 fps nothing changes.
+- Measured after: 0.04 m on the load frames, then the normal resting sag (about 0.12 m with contact spreading).
+
+### Regression
+
+- Level01: original results and stamp, HUD unchanged, no Challenge components, console clean.
+- Not re-tested this round: Adventure world map (code untouched), build.
+
 ## Status
 
 See the "Güncel durum" section of `CLAUDE.md`.

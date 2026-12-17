@@ -100,6 +100,9 @@ public partial class TemariSoftBody : MonoBehaviour
         foreach (Target t in targets) if (t.mesh != null) Destroy(t.mesh);
     }
 
+    /// <summary>Tek karede işlenen en uzun süre (sahne yükleme takılmaları için güvenlik sınırı, ayar değildir).</summary>
+    const float MaxStepSeconds = 0.05f;
+
     void OnDashed() => dashHold = 0.22f;
 
     void ResetState()
@@ -290,7 +293,33 @@ public partial class TemariSoftBody : MonoBehaviour
         if (!initialized) Initialize();
         float dt = Time.deltaTime;
         if (dt <= 0f || targets.Count == 0) return;   // oyun duraklayınca şekil olduğu gibi kalır
+        // Sahne yükleme gibi takılma karelerinde (≈0.33 s) kafes tek adımda aşırı sıçramasın:
+        // adım en fazla 1/20 s işlenir. 20 fps üstünde davranış aynıdır.
+        Step(Mathf.Min(dt, MaxStepSeconds));
+    }
 
+    /// <summary>
+    /// Oyun durdurulmadan hemen önce (ör. öğretici giriş kartı) görseli doğal dinlenme şekline getirir.
+    /// Sahne yüklenirken uzun karelerle yere inen topun deformasyonu donmuş kalmasın diye: durum sıfırlanır,
+    /// yerdeyse hız sıfırken settings.settleSeconds kadar dinlenme adımı işlenir, havadaysa katı küre gösterilir.
+    /// Oyun sırasındaki deformasyon değerleri değişmez.
+    /// </summary>
+    public void SettleToRest()
+    {
+        if (settings == null || !isActiveAndEnabled) return;
+        if (!initialized) Initialize();
+        if (targets.Count == 0) return;
+        bool grounded = contactWeight > 0.5f || Time.time - lastContactTime <= Time.fixedDeltaTime * 2f + 0.01f;
+        ResetState();
+        const float h = 1f / 60f;
+        if (grounded) contactWeight = 1f;
+        int steps = grounded && rb.velocity.sqrMagnitude < 0.25f ? Mathf.CeilToInt(settings.settleSeconds / h) : 0;
+        for (int i = 0; i < steps; i++) Step(h);
+        if (steps == 0) Step(1e-4f);   // katı küre: sıfırlanmış durumla mesh yeniden yazılır
+    }
+
+    void Step(float dt)
+    {
         UpdateContact(dt);
         UpdateSprings(dt);
         if (settings.riceMass && settings.riceLattice)

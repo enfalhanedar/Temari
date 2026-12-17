@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f05a5617996c9c2458f2995fef7848fa, type: 3}
+  m_Name: SakuraReverie
+  m_EditorClassIdentifier: 
+  ink: {r: 0.29, g: 0.2, b: 0.15, a: 1}
+  inkSoft: {r: 0.29, g: 0.2, b: 0.15, a: 0.62}
+  cream: {r: 0.98, g: 0.94, b: 0.86, a: 1}
+  kraft: {r: 0.86, g: 0.74, b: 0.56, a: 1}
+  vermilion: {r: 0.72, g: 0.25, b: 0.19, a: 1}
+  sakura: {r: 0.9, g: 0.6, b: 0.66, a: 1}
+  matcha: {r: 0.55, g: 0.64, b: 0.4, a: 1}
+  gold: {r: 0.86, g: 0.66, b: 0.3, a: 1}
+  headingFont: {fileID: 11400000, guid: 238af77159a2c564abff9713c6d97523, type: 2}
+  bodyFont: {fileID: 11400000, guid: 029afc6642da8c648a1ba791444da6e0, type: 2}
+  card: {fileID: 21300000, guid: 2f4dacdc9cb4d8f40910c525980c5da0, type: 3}
+  paperGrain: {fileID: 21300000, guid: a693dcadd4939d8409d32e303d31e597, type: 3}
+  innerCard: {fileID: 21300000, guid: a389fa0b184a97f46b11e84087231190, type: 3}
+  plaque: {fileID: 21300000, guid: 7b507fb54ccbf9d47bcc470a880752bc, type: 3}
+  ribbon: {fileID: 21300000, guid: 3c7f9506be32fb74491baec051cba737, type: 3}
+  wave: {fileID: 21300000, guid: 9e49df04791acf4438e56b6081ef18a3, type: 3}
+  cordBow: {fileID: 21300000, guid: d0da16be372555c459c67f401cb7c8b2, type: 3}
+  brushStroke: {fileID: 21300000, guid: 8dd4d8e221da92a458042273022e73b1, type: 3}
+  seal: {fileID: 21300000, guid: 52d14ded92189494ea97f052999dd91b, type: 3}
+  blossom: {fileID: 21300000, guid: b17cbc821b3d9ad4181c9eaf7eccb160, type: 3}
+  blossomEmpty: {fileID: 21300000, guid: 6ec27499e550c75429ae166da7479d81, type: 3}
+  iconPlay: {fileID: 21300000, guid: cf46c5b40d890f14d872b216de7fcc19, type: 3}
+  iconTorii: {fileID: 21300000, guid: af503a2a7e262d24ea26c4e0882c6a02, type: 3}
+  iconGear: {fileID: 21300000, guid: 1e0ff0f63fb698742abb3f1e39b98b28, type: 3}
+  iconDoor: {fileID: 21300000, guid: 7392383e5201ec247bd034ec8bd42b36, type: 3}
+  iconBack: {fileID: 21300000, guid: adec55496f22e5f4c9f3fa66789c4704, type: 3}
+  iconClock: {fileID: 21300000, guid: 514cb3d258e798542a15dde1bb38471e, type: 3}
+  iconCoin: {fileID: 21300000, guid: 9ae738c5e163e2f4a9538aeb0d41c164, type: 3}
+  iconFan: {fileID: 21300000, guid: 7c8ec50ebbad31048851ab311bf61835, type: 3}
+  iconHelp: {fileID: 21300000, guid: bf69337a99a5baa428fb881f660b41ea, type: 3}
+  iconClose: {fileID: 21300000, guid: f4ec5493b3327414db8a66a7abc856d1, type: 3}
+  iconLock: {fileID: 21300000, guid: 22479cb649d506f4b8d32315e78422d7, type: 3}
+  iconCheck: {fileID: 21300000, guid: aad320352d4b9eb45be0b8477112abda, type: 3}
+  iconBowl: {fileID: 21300000, guid: 0c354420de75b00478454226cdbc2b86, type: 3}
+  iconPlate: {fileID: 21300000, guid: fbd4b439e5e9d784a94ea98cf1f84cd7, type: 3}
+  mapDot: {fileID: 21300000, guid: 99010dc6521eb2f4fb780dbbe864a43c, type: 3}
+  mapNode: {fileID: 21300000, guid: f9b99ca60619c1442ba3962251172c3c, type: 3}
+  mapRing: {fileID: 21300000, guid: 199436c6e44c58e479411cd128faed69, type: 3}
+  primary: {fileID: 11400000, guid: 91800c5280b50934ebf91ec6ac0fa774, type: 2}
+  secondary: {fileID: 11400000, guid: 69a6d31b7aff87a4f9be75286c4cf747, type: 2}
+  difficulty:
+  - {fileID: 11400000, guid: 7239b8a71c1a4fe44b4befbe9102633d, type: 2}
+  - {fileID: 11400000, guid: 6f646ce67a60f3145b11da7edf4963e4, type: 2}
+  - {fileID: 11400000, guid: b6d5bf94672fb064c8fcecab2ef59268, type: 2}
+  - {fileID: 11400000, guid: 28f83b2a5902bd846b1388ff97626b32, type: 2}
+  statsFadeSeconds: 0.18

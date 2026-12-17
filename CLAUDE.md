@@ -269,6 +269,27 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Tam oyun build menüsü: **Temari > Build > Full Game**. SE417 build'i, Build Settings ve LevelList'ler değişmedi.
     - Paylaşılan kancalar: `MainMenuView.AddButtonAfterPlay` ve `GameManager.SetMainMenuScene`. Level01 regresyonu temiz.
     - Yedek: `../Blender/backups/Unity_before_menu_navigation_20261217_155811/`.
+  - **2026-12-17 UI yenilemesi "Sakura Reverie", temel (görsel onay bekliyor, commit edilmedi).** Ayrıntı, testler ve istenen illüstrasyon listesi `SE417_ARENA.md` "UI redesign: Sakura Reverie".
+    - Yalnız iki ana menü ve ortak zorluk ekranı yenilendi (`DifficultyScreen.prefab`, gerçek preset istatistikleri). Giriş, HUD, pause/kontroller/ayarlar ve sonuç ekranları onaydan sonra yapılacak.
+    - Yeniden kullanılabilir tema: `UiSkin` (`Settings/Ui/Reverie/SakuraReverie.asset`) ve `UiButtonStyle`; araç **Temari > UI > Sakura Reverie > Build Menu Foundation**.
+    - Paylaşılan kanca: `InkButton` isteğe bağlı stil alanları (boşken eski görünüm). Level01 regresyonu temiz. Menü arka planı geçici olarak aynı.
+    - Yedek: `../Blender/backups/Unity_before_ui_reverie_20261217_172051/`.
+  - **2026-12-17 Yardım, dünya haritası ve Reverie ekranları (görsel onay bekliyor, commit edilmedi).** Ayrıntı ve testler `SE417_ARENA.md` "Help, world map, settings and Reverie screens".
+    - Giriş kartında pirinç topu uzaması düzeldi: `TemariSoftBody.SettleToRest` (giriş açılınca dinlenme şekli). Oyun içi yumuşak gövde değerleri değişmedi.
+    - Challenge'da modal olmayan Yardım var: HUD'da "?" ve F1. Oyunu ya da süreyi durdurmaz, ilerlemeyi sıfırlamaz. Tıklamak için Alt basılı tutulur.
+      - Bu kanca isteğe bağlıdır: `TemariCamera.AllowCursorHold`, `TemariInput.HelpPressed`/`CursorHeld`/`UiCursor`.
+    - Ayarlar: Reset Tutorial kaldırıldı. Invert Y, "Advanced Camera" altına alındı (kapalı başlar, varsayılan Off).
+    - Adventure dünya haritası: tam oyunda Play açar (`MainMenuView.worldMap`, `Assets/Data/AdventureMap.asset`).
+      - Kilit ve bitiş durumu kalıcıdır (`AdventureProgress`). Level02, Level01 bitince açılır; otomatik geçiş aynı kalır.
+      - Harita görseli geçicidir.
+    - Challenge'da giriş adımları ve washi kartları eklendi (`ReverieRestyle`). Adventure ekranları değişmedi.
+    - Level01, SE417 ve tam oyun menüsü regresyonu temiz.
+    - Yedek: `../Blender/backups/Unity_before_help_worldmap_20261217_175438/`.
+  - **2026-12-17 ışık regresyonu ve sonuç/HUD düzeltmeleri (görsel onay bekliyor, commit edilmedi).** Ayrıntı `SE417_ARENA.md` "Lighting regression, results and HUD refinements".
+    - Arena hiç bake edilmediği için menüden açılınca ortam ışığı ve yansıma siyahtı. `ArenaEnvironment` oyun başında ortamı yeniden hesaplıyor; ışık değerleri değişmedi.
+    - Sonuç ekranında mühür köşede ve animasyonlu, HUD gizleniyor. Skor kartı, kontrast ve kompakt Yardım ("To serve") eklendi.
+    - Spawn sivrilmesi: yumuşak gövde kare başına en fazla 1/20 s işliyor; ayarlar değişmedi.
+    - Yedek: `../Blender/backups/Unity_before_lighting_ui_fix_20261217_183507/`.
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,

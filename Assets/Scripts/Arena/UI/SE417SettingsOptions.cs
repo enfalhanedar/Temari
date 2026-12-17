@@ -3,8 +3,9 @@ using UnityEngine;
 /// <summary>
 /// Ayarlar ekranının ek seçenekleri. Mevcut SettingsView'a (ses ve kamera hassasiyeti kaydırıcıları zaten orada)
 /// Back butonunun kopyaları olarak eklenir; görsel stil aynıdır. Değerler PlayerPrefs ile kalıcıdır.
-/// - Install: Invert Y, grafik kalitesi, çözünürlük, tam ekran + öğretici seçenekleri (SE417 menüsü ve arena).
-/// - InstallTutorial: yalnız Tutorial On/Off ve Reset Tutorial (tam oyunun ana menüsü, ChallengeMenuEntry).
+/// - Install: Advanced Camera (açılır; içinde Invert Y), grafik kalitesi, çözünürlük, tam ekran + öğretici seçenekleri (SE417 menüsü ve arena).
+/// - InstallTutorial: yalnız Tutorial On/Off. İlerleme sıfırlama yerine oyunda Yardım vardır (HUD ? ve F1);
+///   TutorialProgress.ResetAll kodda kalır (tam oyunun ana menüsü, ChallengeMenuEntry).
 /// Adventure'ın kendi ekranları değişmez.
 /// </summary>
 public static class SE417SettingsOptions
@@ -14,8 +15,13 @@ public static class SE417SettingsOptions
         if (view == null || view.GetComponentInChildren<SE417SettingsMarker>(true) != null) return;
         view.gameObject.AddComponent<SE417SettingsMarker>();
 
-        view.AddOption(() => "Invert Y: " + (GameSettings.InvertY ? "On" : "Off"),
-                       () => GameSettings.InvertY = !GameSettings.InvertY);
+        // Gelişmiş kamera: kapalı başlar; açılınca altında Invert Y (varsayılan Off) görünür. Menü sade kalır.
+        InkButton invert = null;
+        view.AddOption(() => "Advanced Camera  " + (invert != null && invert.gameObject.activeSelf ? "-" : "+"),
+                       () => invert.gameObject.SetActive(!invert.gameObject.activeSelf));
+        invert = view.AddOption(() => "Invert Y: " + (GameSettings.InvertY ? "On" : "Off"),
+                                () => GameSettings.InvertY = !GameSettings.InvertY);
+        invert.gameObject.SetActive(false);
         view.AddOption(() => "Graphics: " + QualitySettings.names[GameSettings.QualityLevel],
                        () => GameSettings.QualityLevel = (GameSettings.QualityLevel + 1) % QualitySettings.names.Length);
         view.AddOption(() => { Vector2Int r = GameSettings.Resolution; return $"Resolution: {r.x} x {r.y}"; }, NextResolution);
@@ -30,10 +36,6 @@ public static class SE417SettingsOptions
         view.gameObject.AddComponent<TutorialSettingsMarker>();
         view.AddOption(() => "Tutorial: " + (TutorialProgress.Enabled ? "On" : "Off"),
                        () => TutorialProgress.Enabled = !TutorialProgress.Enabled);
-        // Sıfırlanınca bu ekranda "Tutorial Reset" yazar; bir sonraki sahnede yeniden "Reset Tutorial" olur.
-        bool done = false;
-        view.AddOption(() => done ? "Tutorial Reset" : "Reset Tutorial",
-                       () => { TutorialProgress.ResetAll(); done = true; });
     }
 
     static void NextResolution()

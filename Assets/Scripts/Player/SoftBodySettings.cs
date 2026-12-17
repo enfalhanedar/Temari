@@ -196,4 +196,8 @@ public class SoftBodySettings : ScriptableObject
     [Range(0f, 1f)] public float contactWallAdhesion = 0f;
     [Tooltip("Temas bitince yapışma kopma mesafesine yaklaşırken yumuşakça söner. 0 = onaylı.")]
     [Range(0f, 1f)] public float contactSoftRelease = 0f;
+
+    [Header("Durdurulmuş oyunda dinlenme (ör. öğretici giriş kartı)")]
+    [Tooltip("SettleToRest çağrılınca, yerdeki top bu kadar saniyelik hareketsiz dinlenmeyle şekillenir. Oyun sırasındaki davranışı etkilemez.")]
+    [Range(0f, 2f)] public float settleSeconds = 0.6f;
 }

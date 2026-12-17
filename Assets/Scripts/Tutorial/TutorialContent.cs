@@ -61,6 +61,25 @@ public class TutorialObjective
     [TextArea(1, 3)] public string text = "Collect treasures: {score} / {target} points";
 }
 
+/// <summary>Giriş kartındaki resimli adım (ör. Topla → Sipariş → Servis). İkon boşsa yalnız numara görünür.</summary>
+[Serializable]
+public class TutorialRequirement
+{
+    [Tooltip("Level köprüsünün tanıdığı koşul anahtarı (Challenge: score, order).")]
+    public string key;
+    [Tooltip("Satır metni; {score}, {target}, {have}, {total} gibi anahtarlar doldurulur.")]
+    public string text;
+}
+
+[Serializable]
+public class TutorialIntroStep
+{
+    public string title = "Gather";
+    [TextArea(1, 3)] public string text = "";
+    [Tooltip("Geçici ikon; illüstrasyon gelince değiştirilir.")]
+    public Sprite icon;
+}
+
 /// <summary>
 /// Level başına öğretici içeriği ve ayarları (Challenge ve Adventure için ortak veri modeli).
 /// Bir level köprüsü (ör. ChallengeTutorial) olayları TutorialDirector.Notify ile bildirir; içerik buradan okunur.
@@ -76,6 +95,8 @@ public class TutorialContent : ScriptableObject
     public string introTitle = "Welcome";
     [TextArea(2, 6)] public string introBody = "";
     public string introPrompt = "[Enter]  Begin";
+    [Tooltip("Doluysa gövde metni yerine resimli adımlar gösterilir (Sakura Reverie stili).")]
+    public List<TutorialIntroStep> introSteps = new List<TutorialIntroStep>();
 
     [Header("Hedef kartı (her zaman; öğretici kapalıyken de)")]
     public bool showObjective = true;
@@ -88,6 +109,25 @@ public class TutorialContent : ScriptableObject
     [Header("Kontroller (pause › Controls)")]
     public string controlsTitle = "Controls";
     public List<TutorialControl> controls = new List<TutorialControl>();
+
+    [Header("Yardım (F1 ya da HUD ? butonu; oyunu ve süreyi durdurmaz, ilerlemeyi sıfırlamaz)")]
+    public bool showHelp = true;
+    [Tooltip("Sakura Reverie arayüz teması. Boşsa Yardım kurulmaz.")]
+    public UiSkin skin;
+    public string helpTitle = "Help";
+    [Tooltip("Genel hedef. {target} gibi anahtarları level köprüsü doldurur. Boşsa canlı hedef metni kullanılır.")]
+    [TextArea(1, 3)] public string helpGoal = "";
+    [Tooltip("\"Good to know\" bölümünde gösterilecek ipucu id'leri (ör. treasure, mochi, wasabi). Boşsa bölüm yok.")]
+    public string[] helpHints = new string[0];
+    [Tooltip("Panelin sağ üst köşesi (ekranın sağ üstünden).")]
+    public Vector2 helpPosition = new Vector2(-36f, -332f);
+    [Min(300f)] public float helpWidth = 600f;
+    [Tooltip("Teslim koşulları başlığı (ör. \"To serve\"). Koşul listesi boşsa bölüm yok.")]
+    public string helpServeTitle = "To serve";
+    [Tooltip("Canlı teslim koşulları. key'i level köprüsü değerlendirir (ör. score, order); metindeki anahtarları doldurur.")]
+    public List<TutorialRequirement> helpRequirements = new List<TutorialRequirement>();
+    [Tooltip("Koşulların altında kısa not; {plate} tabak durumudur.")]
+    [TextArea(1, 3)] public string helpServeNote = "";
 
     [Header("Eylem eşikleri")]
     [Tooltip("\"move\" için yatayda gidilecek mesafe (m).")]

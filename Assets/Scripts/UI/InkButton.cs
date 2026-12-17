@@ -15,11 +15,21 @@ public class InkButton : MonoBehaviour, IPointerEnterHandler, ISelectHandler, ID
     [SerializeField] TMP_Text label;
     [SerializeField] Image underline;
 
+    [Header("Stil (isteğe bağlı; boşsa klasik mürekkep altı çizgisi)")]
+    [Tooltip("Atanınca plaka, yazı ve ikon renkleri bu stilden gelir (Sakura Reverie).")]
+    [SerializeField] UiButtonStyle style;
+    [SerializeField] Image plate;
+    [SerializeField] Image icon;
+    [Tooltip("Seçilince belirginleşen süs (kordon fiyonku, yaprak).")]
+    [SerializeField] Graphic accent;
+
     Button button;
     bool selected;
 
     public Button Button => button != null ? button : (button = GetComponent<Button>());
     public TMP_Text Label => label;
+    /// <summary>İkon (stil kullanan butonlarda; yoksa null).</summary>
+    public Image Icon => icon;
 
     void Awake()
     {
@@ -36,13 +46,33 @@ public class InkButton : MonoBehaviour, IPointerEnterHandler, ISelectHandler, ID
 
     void Update()
     {
-        underline.fillAmount = Mathf.MoveTowards(underline.fillAmount, selected ? 1f : 0f, Time.unscaledDeltaTime * 6f);
+        float speed = style != null ? style.speed : 6f;
+        underline.fillAmount = Mathf.MoveTowards(underline.fillAmount, selected ? 1f : 0f, Time.unscaledDeltaTime * speed);
         Refresh();
     }
 
     void Refresh()
     {
-        label.color = Color.Lerp(theme.ink, theme.vermilion, underline.fillAmount);
+        if (style == null)
+        {
+            label.color = Color.Lerp(theme.ink, theme.vermilion, underline.fillAmount);
+            return;
+        }
+        float k = Mathf.SmoothStep(0f, 1f, underline.fillAmount);
+        label.color = Color.Lerp(style.label, style.labelSelected, k);
+        if (plate != null)
+        {
+            plate.color = Color.Lerp(style.plate, style.plateSelected, k);
+            plate.rectTransform.localScale = Vector3.one * Mathf.Lerp(1f, style.selectedScale, k);
+            plate.rectTransform.anchoredPosition = new Vector2(style.selectedNudge * k, 0f);
+        }
+        if (icon != null) icon.color = Color.Lerp(style.icon, style.iconSelected, k);
+        if (accent != null)
+        {
+            Color c = accent.color;
+            c.a = Mathf.Lerp(style.accentAlpha, 1f, k);
+            accent.color = c;
+        }
     }
 
     public void OnPointerEnter(PointerEventData e)

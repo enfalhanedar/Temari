@@ -30,6 +30,14 @@ public class TutorialDirector : MonoBehaviour
     TutorialContent content;
     Transform player;
     TutorialView view;
+    HelpPanel help;
+
+    /// <summary>Yardım paneli (içerikte kapalıysa ya da skin yoksa null).</summary>
+    public HelpPanel Help => help;
+    /// <summary>Metindeki {target} gibi anahtarları level köprüsü doldurur (Yardım hedef metni).</summary>
+    public Func<string, string> FillTokens;
+    /// <summary>Yardımdaki teslim koşullarını değerlendirir (key → sağlandı mı). Level köprüsü atar.</summary>
+    public Func<string, bool> RequirementMet;
 
     readonly HashSet<string> actions = new HashSet<string>();
     readonly HashSet<string> sessionDone = new HashSet<string>();
@@ -57,6 +65,13 @@ public class TutorialDirector : MonoBehaviour
         player = playerTransform;
         view = gameObject.AddComponent<TutorialView>();
         view.Build(theme, content);
+        if (content.showHelp && content.skin != null)
+        {
+            help = gameObject.AddComponent<HelpPanel>();
+            help.Build(view.Root, content, theme, content.skin, s => FillTokens != null ? FillTokens(s) : s, () => Objective?.Invoke(), key => RequirementMet != null && RequirementMet(key));
+            // Oyun sırasında Alt basılıyken imleç serbest: ? butonuna tıklanabilir, bakış ve hareket bozulmaz.
+            TemariCamera.AllowCursorHold = true;
+        }
         startTimer = content.startDelay;
     }
 
@@ -114,6 +129,12 @@ public class TutorialDirector : MonoBehaviour
         {
             view.SetObjective(content.showObjective ? content.objectiveHeader : null, Objective != null ? Objective() : null);
             view.SetHintVisible(Playing && !IntroOpen);
+        }
+        if (help != null)
+        {
+            // Modal değil: süre ve oyun akar. Giriş kartı, pause ve sonuç ekranında gizlenir; ilerlemeye dokunmaz.
+            help.SetVisible(Playing && !IntroOpen);
+            if (TemariInput.HelpPressed && Playing && !IntroOpen) help.Toggle();
         }
 
         if (!introChecked && game != null && game.State == GameState.Playing)
@@ -314,6 +335,8 @@ public class TutorialDirector : MonoBehaviour
     {
         IntroOpen = true;
         Time.timeScale = 0f;
+        // Top, sahne yüklenirken yere inişin deformasyonuyla donmasın: doğal dinlenme şekli.
+        if (player != null && player.TryGetComponent(out TemariSoftBody soft)) soft.SettleToRest();
         view?.ShowIntro(content.introTitle, content.introBody, content.introPrompt);
     }
 

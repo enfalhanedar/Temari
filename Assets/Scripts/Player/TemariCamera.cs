@@ -161,6 +161,10 @@ public class TemariCamera : MonoBehaviour
         // Fare yalnızca oynanırken kilitli: pause, sonuç ve hazır ekranlarında menüler için serbest kalır.
         GameManager game = GameManager.Instance;
         bool shouldLock = game == null || (game.State == GameState.Playing && !game.IsPaused);
+        // İsteğe bağlı (Yardım sistemi açar): Alt basılıyken imleç serbest, bakış durur, sol tık atış değildir.
+        bool uiCursor = AllowCursorHold && shouldLock && TemariInput.CursorHeld;
+        TemariInput.UiCursor = uiCursor;
+        if (uiCursor) shouldLock = false;
         if (shouldLock != (Cursor.lockState == CursorLockMode.Locked)) SetCursorLocked(shouldLock);
     }
 
@@ -345,6 +349,18 @@ public class TemariCamera : MonoBehaviour
     {
         if (hit.transform == target || hit.transform.IsChildOf(target)) return true;
         return orbit != null && orbit.ignoreDynamicBodies && hit.rigidbody != null && !hit.rigidbody.isKinematic;
+    }
+
+    /// <summary>
+    /// Açıksa oyun sırasında Sol Alt basılı tutulunca imleç serbest kalır (HUD'daki Yardım butonu için).
+    /// Varsayılan kapalı; yalnız Yardım kuran level (Challenge) açar, sahne değişince sıfırlanır.
+    /// </summary>
+    public static bool AllowCursorHold;
+
+    void OnDestroy()
+    {
+        AllowCursorHold = false;
+        TemariInput.UiCursor = false;
     }
 
     static void SetCursorLocked(bool locked)

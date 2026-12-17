@@ -30,6 +30,8 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
     public bool ScoreGoalMet => Preset == null || Score >= Preset.targetScore;
     public bool RecipeGoalMet => Preset == null || !Preset.requireRecipe || (OrderManager.Instance != null && OrderManager.Instance.RecipeCollected);
     public int DeliveryBonus { get; private set; }
+    /// <summary>Oturum ayarları (HUD temayı ve öğretici içeriğini buradan okur).</summary>
+    public ChallengeSettings Settings => settings;
 
     /// <summary>Skor değişince: (yeni skor, eklenen puan, açıklama).</summary>
     public event Action<int, int, string> ScoreChanged;
@@ -74,6 +76,7 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
         }
         ChallengeCollectible.Collected += OnCollected;
         EndScreenView.TextProvider = this;
+        gameObject.AddComponent<ChallengeResults>();
 
         if (settings.feedback != null) gameObject.AddComponent<ChallengeFeedback>().Bind(settings.feedback);
         // Pause → Settings ekranına SE417 seçenekleri (Invert Y, grafik, çözünürlük, tam ekran).
@@ -211,11 +214,31 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
 
     // ------------------------------------------------------------------ sonuç ekranı
 
+    int OrderTotal() => OrderManager.Instance != null && OrderManager.Instance.Recipe != null ? OrderManager.Instance.Recipe.TotalCount : 0;
+
+    int OrderHave()
+    {
+        OrderManager o = OrderManager.Instance;
+        if (o == null || o.Recipe == null) return 0;
+        int have = 0;
+        foreach (Recipe.Entry e in o.Recipe.ingredients)
+            if (e != null && e.ingredient != null) have += Mathf.Min(o.Collected(e.ingredient), e.count);
+        return have;
+    }
+
+    /// <summary>Kaybedilince eksik kalan teslim koşulları (skor ve/veya sipariş).</summary>
+    string MissingGoals()
+    {
+        bool score = ScoreGoalMet, recipe = RecipeGoalMet;
+        if (score && recipe) return "Goals met, but the order wasn't served";
+        if (!score && !recipe) return "Score goal and order not finished";
+        return score ? "Order not finished" : "Score goal not reached";
+    }
+
     public bool Describe(GameState state, out string title, out string subtitle, out string stats)
     {
         title = subtitle = stats = "";
         if (state == GameState.Won) OnDelivered();
-        string summary = $"Score  {Score}    Treasures  {CollectiblesFound}/{CollectiblesTotal}    Rare  {RareFound}/{RareTotal}";
         switch (state)
         {
             case GameState.Ready:
@@ -225,14 +248,17 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
                 return true;
             case GameState.Won:
                 title = "Challenge Cleared!";
-                subtitle = $"{Preset.displayName} · Delivery bonus +{DeliveryBonus} · Types {TypesFound}/{TypesTotal}" + (RareFound > 0 ? " · Rare treasure found!" : "");
-                stats = summary;
+                subtitle = $"{Preset.displayName} · Goal {Preset.targetScore} points" + (RareFound > 0 ? " · Rare treasure found!" : "");
+                stats = $"<size=135%>Score  <b>{Score}</b></size>\n" +
+                        $"Treasures {CollectiblesFound}/{CollectiblesTotal}   ·   Rare {RareFound}/{RareTotal}   ·   Types {TypesFound}/{TypesTotal}\n" +
+                        $"<size=90%>Includes delivery bonus +{DeliveryBonus}</size>";
                 return true;
             case GameState.Lost:
                 bool timeUp = GameManager.Instance != null && GameManager.Instance.TimeLeft <= 0f;
                 title = timeUp ? "Time's Up!" : "Out of Hearts";
-                subtitle = $"{Preset.displayName} · Goal {Preset.targetScore} points";
-                stats = summary;
+                subtitle = $"{Preset.displayName} · {MissingGoals()}";
+                stats = $"<size=135%>Score  <b>{Score}</b> / {Preset.targetScore}</size>\n" +
+                        $"Order {OrderHave()}/{OrderTotal()}   ·   Treasures {CollectiblesFound}/{CollectiblesTotal}   ·   Rare {RareFound}/{RareTotal}";
                 return true;
         }
         return false;

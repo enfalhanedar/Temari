@@ -69,6 +69,14 @@ public class EndScreenView : MonoBehaviour
 
     public static ITextProvider TextProvider { get; set; }
 
+    /// <summary>İsteğe bağlı mühür animasyonu (Challenge: daha sakin vuruş). Boşsa UiAnim.Stamp.</summary>
+    public static System.Func<RectTransform, CanvasGroup, System.Collections.IEnumerator> StampAnimation { get; set; }
+    /// <summary>Mühür kökü (isteğe bağlı yerleşim ayarı için).</summary>
+    public RectTransform Seal => sealRoot;
+
+    System.Collections.IEnumerator StampRoutine() =>
+        StampAnimation != null ? StampAnimation(sealRoot, sealGroup) : UiAnim.Stamp(sealRoot, sealGroup, theme.stampSeconds, -10f);
+
     void OnStateChanged(GameState state)
     {
         mainMenu.gameObject.SetActive(game.HasMainMenu && state != GameState.Ready);
@@ -83,7 +91,7 @@ public class EndScreenView : MonoBehaviour
             stats.text = st;
             if (state == GameState.Ready) Primary("Start", game.StartLevel);
             else Primary(state == GameState.Won ? "Play Again" : "Try Again", game.ReloadLevel);
-            if (state == GameState.Won) StartCoroutine(UiAnim.Stamp(sealRoot, sealGroup, theme.stampSeconds, -10f));
+            if (state == GameState.Won) StartCoroutine(StampRoutine());
             panel.SetFirstSelected(primary.gameObject);
             panel.Show();
             return;
@@ -102,7 +110,7 @@ public class EndScreenView : MonoBehaviour
                 if (game.Outcome == LevelOutcome.NextLevel) { subtitle.text = ""; Primary("Next Order", game.LoadNextLevel); }
                 else if (game.Outcome == LevelOutcome.NextLevelNotReady) { subtitle.text = "More orders are coming soon."; Primary("Play Again", game.ReloadLevel); }
                 else { subtitle.text = "That's the whole demo. Thank you for playing!"; Primary("Play from Start", game.LoadFirstLevel); }
-                StartCoroutine(UiAnim.Stamp(sealRoot, sealGroup, theme.stampSeconds, -10f));
+                StartCoroutine(StampRoutine());
                 break;
             case GameState.Lost:
                 bool timeUp = game.TimeLeft <= 0f;

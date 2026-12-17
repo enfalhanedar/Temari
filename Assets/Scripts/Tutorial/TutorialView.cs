@@ -35,6 +35,9 @@ public class TutorialView : MonoBehaviour
     CanvasGroup introGroup;
     float introTarget;
 
+    /// <summary>Öğretici canvas'ının kökü (Yardım paneli de buraya kurulur).</summary>
+    public RectTransform Root => root;
+
 
     public void Build(UiTheme t, TutorialContent c)
     {
@@ -206,6 +209,8 @@ public class TutorialView : MonoBehaviour
         introBody.alignment = TextAlignmentOptions.Center;
         introBody.lineSpacing = 8f;
 
+        if (content.skin != null && content.introSteps != null && content.introSteps.Count > 0) BuildIntroSteps(card, content.skin);
+
         introRows = new GameObject("Prompt", typeof(RectTransform)).GetComponent<RectTransform>();
         introRows.SetParent(card, false);
         var v = introRows.gameObject.AddComponent<VerticalLayoutGroup>();
@@ -213,6 +218,78 @@ public class TutorialView : MonoBehaviour
         v.childForceExpandWidth = false; v.childForceExpandHeight = false;
         v.padding = new RectOffset(0, 0, 10, 0);
         introPanel.gameObject.SetActive(false);
+    }
+
+    /// <summary>
+    /// Sakura Reverie giriş adımları: numaralı disk ikonlar (ör. Topla → Sipariş → Servis), aralarında noktalı yol.
+    /// İkonlar geçicidir; illüstrasyon gelince TutorialContent.introSteps içinde değiştirilir.
+    /// </summary>
+    void BuildIntroSteps(RectTransform card, UiSkin skin)
+    {
+        // Kart köşesinde hanko.
+        if (skin.seal != null)
+        {
+            Image hanko = ReverieUi.Img("Hanko", card, skin.seal, skin.vermilion);
+            ReverieUi.Ignore(hanko);
+            RectTransform hr = hanko.rectTransform;
+            hr.anchorMin = hr.anchorMax = new Vector2(1f, 1f); hr.pivot = new Vector2(0.5f, 0.5f);
+            hr.anchoredPosition = new Vector2(-62f, -58f); hr.sizeDelta = new Vector2(84f, 84f);
+            hr.localRotation = Quaternion.Euler(0f, 0f, -8f);
+            TMP_Text kanji = ReverieUi.Label(skin, "Text", hr, "手毬", 28f, skin.vermilion, true, TextAlignmentOptions.Center);
+            kanji.fontStyle = FontStyles.Bold;
+            kanji.enableAutoSizing = true; kanji.fontSizeMin = 10f; kanji.fontSizeMax = 28f;
+            ReverieUi.Stretch(kanji.rectTransform, 15f);
+        }
+
+        RectTransform row = ReverieUi.Row("Steps", card, 0f, TextAnchor.UpperCenter);
+        ReverieUi.Size(row, content.introWidth - 112f, 210f);
+        float colWidth = (content.introWidth - 112f) / content.introSteps.Count;
+        for (int i = 0; i < content.introSteps.Count; i++)
+        {
+            TutorialIntroStep s = content.introSteps[i];
+            RectTransform col = new GameObject("Step " + (i + 1), typeof(RectTransform)).GetComponent<RectTransform>();
+            col.SetParent(row, false);
+            ReverieUi.Column(col.gameObject, new RectOffset(10, 10, 6, 0), 6f, TextAnchor.UpperCenter);
+            ReverieUi.Size(col, colWidth);
+
+            RectTransform discHolder = new GameObject("Disc", typeof(RectTransform)).GetComponent<RectTransform>();
+            discHolder.SetParent(col, false);
+            ReverieUi.Size(discHolder, 96f, 96f);
+            Image disc = ReverieUi.Img("Disc", discHolder, skin.mapNode, skin.cream);
+            ReverieUi.Stretch(disc.rectTransform);
+            Image ring = ReverieUi.Img("Ring", discHolder, skin.mapRing, skin.vermilion);
+            ReverieUi.Stretch(ring.rectTransform, -4f);
+            if (s.icon != null)
+            {
+                Image ic = ReverieUi.Img("Icon", discHolder, s.icon, s.icon == skin.iconCoin ? Color.white : skin.vermilion);   // koin renkli
+                ReverieUi.Stretch(ic.rectTransform, 24f);
+            }
+            Image badge = ReverieUi.Img("Number", discHolder, skin.mapNode, skin.vermilion);
+            RectTransform br = badge.rectTransform;
+            br.anchorMin = br.anchorMax = new Vector2(0f, 1f); br.anchoredPosition = new Vector2(10f, -10f); br.sizeDelta = new Vector2(34f, 34f);
+            TMP_Text n = ReverieUi.Label(skin, "Text", br, (i + 1).ToString(), 18f, skin.cream, false, TextAlignmentOptions.Center);
+            n.fontStyle = FontStyles.Bold;
+            ReverieUi.Stretch(n.rectTransform);
+
+            TMP_Text t = ReverieUi.Label(skin, "Title", col, s.title, 26f, skin.ink, true, TextAlignmentOptions.Center);
+            ReverieUi.Size(t, colWidth - 20f, 34f);
+            TMP_Text body = ReverieUi.Label(skin, "Text", col, s.text.Replace("\\n", "\n"), 17f, skin.inkSoft, false, TextAlignmentOptions.Top);
+            body.enableWordWrapping = true;
+            ReverieUi.Size(body, colWidth - 20f);
+
+            if (i < content.introSteps.Count - 1)
+            {
+                // Adımlar arası noktalı yol (yerleşimden bağımsız, iki diskin arasında).
+                for (int k = 0; k < 4; k++)
+                {
+                    Image dot = ReverieUi.Img("Dot", col, skin.mapDot, new Color(skin.vermilion.r, skin.vermilion.g, skin.vermilion.b, 0.6f));
+                    ReverieUi.Ignore(dot);
+                    RectTransform dr = dot.rectTransform;
+                    dr.anchorMin = dr.anchorMax = new Vector2(1f, 1f); dr.pivot = new Vector2(0.5f, 0.5f);
+                    dr.anchoredPosition = new Vector2(-30f + k * 20f, -54f); dr.sizeDelta = new Vector2(9f, 9f);
+                }
+            }
+        }
     }
 
     public void ShowIntro(string title, string body, string prompt)

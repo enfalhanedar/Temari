@@ -49,10 +49,16 @@ public static class TemariInput
         (Keyboard.current != null && Keyboard.current.leftCtrlKey.wasPressedThisFrame) ||
         (Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame);
 
-    public static bool ThrowPressed => Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
+    public static bool ThrowPressed => !UiCursor && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
 
     /// <summary>Atış tuşu basılı mı (nişan için).</summary>
-    public static bool ThrowHeld => Mouse.current != null && Mouse.current.leftButton.isPressed;
+    public static bool ThrowHeld => !UiCursor && Mouse.current != null && Mouse.current.leftButton.isPressed;
+
+    /// <summary>F1: Yardım paneli.</summary>
+    public static bool HelpPressed => Keyboard.current != null && Keyboard.current.f1Key.wasPressedThisFrame;
+
+    /// <summary>Sol Alt basılı: imleç geçici serbest (yalnız TemariCamera.AllowCursorHold açıkken).</summary>
+    public static bool CursorHeld => Keyboard.current != null && Keyboard.current.leftAltKey.isPressed;
 
     public static bool PausePressed => Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
 
@@ -86,16 +92,28 @@ public static class TemariInput
 
     public static bool DashPressed => SimPressed(SimKey.Dash) ?? (Input.GetKeyDown(KeyCode.LeftControl) || Input.GetMouseButtonDown(1));
 
-    public static bool ThrowPressed => Input.GetMouseButtonDown(0);
+    public static bool ThrowPressed => !UiCursor && Input.GetMouseButtonDown(0);
 
     /// <summary>Atış tuşu basılı mı (nişan için).</summary>
-    public static bool ThrowHeld => Input.GetMouseButton(0);
+    public static bool ThrowHeld => !UiCursor && Input.GetMouseButton(0);
+
+    /// <summary>F1: Yardım paneli.</summary>
+    public static bool HelpPressed => Input.GetKeyDown(KeyCode.F1);
+
+    /// <summary>Sol Alt basılı: imleç geçici serbest (yalnız TemariCamera.AllowCursorHold açıkken).</summary>
+    public static bool CursorHeld => Input.GetKey(KeyCode.LeftAlt);
 
     public static bool PausePressed => Input.GetKeyDown(KeyCode.Escape);
 
     public static bool ConfirmPressed => Input.GetKeyDown(KeyCode.Return);
 
 #endif
+
+    /// <summary>
+    /// Arayüz imleci serbestken (ör. Alt ile Yardım butonuna tıklanırken) true: sol tık pirinç atışı sayılmaz.
+    /// TemariCamera yazar; kimse yazmazsa hep false (davranış aynı).
+    /// </summary>
+    public static bool UiCursor { get; set; }
 
     // ------------------------------------------------------------------ otomatik test (yalnız editör)
 

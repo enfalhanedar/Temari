@@ -21,6 +21,9 @@ public class SE417MainMenuView : MonoBehaviour
     [SerializeField] SettingsView settingsView;
 
     [Header("Zorluk ekranı")]
+    [Tooltip("Sakura Reverie zorluk ekranı. Atanınca aşağıdaki eski zorluk paneli kullanılmaz.")]
+    [SerializeField] DifficultyScreenView difficultyScreen;
+    [SerializeField] string difficultyFooter = "Enter  Choose     ·     Esc  Back";
     [SerializeField] MenuPanel difficultyPanel;
     [SerializeField] InkButton[] difficultyButtons = new InkButton[4];
     [SerializeField] TMP_Text difficultyDescription;
@@ -55,6 +58,7 @@ public class SE417MainMenuView : MonoBehaviour
     {
         // Esc: açık alt ekrandan geri dön.
         if (!TemariInput.PausePressed) return;
+        if (difficultyScreen != null && difficultyScreen.IsOpen) return;      // ekran Esc'i kendisi işler
         if (difficultyPanel != null && difficultyPanel.IsOpen) CloseDifficulty();
         else if (settingsView != null) settingsView.Close();
     }
@@ -73,6 +77,15 @@ public class SE417MainMenuView : MonoBehaviour
 
     void OpenDifficulty()
     {
+        if (difficultyScreen != null)
+        {
+            panel.Hide();
+            // Seçim kaydedilir ve menüye dönülür; Play seçili gelir.
+            difficultyScreen.Open(ChallengeDifficultySelection.Current,
+                d => { Select(d); panel.SetFirstSelected(play.gameObject); difficultyScreen.Close(); },
+                panel.Show, difficultyFooter);
+            return;
+        }
         if (difficultyPanel == null) return;
         panel.Hide();
         int current = (int)ChallengeDifficultySelection.Current;
