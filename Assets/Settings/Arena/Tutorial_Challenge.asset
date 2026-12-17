@@ -1,0 +1,201 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d814b9fc516b864c992e3eb232bda4f, type: 3}
+  m_Name: Tutorial_Challenge
+  m_EditorClassIdentifier: 
+  profileId: challenge
+  showIntro: 1
+  introTitle: Temari Challenge
+  introBody: 'Roll through the open arena and gather treasures and the order''s ingredients.
+
+    Reach
+    the score goal, then serve your Temari on the castle plate before time runs out.
+
+    The
+    clock waits until you begin.'
+  introPrompt: Press [Enter] to begin
+  showObjective: 1
+  objectiveHeader: Objective
+  objectives:
+  - key: gather
+    text: 'Gather treasures and ingredients
+
+      {score} / {target} points'
+  - key: order
+    text: Score goal met! Find {order} more order ingredients
+  - key: score
+    text: Order complete! Earn {left} more points
+  - key: deliver
+    text: Roll onto the castle plate to serve!
+  hints:
+  - id: move
+    title: Move
+    text: '[W][A][S][D]  Roll
+
+      [Mouse]  Look around'
+    trigger: 0
+    triggerKey: 
+    radius: 8
+    requires: []
+    completeOn:
+    - move
+    - look
+    duration: 0
+    priority: 50
+    persistent: 1
+  - id: jump
+    title: Jump
+    text: '[Space]  Jump'
+    trigger: 0
+    triggerKey: 
+    radius: 8
+    requires:
+    - move
+    completeOn:
+    - jump
+    duration: 0
+    priority: 49
+    persistent: 1
+  - id: boost
+    title: Boost
+    text: Hold [Shift]  Boost
+    trigger: 0
+    triggerKey: 
+    radius: 8
+    requires:
+    - jump
+    completeOn:
+    - boost
+    duration: 0
+    priority: 48
+    persistent: 1
+  - id: doubleJump
+    title: Double jump
+    text: '[Space]  again in the air'
+    trigger: 1
+    triggerKey: jump
+    radius: 8
+    requires:
+    - boost
+    completeOn:
+    - airJump
+    duration: 0
+    priority: 47
+    persistent: 1
+  - id: airDash
+    title: Air dash
+    text: '[Ctrl] / [RMB]  in the air'
+    trigger: 1
+    triggerKey: jump|airJump
+    radius: 8
+    requires:
+    - doubleJump
+    completeOn:
+    - airDash
+    duration: 0
+    priority: 46
+    persistent: 1
+  - id: treasure
+    title: Treasure
+    text: Roll through treasures to score points
+    trigger: 2
+    triggerKey: treasure
+    radius: 8
+    requires:
+    - move
+    completeOn:
+    - collect
+    duration: 8
+    priority: 70
+    persistent: 1
+  - id: ingredient
+    title: Order
+    text: Ingredients fill your order slip
+    trigger: 2
+    triggerKey: ingredient
+    radius: 8
+    requires:
+    - move
+    completeOn:
+    - ingredient
+    duration: 8
+    priority: 71
+    persistent: 1
+  - id: mochi
+    title: Mochi
+    text: Land on mochi to bounce high
+    trigger: 2
+    triggerKey: mochi
+    radius: 7
+    requires:
+    - move
+    completeOn:
+    - mochiBounce
+    duration: 8
+    priority: 72
+    persistent: 1
+  - id: wasabi
+    title: Danger
+    text: Wasabi bites!  Hold [Shift] to escape
+    trigger: 2
+    triggerKey: wasabi
+    radius: 14
+    requires:
+    - move
+    completeOn: []
+    duration: 6
+    priority: 90
+    persistent: 1
+  - id: deliver
+    title: Serve
+    text: 'The castle plate is open!
+
+      Roll onto it to deliver'
+    trigger: 1
+    triggerKey: goalsMet
+    radius: 8
+    requires: []
+    completeOn:
+    - delivered
+    duration: 10
+    priority: 100
+    persistent: 0
+  controlsTitle: Controls
+  controls:
+  - keys: '[W][A][S][D]'
+    action: Roll
+  - keys: '[Mouse]'
+    action: Look
+  - keys: '[Space]'
+    action: Jump
+  - keys: '[Space]  in air'
+    action: Double jump
+  - keys: '[Shift]'
+    action: Boost
+  - keys: '[Ctrl] / [RMB]'
+    action: Dash / air dash
+  - keys: '[LMB]'
+    action: Rice throw
+  - keys: '[Esc]'
+    action: Pause
+  moveDistance: 4
+  lookAmount: 20
+  startDelay: 1
+  hintGap: 1.2
+  completeHold: 0.7
+  eventWindow: 4
+  proximityInterval: 0.25
+  targetRefresh: 2
+  fadeSeconds: 0.25
+  hintPosition: {x: 36, y: 72}
+  objectiveWidth: 380
+  introWidth: 680

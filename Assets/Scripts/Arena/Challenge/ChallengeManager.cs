@@ -78,6 +78,15 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
         if (settings.feedback != null) gameObject.AddComponent<ChallengeFeedback>().Bind(settings.feedback);
         // Pause → Settings ekranına SE417 seçenekleri (Invert Y, grafik, çözünürlük, tam ekran).
         SE417SettingsOptions.Install(FindObjectOfType<SettingsView>(true));
+        // Öğretici, hedef kartı ve pause › Controls (ChallengeHUD'un temasıyla; bir kare sonra, HUD ve oyuncu kurulunca).
+        if (settings.tutorial != null) StartCoroutine(InstallTutorial());
+    }
+
+    System.Collections.IEnumerator InstallTutorial()
+    {
+        yield return null;
+        ChallengeHUD hud = FindObjectOfType<ChallengeHUD>();
+        if (hud != null && hud.Theme != null) gameObject.AddComponent<ChallengeTutorial>().Bind(this, settings.tutorial, hud.Theme);
     }
 
     void Start()

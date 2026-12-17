@@ -11,6 +11,7 @@ using UnityEngine.UI;
 public class ChallengeHUD : MonoBehaviour
 {
     [SerializeField] UiTheme theme;
+    public UiTheme Theme => theme;
     [Tooltip("Boşsa sahnedeki ilk Screen Space Canvas kullanılır.")]
     [SerializeField] Canvas canvas;
     [SerializeField] float popupSeconds = 1.4f;

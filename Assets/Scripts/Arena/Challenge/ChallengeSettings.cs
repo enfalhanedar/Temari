@@ -20,6 +20,10 @@ public class ChallengeSettings : ScriptableObject
     [Tooltip("Challenge'a özel ses/VFX bağlantıları (ArtKit/Feedback/ChallengeFeedback.asset). Boşsa Challenge sesleri yok.")]
     public ChallengeFeedbackSettings feedback;
 
+    [Header("Öğretici")]
+    [Tooltip("Öğretici içeriği (Settings/Arena/Tutorial_Challenge.asset). Boşsa öğretici, hedef kartı ve pause › Controls yok.")]
+    public TutorialContent tutorial;
+
     [Header("Test")]
     [Tooltip("Editörde zorluğu buradan zorla (menü yokken test için). None = seçili zorluk (ChallengeDifficultySelection).")]
     public bool overrideDifficultyInEditor;

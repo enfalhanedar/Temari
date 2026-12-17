@@ -15,6 +15,22 @@ public class PauseMenuView : MonoBehaviour
 
     GameManager game;
 
+    /// <summary>Pause kartı (ek ekranlar açılırken gizlemek için).</summary>
+    public MenuPanel Panel => panel;
+
+    /// <summary>
+    /// Settings butonunun altına aynı görünümde bir buton ekler (ör. SE417 Controls ekranı). Çağrılmazsa menü aynıdır.
+    /// </summary>
+    public InkButton AddButton(string label, System.Action onClick)
+    {
+        InkButton b = Instantiate(settings, settings.transform.parent);
+        b.name = label.Replace(" ", "") + "Button";
+        b.transform.SetSiblingIndex(settings.transform.GetSiblingIndex() + 1);
+        b.Label.text = label;
+        b.Button.onClick.AddListener(() => onClick());
+        return b;
+    }
+
     void Start()
     {
         game = GameManager.Instance;

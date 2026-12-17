@@ -1070,6 +1070,54 @@ Minimal and Challenge-only; **no power-up, boost or penalty exists or is active.
 - New: `Arena/Effects/*`, `Arena/UI/SE417MainMenuView.cs`, `SE417SettingsOptions.cs`, `Challenge/ChallengeFeedback.cs`, `ChallengeFeedbackSettings.cs`, `Arena/Editor/SE417Setup.cs`.
 - Assets: `SE417_MainMenu.unity`, `SE417_MainMenu.prefab`, `GameplayEffects_Arena.asset`, `ArtKit/Feedback/*` (new, then the teammate's), `ArenaPlayer.asset`, `Challenge.asset`, `LevelList_SE417.asset`, `SE417_OpenArena.unity` (FeedbackPlayer settings only).
 
+## Tutorial and objective HUD (2026-12-17, Phase 1, awaiting visual approval)
+
+A reusable, data-driven tutorial module (`Assets/Scripts/Tutorial/`) shared by both modes. Only Challenge installs it for now; Adventure is unchanged. All text, triggers and timings are provisional.
+
+- **Content:** one `TutorialContent` asset per level (`Create > Temari > Tutorial > Tutorial Content`). Challenge uses `Assets/Settings/Arena/Tutorial_Challenge.asset`, assigned in `Challenge.asset › tutorial`. Leaving the field empty removes the tutorial, the objective card and pause › Controls.
+  - Intro card (title, body, prompt), objective texts per stage (`gather`, `order`, `score`, `deliver`, with `{score}`, `{target}`, `{left}`, `{order}`), hint list, controls list, thresholds, timings and card positions.
+  - Hint text: `[Key]` renders as a keycap, `\n` is a new row.
+  - Hint fields: `id`, `title`, `text`, `trigger` (Start / Event / Proximity), `triggerKey` (`a|b`), `radius`, `requires`, `completeOn` (all required), `duration` (0 = until completed), `priority`, `persistent`.
+- **Flow (`TutorialDirector`):**
+  - First entry: the intro card shows, and `Time.timeScale` is 0 while it is open, so challenge time is not consumed. Only Enter dismisses it (Space would buffer a jump). Pausing and resuming keep the game frozen.
+  - One hint at a time. Priority decides the order, `requires` chains the lessons and `hintGap` separates them.
+  - A hint is skipped if its action was already done this session. It closes with an ink tick once the action happens.
+  - A higher-priority contextual hint interrupts a lesson hint, which returns later.
+  - Hints hide while paused or not Playing.
+- **Challenge bridge (`Arena/Challenge/ChallengeTutorial.cs`):** maps events to action keys and registers proximity targets.
+  - Actions: `move` and `look` (measured by the director), `jump`, `airJump`, `boost`, `dash`, `airDash`, `collect`, `ingredient`, `mochiBounce`, `scoreGoal`, `goalsMet`, `delivered`, `river`.
+  - Proximity: `treasure`, `ingredient`, `mochi`, `wasabi`, `plate`.
+  - Future keys (no content yet): `poison`, `cleanse`, `special`. Sent by `TutorialHintZone` (trigger collider) or by any code calling `TutorialDirector.Notify(key)`.
+- **Challenge content:**
+  - Lessons: move + look → jump → boost → double jump (in the air after a jump) → air dash.
+  - Contextual hints: treasure, ingredient and mochi (8 s each); Wasabi (6 s, priority 90).
+  - Delivery hint: on `goalsMet`, priority 100, shown every session.
+- **HUD layout:** the objective card sits just under the order slip, persistent and always visible, even with the tutorial off. The hint card sits bottom-left, temporary. The intro is centred, before play.
+  - Washi paper, sakura petal, vermilion small-caps title, generated keycap chips and fade/slide transitions.
+  - Health, timer, score, goal and ability indicators are untouched. The centre of the screen stays clear during play.
+  - Own canvas (sort order 15: above the HUD, below menus).
+- **Pause › Controls:** a "Controls" button below Settings opens a clone of the pause card with keycap rows from `controls`; Back returns to pause.
+- **Settings:** "Tutorial: On/Off" and "Reset Tutorial", in both the SE417 main menu and the arena.
+- **Persistence (PlayerPrefs):**
+  - `temari.tutorial.enabled`.
+  - `temari.tutorial.<generation>.<profile>.<hintId>`, with the intro saved as `intro`. Reset bumps `temari.tutorial.generation`.
+- **Shared hooks (backward-compatible):** `PauseMenuView.Panel` and `PauseMenuView.AddButton()`. Without a caller the menu is the same.
+- **Tested (Unity MCP, Play Mode):**
+  - Compiles with an empty Console.
+  - Arena:
+    - The intro shows with timeScale 0 and the timer frozen. Closing it saves `intro` and restores timeScale 1. Closing was triggered by reflection, not a real Enter press.
+    - The move hint closes on `move` + `look` and the jump hint follows.
+    - The Controls screen opens and closes back to pause, and the hint hides while paused.
+    - The delivery hint interrupts a lesson.
+  - Level01: no tutorial, no objective card, pause buttons unchanged, Console clean.
+  - Screenshots: `Library/ClaudeCaptures/tutorial_*.png`.
+- **Not tested:** real keyboard play (actual triggers, proximity hints near real objects, double jump and air dash prompts in flight), the objective stage changes with real score, the settings options, a build, and Level02. Tutorial progress was reset after the test, so the intro shows on the next run.
+- **Files:**
+  - New: `Tutorial/TutorialContent.cs`, `TutorialProgress.cs`, `TutorialDirector.cs`, `TutorialView.cs` (+ `TutorialUi`), `ControlsReferencePanel.cs`, `TutorialHintZone.cs`; `Arena/Challenge/ChallengeTutorial.cs`; `Settings/Arena/Tutorial_Challenge.asset`.
+  - Changed: `UI/PauseMenuView.cs` (shared hook), `Challenge/ChallengeManager.cs`, `ChallengeSettings.cs`, `ChallengeHUD.cs` (`Theme`), `Arena/UI/SE417SettingsOptions.cs`, `Challenge.asset`.
+  - Scenes unchanged.
+- **Backup:** `../Blender/backups/Unity_SE417_before_tutorial_20261217_145636/`.
+
 ## Status
 
 See the "Güncel durum" section of `CLAUDE.md`.

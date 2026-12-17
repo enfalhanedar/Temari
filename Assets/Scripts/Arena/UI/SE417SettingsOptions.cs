@@ -19,7 +19,13 @@ public static class SE417SettingsOptions
         view.AddOption(() => { Vector2Int r = GameSettings.Resolution; return $"Resolution: {r.x} x {r.y}"; }, NextResolution);
         view.AddOption(() => "Fullscreen: " + (GameSettings.Fullscreen ? "On" : "Off"),
                        () => GameSettings.Fullscreen = !GameSettings.Fullscreen);
+        view.AddOption(() => "Tutorial: " + (TutorialProgress.Enabled ? "On" : "Off"),
+                       () => TutorialProgress.Enabled = !TutorialProgress.Enabled);
+        view.AddOption(() => tutorialReset ? "Tutorial Reset" : "Reset Tutorial",
+                       () => { TutorialProgress.ResetAll(); tutorialReset = true; });
     }
+
+    static bool tutorialReset;
 
     static void NextResolution()
     {

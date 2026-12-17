@@ -251,6 +251,14 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Ayrı Windows build menüsü (yalnız iki SE417 sahnesi). Development build alındı: `../Builds/SE417_Windows_Dev/`. Adventure build ayarları değişmedi.
     - Kalan: elle oyun testi (kamera hissi, ayarların kalıcılığı, build'de çözünürlük), cue'ların doldurulması (takım arkadaşı), `freeRoam` hâlâ açık.
     - Yedek: `../Blender/backups/Unity_SE417_before_menus_effects_20261217_045706/`.
+  - **2026-12-17 öğretici ve hedef HUD'u (Faz 1; görsel onay bekliyor, commit edilmedi, metinler geçici).** Ayrıntı ve testler `SE417_ARENA.md` "Tutorial and objective HUD".
+    - Ortak, veri odaklı modül `Assets/Scripts/Tutorial/`. Yalnız Challenge kurar (`Challenge.asset › tutorial` = `Tutorial_Challenge.asset`); Adventure değişmedi.
+    - Giriş kartı yalnız ilk girişte çıkar; açıkken zaman durur, Enter ile kapanır.
+    - Yetenek dersleri sırayla gelir; bağlamsal ve teslim ipuçları var. Ekranda tek ipucu olur, eylemle kapanır.
+    - Hedef kartı sipariş fişinin altında. Pause menüsüne Controls eklendi. Ayarlara Tutorial On/Off ve Reset eklendi.
+    - Paylaşılan kanca: `PauseMenuView.Panel` / `AddButton`. Level01 regresyonu temiz.
+    - Gelecek dünya tasarımı yalnız belgelendi: [`SE417_WORLD_DESIGN_V2.md`](SE417_WORLD_DESIGN_V2.md).
+    - Yedek: `../Blender/backups/Unity_SE417_before_tutorial_20261217_145636/`.
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,
