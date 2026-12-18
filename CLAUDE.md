@@ -187,8 +187,13 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
   - Yeni metin karakteri eklenince **Temari > Fonts > Prewarm Shared Font Atlases** çalıştırılır.
 - **Makineye özel senkron bilgisi** `UserSettings/Temari_SE417_BlenderSync.json` içindedir (git dışı).
 - **Arena geometrisinin kaynağı Blender'dır.** Unity'ye yalnız **Apply Blender Edits** (`ArenaBlenderBridge`) ile gelir.
-  - Senkron yıkıcı değildir: material map girdisi her zaman kazanır; yoksa Unity'de atanmış materyal korunur. Statik bayraklar yalnız ilk oluşturmada yazılır. Silinen objeler kapatılır, silinmez. Terrain boyası `ArenaTerrainSurface` kurallarıyla yeniden uygulanır.
+  - Senkron yıkıcı değildir: material map girdisi her zaman kazanır; yoksa Unity'de atanmış materyal korunur. Statik bayraklar ve collider'lar yalnız ilk oluşturmada yazılır; collider hiç kaldırılmaz. Terrain boyası `ArenaTerrainSurface` kurallarıyla yeniden uygulanır.
+  - Senkron formatı 2 ([`SE417_SYNC_PIPELINE.md`](SE417_SYNC_PIPELINE.md)): export policy, nesne durumları, gizli nesnelerde parent zinciri ve kısmi export.
+    - Blender'da silinen objeler yalnız raporlanır. Kapatma yalnız açık retire kaydıyla yapılır; hiçbir obje silinmez.
+    - Korunan objeler ve MonoBehaviour taşıyanlar (ör. nehir boyamasının `LiquidSurface`'ı) emekliye ayrılamaz.
+  - Canlı uygulamadan önce **Test Blender Edits In Sandbox** çalıştırılır: ikinci geçiş 0 değişiklik vermelidir.
   - Senkrondan önce Unity yedeği alınır. Eşlenen obje adları değiştirilmez.
+  - Temel değer, Unity export'u ayrı ve tarihli bir klasöre alınıp `temari_se417_baseline_reconcile.py` ile .blend'in bir kopyasında yenilenir. Çalışma dosyası Unity export'undan yeniden kurulmaz. Exporter her değişiklikte sürüm alır ve `../Blender/scripts/versions/` altına kopyalanır.
 - **Challenge Mode yalıtımı:**
   - Arenaya özel her şey `Assets/{Scripts,Settings,Data,Art,Prefabs}/Arena` altındadır.
   - Paylaşılan bileşenlere yalnız geriye uyumlu kancalar eklenir (`Configure`, isteğe bağlı alan ya da özellik). Boş bırakılınca davranış aynıdır. Her eklemeden sonra Level01 regresyonu yapılır.
@@ -290,6 +295,18 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Sonuç ekranında mühür köşede ve animasyonlu, HUD gizleniyor. Skor kartı, kontrast ve kompakt Yardım ("To serve") eklendi.
     - Spawn sivrilmesi: yumuşak gövde kare başına en fazla 1/20 s işliyor; ayarlar değişmedi.
     - Yedek: `../Blender/backups/Unity_before_lighting_ui_fix_20261217_183507/`.
+  - **2026-12-17 Blender → Unity senkron hattı v2 (Faz 2; 2026-12-18 onaylandı, canlı arenaya uygulanmadı, commit edilmedi).** Ayrıntı ve testler [`SE417_SYNC_PIPELINE.md`](SE417_SYNC_PIPELINE.md).
+    - Exporter ve `ArenaBlenderBridge` değişti. Policy, durumlar, açık emeklilik, kısmi export, çift kayıt koruması, no-op senkron ve sandbox testi eklendi.
+    - V05 çıktısı eski exporter'la birebir aynı. V09 varsayılan policy ile hiçbir şey export etmez.
+    - Yedek: `../Blender/backups/Unity_SE417_before_sync_v2_20261217_234402/`.
+  - **2026-12-18 temel değer uzlaştırması (onay bekliyor, commit edilmedi).** Ayrıntı `SE417_SYNC_PIPELINE.md` "Baseline reconciliation".
+    - Arena çalışma kopyası artık `C:\Users\enfal_3mm7nhb\Downloads\Temari_SE417_Arena_v09_reconciled.blend`. V09 değişmedi; yedek `../Blender/backups/SE417_before_baseline_reconcile_20261218_025130/`.
+    - 666 eski kayıt unity_id ile uzlaştırıldı. V09'dan farkı yalnız temel değer metaverisi (fingerprint ile doğrulandı).
+    - Açık kalanlar etiketli (`temari_baseline_state`): 4 mağara objesi ve terrain `unresolved_pending`. Unity'de sonradan taşınan 23 obje (Mochi, chopsticks, Nori) `unity_newer`; export bunları geri almaz.
+    - Temel değer artık .blend'i yeniden kurarak değil, `temari_se417_baseline_reconcile.py` ile yenilenir. Unity export'u ayrı, tarihli klasöre alınır.
+    - Exporter sürümlü: `EXPORTER_VERSION` ve sha256 her `edits.json`'da; kopyalar `../Blender/scripts/versions/`.
+    - Tripo akışı sandbox'ta doğrulandı (ortak mesh, bağımsız `_COL`, görsel değişiminde collider korunur). LOD desteği yok.
+    - Faz 3 bitki planı: [`SE417_PHASE3_VEGETATION_PLAN.md`](SE417_PHASE3_VEGETATION_PLAN.md) (öneri, onay bekliyor).
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,

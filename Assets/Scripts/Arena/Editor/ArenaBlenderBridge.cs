@@ -22,9 +22,12 @@ using UnityEngine;
 ///   - Taşınan objeler: dünya matrisi uygulanır. Bileşenler, script'ler ve fizik değişmez.
 ///   - Düzenlenen mesh'ler: editedAssetFolder/Meshes altına kaydedilir; MeshFilter ve aynı mesh'i kullanan
 ///     MeshCollider birlikte güncellenir (NavMesh çalışma anında collider'lardan üretildiği için kendiliğinden uyar).
-///   - Blender'da eklenen objeler newObjectsRoot altına MeshCollider ile kurulur (adı _NOCOL ile bitenler collider'sız,
-///     _COL ile bitenler yalnız collider).
-///   - Blender'da silinen objeler Unity'de silinmez, yalnız kapatılır.
+///   - Blender'da eklenen objeler newObjectsRoot altında adla eşlenir. Collider yalnız ilk oluşturmada eklenir
+///     (format 2: exporter'ın collider kararı; bitki, su ve dekor otomatik collider almaz) ve hiç kaldırılmaz.
+///   - Blender'da silinen objeler yalnız raporlanır. Kapatma yalnız açık "retire" kaydıyla olur; hiçbir obje silinmez.
+///   - Değişmeyen hiçbir şey yazılmaz: tekrar senkron 0 değişiklik verir. Kısmi export kapsam dışına dokunmaz.
+///   - Sandbox testi (Test Blender Edits In Sandbox) canlı arenayı değiştirmeden kopyalar üzerinde dener.
+///   Ayrıntı: SE417_SYNC_PIPELINE.md.
 ///   - Korunan referanslar (oyuncu, spawn, malzemeler, oyun objeleri, güvenlik duvarı, kamera, ışık) hiç değiştirilmez.
 /// Check yalnız rapor verir; Apply, Undo kaydıyla uygular ve sahneyi kirli işaretler (sahneyi kullanıcı kaydeder).
 /// </summary>
@@ -32,7 +35,8 @@ public static class ArenaBlenderBridge
 {
     const string SceneName = "SE417_OpenArena";
     const string SettingsPath = "Assets/Settings/Arena/ArenaBlenderSync.asset";
-    const int FormatVersion = 1;
+    const int FormatVersion = 1;      // Unity → Blender manifest
+    const int SyncFormatMax = 2;      // okunabilen en yeni Blender → Unity çıktısı (edits.json)
 
     // Blender'a hiç gitmeyen kökler (yalnız script/UI).
     static readonly HashSet<string> SkipRoots = new HashSet<string>
@@ -98,7 +102,17 @@ public static class ArenaBlenderBridge
         public List<ObjectEdit> created = new List<ObjectEdit>();
         public List<string> missing = new List<string>();
         public List<string> protectedChanged = new List<string>();
+        // format 2
+        public PolicyInfo policy;
+        public ScopeInfo scope;
+        public List<RetireEdit> retire = new List<RetireEdit>();
+        public List<ErrorEdit> errors = new List<ErrorEdit>();
     }
+
+    [Serializable] public class PolicyInfo { public string source, mode; }
+    [Serializable] public class ScopeInfo { public bool partial, terrain; public string[] zones, assets; }
+    [Serializable] public class RetireEdit { public string unityId, name, kind, reason; }   // kind: existing | created
+    [Serializable] public class ErrorEdit { public string name, error; }
 
     [Serializable] public class TerrainEdit
     {
@@ -106,6 +120,8 @@ public static class ArenaBlenderBridge
         public string file, method;
         public int resolution;
         public float maxDelta;
+        public bool pendingChanged;   // format 2: Blender'da değişmiş ama bu export'a alınmamış
+        public string skipped;
     }
 
     [Serializable] public class MeshEdit
@@ -128,6 +144,9 @@ public static class ArenaBlenderBridge
         public string unityId, name, collection, mesh, role;   // role: "render", "collider", "colliderOnly", "nocollider"
         public bool moved, meshChanged, hidden;
         public float[] world;
+        // format 2
+        public string collider;       // yeni objeler: mesh | none | only (yalnız ilk oluşturmada uygulanır)
+        public string colliderReason, colliderMode, zone, catalogueId, worldSource;   // colliderMode: follow | keep
     }
 
     // ------------------------------------------------------------------ makineye özel durum
@@ -541,25 +560,86 @@ public static class ArenaBlenderBridge
     // ================================================================== Blender → Unity
 
     /// <summary>
+    /// Senkronun hedefi. Canlı: aktif SE417_OpenArena (asset'ler kaydedilir, Undo'lu). Sandbox: kaydedilmemiş ayrı bir
+    /// test sahnesi; objeler unityId → klon sözlüğüyle bulunur, mesh/materyal asset'i yazılmaz, terrain'e dokunulmaz.
+    /// </summary>
+    public sealed class SyncTarget
+    {
+        public bool sandbox;
+        public UnityEngine.SceneManagement.Scene scene;
+        public Dictionary<string, GameObject> ids;   // yalnız sandbox
+        public Transform createdRoot;                  // yalnız sandbox
+        internal readonly Dictionary<string, Material> placeholders = new Dictionary<string, Material>();
+        internal readonly List<UnityEngine.Object> temporary = new List<UnityEngine.Object>();
+        internal bool Undoable => !sandbox;
+    }
+
+    /// <summary>Bir içe aktarmanın sayıları. Changes 0 ise sahne kirli işaretlenmez.</summary>
+    public sealed class SyncResult
+    {
+        public int moved, meshAssigned, materialsChanged, created, createdUpdated, retired;
+        public int retireBlocked, retireAlready, duplicateSkipped, notFound, missingReported, exportErrors;
+        public int terrainPoints;
+        public string report;
+        public int Changes => moved + meshAssigned + materialsChanged + created + createdUpdated + retired + terrainPoints;
+    }
+
+    /// <summary>
     /// Blender çıktısını okur. apply false: yalnız rapor (dry run). folder boşsa ayardaki klasör.
     /// verifyAll ile yazılmış bir çıktıda (Blender doğrulama modu) tüm mesh ve objeler Unity'dekiyle karşılaştırılır.
     /// </summary>
     public static string Import(string folder, bool apply)
     {
         if (!InArena()) return null;
-        var s = LoadSettings(true);
+        return ImportInto(null, folder, apply)?.report;
+    }
+
+    /// <summary>
+    /// İçe aktarma (format 1 ve 2). Kurallar (SE417_SYNC_PIPELINE.md):
+    ///   - Değişmeyen hiçbir şey yazılmaz; ikinci bir uygulama 0 değişiklik verir ve sahneyi kirletmez.
+    ///   - Blender'da silinen objeler ("missing") yalnız raporlanır. Kapatma yalnız açık "retire" kaydıyla olur; obje
+    ///     asla silinmez. Korunan objeler ve oynanış bileşeni (MonoBehaviour) taşıyanlar emekliye ayrılamaz.
+    ///   - Yeni objeler newObjectsRoot altında adla eşlenir; aynı adlı birden çok obje varsa dokunulmaz.
+    ///   - Collider yalnız ilk oluşturmada eklenir, hiçbir zaman kaldırılmaz.
+    /// </summary>
+    public static SyncResult ImportInto(SyncTarget target, string folder, bool apply)
+    {
+        var res = new SyncResult();
+        var s = LoadSettings(target == null);
+        if (s == null) s = ScriptableObject.CreateInstance<ArenaBlenderSyncSettings>();
         string dir = Abs(string.IsNullOrEmpty(folder) ? s.blenderExportFolder : folder);
         string file = Path.Combine(dir, "edits.json");
         if (!File.Exists(file)) { Debug.LogError("ArenaBlenderBridge: Blender çıktısı yok: " + file); return null; }
         var e = JsonUtility.FromJson<Edits>(File.ReadAllText(file));
+        if (e.version < 1 || e.version > SyncFormatMax)
+        {
+            Debug.LogError($"ArenaBlenderBridge: bilinmeyen çıktı sürümü {e.version} (desteklenen 1–{SyncFormatMax}). Exporter'ı güncelle.");
+            return null;
+        }
+        bool sandbox = target != null && target.sandbox;
         var sb = new StringBuilder();
-        sb.AppendLine($"Blender çıktısı: {e.source} ({e.exportedAt}){(e.verifyAll ? " [doğrulama modu]" : "")}");
-        if (apply) Undo.IncrementCurrentGroup();
+        sb.AppendLine($"Blender çıktısı v{e.version}: {e.source} ({e.exportedAt}){(e.verifyAll ? " [doğrulama modu]" : "")}" +
+                      (sandbox ? " [SANDBOX: canlı arena değişmez]" : ""));
+        if (e.policy != null && !string.IsNullOrEmpty(e.policy.mode))
+            sb.AppendLine($"Policy: {e.policy.mode} ({e.policy.source}).");
+        bool partial = e.scope != null && e.scope.partial;
+        if (partial)
+            sb.AppendLine($"Kısmi export: bölge [{string.Join(", ", e.scope.zones ?? new string[0])}], asset " +
+                          $"[{string.Join(", ", e.scope.assets ?? new string[0])}]. Kapsam dışındaki hiçbir şeye dokunulmaz.");
+        if (e.errors != null && e.errors.Count > 0)
+        {
+            res.exportErrors = e.errors.Count;
+            sb.AppendLine($"UYARI: Blender {e.errors.Count} objeyi hatayla atladı: " +
+                          string.Join("; ", e.errors.Take(6).Select(x => x.name + ": " + x.error)) + (e.errors.Count > 6 ? "…" : ""));
+        }
+        if (apply && !sandbox) Undo.IncrementCurrentGroup();
         int undoGroup = Undo.GetCurrentGroup();
 
-        // ---- terrain
+        // ---- terrain (sandbox'ta yalnız rapor)
         if (e.terrain != null && (e.terrain.changed || e.verifyAll) && !string.IsNullOrEmpty(e.terrain.file))
-            sb.AppendLine(ImportTerrain(Path.Combine(dir, e.terrain.file), e.terrain, apply, s));
+            sb.AppendLine(ImportTerrain(Path.Combine(dir, e.terrain.file), e.terrain, apply && !sandbox, s, res));
+        else if (e.terrain != null && e.terrain.pendingChanged)
+            sb.AppendLine($"Terrain: Blender'da {e.terrain.maxDelta:F2} m'ye kadar değişmiş, bu export'a alınmadı ({e.terrain.skipped}).");
         else sb.AppendLine("Terrain: değişiklik yok.");
 
         // ---- mesh'ler
@@ -567,7 +647,7 @@ public static class ArenaBlenderBridge
         var newMeshes = new Dictionary<string, Mesh>();
         var meshMats = new Dictionary<string, Material[]>();
         float worstMesh = 0f; string worstMeshName = "";
-        int meshCompared = 0;
+        int meshCompared = 0, meshAssetsWritten = 0;
         foreach (MeshEdit me in e.meshes)
         {
             Mesh mesh = ReadMesh(Path.Combine(dir, me.file), me.name);
@@ -580,91 +660,216 @@ public static class ArenaBlenderBridge
             }
             if (apply)
             {
-                mesh = SaveMeshAsset(mesh, me.name, s);
-                meshMats[me.name] = me.materials.Select(k => ResolveMaterial(k, e, s)).ToArray();
+                if (sandbox) target.temporary.Add(mesh);
+                else
+                {
+                    Mesh saved = SaveMeshAsset(mesh, me.name, s, out bool written);
+                    if (written) meshAssetsWritten++;
+                    mesh = saved;
+                }
+                meshMats[me.name] = me.materials.Select(k => ResolveMaterial(k, e, s, target)).ToArray();
             }
             newMeshes[me.name] = mesh;
         }
         if (e.meshes.Count > 0)
             sb.AppendLine($"Mesh: {e.meshes.Count} mesh geldi; {meshCompared} tanesi orijinalle karşılaştırıldı, " +
-                          $"en büyük köşe farkı {worstMesh * 1000f:F2} mm {worstMeshName}.");
+                          $"en büyük köşe farkı {worstMesh * 1000f:F2} mm {worstMeshName}." +
+                          (apply && !sandbox ? $" {meshAssetsWritten} asset yazıldı (içeriği aynı olanlar atlandı)." : ""));
         else sb.AppendLine("Mesh: değişiklik yok.");
 
         // ---- mevcut objeler
-        int moved = 0, meshSet = 0, compared = 0, notFound = 0;
+        int compared = 0;
         float worstPos = 0f, worstRot = 0f, worstScale = 0f; string worstName = "";
         foreach (ObjectEdit o in e.objects)
         {
-            GameObject go = FindById(o.unityId);
-            if (go == null) { notFound++; continue; }
+            GameObject go = Find(target, o.unityId);
+            if (go == null) { res.notFound++; continue; }
             if (IsProtected(go)) continue;
             Transform t = go.transform;
-            Matrix4x4 target = FromRows(o.world);
             if (o.world != null && o.world.Length == 16 && o.role != "collider")
             {
+                Matrix4x4 goal = FromRows(o.world);
                 compared++;
-                Compare(t.localToWorldMatrix, target, out float dp, out float dr, out float ds);
+                Compare(t.localToWorldMatrix, goal, out float dp, out float dr, out float ds);
                 if (dp > worstPos) { worstPos = dp; worstName = t.name; }
                 worstRot = Mathf.Max(worstRot, dr);
                 worstScale = Mathf.Max(worstScale, ds);
                 if (o.moved && (dp > s.positionTolerance || dr > 0.01f || ds > 0.0005f))
                 {
-                    moved++;
-                    if (apply) { Undo.RecordObject(t, "Apply Blender Edits"); SetWorld(t, target); }
+                    res.moved++;
+                    if (apply) { if (target == null || target.Undoable) Undo.RecordObject(t, "Apply Blender Edits"); SetWorld(t, goal); }
                 }
             }
             if (!string.IsNullOrEmpty(o.mesh) && o.meshChanged && newMeshes.TryGetValue(o.mesh, out Mesh nm))
             {
-                meshSet++;
-                if (apply) AssignMesh(go, nm, meshMats.TryGetValue(o.mesh, out var mats) ? mats : null, o.role);
+                if (!apply)
+                {
+                    var mf0 = go.GetComponent<MeshFilter>();
+                    if (o.role == "collider" || mf0 == null || !MeshEqual(mf0.sharedMesh, nm)) res.meshAssigned++;
+                }
+                else
+                {
+                    int r = AssignMesh(go, nm, meshMats.TryGetValue(o.mesh, out var mats) ? mats : null, o.role,
+                                       o.colliderMode, target);
+                    if ((r & 1) != 0) res.meshAssigned++;
+                    if ((r & 2) != 0) res.materialsChanged++;
+                }
             }
         }
-        sb.AppendLine($"Objeler: {e.objects.Count} kayıt, {compared} karşılaştırıldı, {moved} taşınacak/taşındı, {meshSet} mesh ataması" +
-                      (notFound > 0 ? $", {notFound} Unity'de bulunamadı" : "") + ".");
+        sb.AppendLine($"Objeler: {e.objects.Count} kayıt, {compared} karşılaştırıldı, {res.moved} taşınacak/taşındı, " +
+                      $"{res.meshAssigned} mesh ataması, {res.materialsChanged} materyal güncellemesi" +
+                      (res.notFound > 0 ? $", {res.notFound} Unity'de bulunamadı" : "") + ".");
         sb.AppendLine($"  En büyük fark: konum {worstPos * 1000f:F3} mm ({worstName}), dönüş {worstRot:F4}°, ölçek {worstScale:F5}.");
 
-        // ---- yeni objeler
+        // ---- yeni objeler (adla eşlenir, çift kayıt engellenir)
         if (e.created.Count > 0)
         {
-            sb.AppendLine($"Yeni objeler: {e.created.Count} ({string.Join(", ", e.created.Take(8).Select(c => c.name))}{(e.created.Count > 8 ? "…" : "")}).");
-            if (apply)
+            Transform root = CreatedRoot(target, s, apply);
+            var seen = new HashSet<string>();
+            var dupNames = new List<string>();
+            var updNames = new List<string>();
+            foreach (ObjectEdit c in e.created)
             {
-                var root = GameObject.Find(s.newObjectsRoot);
-                if (root == null) { root = new GameObject(s.newObjectsRoot); Undo.RegisterCreatedObjectUndo(root, "Apply Blender Edits"); }
-                foreach (ObjectEdit c in e.created) CreateObject(root.transform, c, newMeshes, meshMats);
+                if (!seen.Add(c.name)) { res.duplicateSkipped++; dupNames.Add(c.name + " (export'ta iki kez)"); continue; }
+                var same = root != null ? ChildrenNamed(root, c.name) : new List<Transform>();
+                if (same.Count > 1) { res.duplicateSkipped++; dupNames.Add($"{c.name} (Unity'de {same.Count} kopya)"); continue; }
+                int r = UpsertCreated(root, same.Count == 1 ? same[0] : null, c, newMeshes, meshMats, apply, target, out string why);
+                if (r == 2) res.created++;
+                else if (r == 1) { res.createdUpdated++; updNames.Add(c.name + " (" + why + ")"); }
             }
+            sb.AppendLine($"Yeni objeler: {e.created.Count} kayıt → {res.created} oluşturulacak/oluşturuldu, " +
+                          $"{res.createdUpdated} güncellenecek/güncellendi, {e.created.Count - res.created - res.createdUpdated - res.duplicateSkipped} aynı.");
+            if (updNames.Count > 0)
+                sb.AppendLine($"  Güncellenen: {string.Join(", ", updNames.Take(8))}{(updNames.Count > 8 ? "…" : "")}.");
+            if (dupNames.Count > 0)
+                sb.AppendLine($"UYARI: çift kayıt, dokunulmadı: {string.Join(", ", dupNames.Take(8))}{(dupNames.Count > 8 ? "…" : "")}.");
         }
 
-        // ---- silinenler (kapatılır)
-        if (e.missing.Count > 0)
+        // ---- açık emeklilik: kapatılır, silinmez
+        if (e.retire != null && e.retire.Count > 0)
+        {
+            var blocked = new List<string>();
+            var done = new List<string>();
+            Transform root = CreatedRoot(target, s, false);
+            foreach (RetireEdit rt in e.retire)
+            {
+                GameObject go = null;
+                if (!string.IsNullOrEmpty(rt.unityId)) go = Find(target, rt.unityId);
+                else if (root != null)
+                {
+                    var same = ChildrenNamed(root, rt.name);
+                    if (same.Count > 1) { blocked.Add(rt.name + " (çift ad)"); res.retireBlocked++; continue; }
+                    if (same.Count == 1) go = same[0].gameObject;
+                }
+                if (go == null) { res.notFound++; continue; }
+                string why = RetireBlocker(go);
+                if (why != null) { blocked.Add($"{go.name} ({why})"); res.retireBlocked++; continue; }
+                if (!go.activeSelf) { res.retireAlready++; continue; }
+                res.retired++;
+                done.Add(go.name);
+                if (apply)
+                {
+                    if (target == null || target.Undoable) Undo.RecordObject(go, "Apply Blender Edits");
+                    go.SetActive(false);
+                }
+            }
+            sb.AppendLine($"Emeklilik: {e.retire.Count} kayıt → {res.retired} kapatılacak/kapatıldı (silinmez), " +
+                          $"{res.retireAlready} zaten kapalı, {res.retireBlocked} engellendi." +
+                          (done.Count > 0 ? $" ({string.Join(", ", done.Take(8))})" : ""));
+            if (blocked.Count > 0) sb.AppendLine($"  Engellenen: {string.Join(", ", blocked.Take(8))}{(blocked.Count > 8 ? "…" : "")}.");
+        }
+
+        // ---- Blender'da silinenler: yalnız rapor
+        if (e.missing.Count > 0 && !partial)
         {
             var names = new List<string>();
             foreach (string id in e.missing)
             {
-                GameObject go = FindById(id);
+                GameObject go = Find(target, id);
                 if (go == null || IsProtected(go)) continue;
                 names.Add(go.name);
-                if (apply && go.activeSelf) { Undo.RecordObject(go, "Apply Blender Edits"); go.SetActive(false); }
             }
-            if (names.Count > 0) sb.AppendLine($"Blender'da silinenler (Unity'de kapatılır, silinmez): {names.Count} ({string.Join(", ", names.Take(8))}).");
+            res.missingReported = names.Count;
+            if (names.Count > 0)
+                sb.AppendLine($"Blender'da yok, Unity'de dokunulmadı: {names.Count} ({string.Join(", ", names.Take(8))}). " +
+                              "Kapatmak için Blender'da retire olarak işaretle.");
         }
         if (e.protectedChanged.Count > 0)
             sb.AppendLine($"UYARI: korunan referanslar Blender'da değişmiş, uygulanmadı: {string.Join(", ", e.protectedChanged)}.");
 
-        if (apply)
+        if (!apply) sb.AppendLine($"(Dry run: hiçbir şey değişmedi. Uygulanacak değişiklik: {res.Changes}.)");
+        else if (sandbox) sb.AppendLine($"Sandbox'ta uygulandı: {res.Changes} değişiklik.");
+        else if (res.Changes == 0 && meshAssetsWritten == 0)
+            sb.AppendLine("Uygulanacak değişiklik yok (0). Sahne kirli işaretlenmedi.");
+        else
         {
             Undo.CollapseUndoOperations(undoGroup);
             LocalState.Write(null, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " ← " + e.source);
             if (!s.generatorsLocked) { s.generatorsLocked = true; EditorUtility.SetDirty(s); }
             AssetDatabase.SaveAssets();
             EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
-            sb.AppendLine("Uygulandı. Sahneyi kaydetmeyi unutma. NavMesh çalışma anında collider'lardan üretilir; ek işlem gerekmez.");
+            sb.AppendLine($"Uygulandı: {res.Changes} değişiklik. Sahneyi kaydetmeyi unutma. NavMesh çalışma anında collider'lardan üretilir.");
         }
-        else sb.AppendLine("(Dry run: hiçbir şey değişmedi.)");
-        return sb.ToString();
+        res.report = sb.ToString();
+        return res;
     }
 
-    static string ImportTerrain(string file, TerrainEdit te, bool apply, ArenaBlenderSyncSettings s)
+    static GameObject Find(SyncTarget target, string id)
+    {
+        if (target != null && target.sandbox)
+            return !string.IsNullOrEmpty(id) && target.ids != null && target.ids.TryGetValue(id, out var g) ? g : null;
+        return FindById(id);
+    }
+
+    static Transform CreatedRoot(SyncTarget target, ArenaBlenderSyncSettings s, bool create)
+    {
+        if (target != null && target.sandbox) return target.createdRoot;
+        var scene = EditorSceneManager.GetActiveScene();
+        var root = scene.GetRootGameObjects().FirstOrDefault(g => g.name == s.newObjectsRoot);
+        if (root == null && create)
+        {
+            root = new GameObject(s.newObjectsRoot);
+            Undo.RegisterCreatedObjectUndo(root, "Apply Blender Edits");
+        }
+        return root != null ? root.transform : null;
+    }
+
+    static List<Transform> ChildrenNamed(Transform root, string name)
+    {
+        var l = new List<Transform>();
+        foreach (Transform ch in root) if (ch.name == name) l.Add(ch);
+        return l;
+    }
+
+    /// <summary>Emekliliği engelleyen neden ya da null: korunan referans, oynanış/sanat bileşeni (ör. LiquidSurface →
+    /// nehir boyaması), korunan alt obje.</summary>
+    static string RetireBlocker(GameObject go)
+    {
+        if (IsProtected(go)) return "korunan referans";
+        foreach (var mb in go.GetComponentsInChildren<MonoBehaviour>(true))
+        {
+            if (mb == null) return "eksik script";
+            return "bileşen " + mb.GetType().Name;
+        }
+        foreach (Transform ch in go.GetComponentsInChildren<Transform>(true))
+            if (ch != go.transform && IsProtected(ch.gameObject)) return "korunan alt obje " + ch.name;
+        return null;
+    }
+
+    /// <summary>İki mesh'in içeriği aynı mı (köşe, normal, UV, renk, submesh üçgenleri; tam eşitlik).</summary>
+    static bool MeshEqual(Mesh a, Mesh b)
+    {
+        if (a == b) return true;
+        if (a == null || b == null) return false;
+        if (a.vertexCount != b.vertexCount || a.subMeshCount != b.subMeshCount) return false;
+        if (!a.vertices.SequenceEqual(b.vertices) || !a.uv.SequenceEqual(b.uv) || !a.uv2.SequenceEqual(b.uv2) ||
+            !a.normals.SequenceEqual(b.normals) || !a.colors.SequenceEqual(b.colors)) return false;
+        for (int i = 0; i < a.subMeshCount; i++)
+            if (!a.GetTriangles(i).SequenceEqual(b.GetTriangles(i))) return false;
+        return true;
+    }
+
+    static string ImportTerrain(string file, TerrainEdit te, bool apply, ArenaBlenderSyncSettings s, SyncResult result)
     {
         Terrain terrain = UnityEngine.Object.FindObjectsOfType<Terrain>().FirstOrDefault(x => x.gameObject.scene == EditorSceneManager.GetActiveScene());
         if (terrain == null) return "Terrain: sahnede terrain yok.";
@@ -710,6 +915,7 @@ public static class ArenaBlenderBridge
                     nh[z, x] = d > s.heightTolerance ? n : h[z, x];
                 }
         }
+        if (result != null) result.terrainPoints = changed;
         string msg = $"Terrain ({te.method}): {changed} nokta değişmiş, en büyük fark {maxDiff * 1000f:F2} mm, ortalama {sumDiff / (res * res) * 1000f:F3} mm." +
                      (clamped > 0 ? $" UYARI: {clamped} nokta terrain yükseklik aralığının ({baseY:F1}..{baseY + sy:F1} m) " +
                                     $"{worstOut:F2} m'ye kadar dışında, kırpıldı." : "") + rangeNote;
@@ -781,14 +987,17 @@ public static class ArenaBlenderBridge
         return worst;
     }
 
-    static Mesh SaveMeshAsset(Mesh mesh, string name, ArenaBlenderSyncSettings s)
+    static Mesh SaveMeshAsset(Mesh mesh, string name, ArenaBlenderSyncSettings s, out bool written)
     {
+        written = true;
         string folder = s.editedAssetFolder + "/Meshes";
         EnsureFolder(folder);
         string path = $"{folder}/{Sanitize(name)}.asset";
         var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
         if (existing == null) { AssetDatabase.CreateAsset(mesh, path); return mesh; }
-        // Var olan asset yerinde güncellenir: başka objelerdeki referanslar korunur.
+        // İçerik aynıysa dokunulmaz (tekrarlı senkron asset'i ve GUID'i değiştirmez, hiçbir şeyi kirletmez).
+        if (MeshEqual(existing, mesh)) { written = false; UnityEngine.Object.DestroyImmediate(mesh); return existing; }
+        // Var olan asset yerinde güncellenir: GUID ve başka objelerdeki referanslar korunur.
         Undo.RegisterCompleteObjectUndo(existing, "Apply Blender Edits");
         existing.Clear();
         existing.indexFormat = mesh.indexFormat;
@@ -806,7 +1015,7 @@ public static class ArenaBlenderBridge
         return existing;
     }
 
-    static Material ResolveMaterial(string key, Edits e, ArenaBlenderSyncSettings s)
+    static Material ResolveMaterial(string key, Edits e, ArenaBlenderSyncSettings s, SyncTarget target)
     {
         MaterialEdit me = e.materials.FirstOrDefault(m => m.key == key);
         // Sanat tarafının eşlemesi (ArtKit/ArenaMaterialMap) her zaman önce gelir.
@@ -827,79 +1036,242 @@ public static class ArenaBlenderBridge
         }
         // Blender'da yeni oluşturulan materyal: Standard, temel renkle (doku ve ince ayar Unity'de yapılır).
         string folder = s.editedAssetFolder + "/Materials";
-        EnsureFolder(folder);
         string name = Sanitize(me != null ? me.name : key);
         string path = $"{folder}/{name}.mat";
         var created = AssetDatabase.LoadAssetAtPath<Material>(path);
-        if (created == null)
-        {
-            created = new Material(Shader.Find("Standard")) { name = name };
-            if (me != null && me.color != null && me.color.Length >= 3)
-                created.color = new Color(me.color[0], me.color[1], me.color[2], me.color.Length > 3 ? me.color[3] : 1f);
-            AssetDatabase.CreateAsset(created, path);
-        }
+        if (created != null) return created;
+        bool sandbox = target != null && target.sandbox;
+        if (sandbox && target.placeholders.TryGetValue(path, out var cached)) return cached;
+        created = new Material(Shader.Find("Standard")) { name = name };
+        if (me != null && me.color != null && me.color.Length >= 3)
+            created.color = new Color(me.color[0], me.color[1], me.color[2], me.color.Length > 3 ? me.color[3] : 1f);
+        if (sandbox) { target.placeholders[path] = created; target.temporary.Add(created); return created; }
+        EnsureFolder(folder);
+        AssetDatabase.CreateAsset(created, path);
         return created;
     }
 
-    static void AssignMesh(GameObject go, Mesh mesh, Material[] mats, string role)
+    /// <summary>Mevcut objeye yeni mesh. Dönüş: bit 0 mesh değişti, bit 1 materyal değişti. Collider yalnız görselle aynı
+    /// mesh'i kullanıyorsa ve colliderMode "keep" değilse izler (Tripo görseli + bağımsız sade collider).</summary>
+    static int AssignMesh(GameObject go, Mesh mesh, Material[] mats, string role, string colliderMode, SyncTarget target)
     {
+        bool undo = target == null || target.Undoable;
         if (role == "collider")
         {
             var mc = go.GetComponent<MeshCollider>();
-            if (mc != null) { Undo.RecordObject(mc, "Apply Blender Edits"); mc.sharedMesh = mesh; }
-            return;
+            if (mc == null || MeshEqual(mc.sharedMesh, mesh)) return 0;
+            if (undo) Undo.RecordObject(mc, "Apply Blender Edits");
+            mc.sharedMesh = mesh;
+            return 1;
         }
+        int r = 0;
         var mf = go.GetComponent<MeshFilter>();
-        if (mf == null) return;
+        if (mf == null) return 0;
         Mesh old = mf.sharedMesh;
-        Undo.RecordObject(mf, "Apply Blender Edits");
-        mf.sharedMesh = mesh;
+        if (!MeshEqual(old, mesh))
+        {
+            if (undo) Undo.RecordObject(mf, "Apply Blender Edits");
+            mf.sharedMesh = mesh;
+            r |= 1;
+            // Görselle aynı mesh'i kullanan collider da güncellenir (fizik ve NavMesh görselle eşit kalır).
+            var col = go.GetComponent<MeshCollider>();
+            if (colliderMode != "keep" && col != null && (col.sharedMesh == old || col.sharedMesh == null))
+            {
+                if (undo) Undo.RecordObject(col, "Apply Blender Edits");
+                col.sharedMesh = mesh;
+            }
+        }
         var mr = go.GetComponent<MeshRenderer>();
         if (mr != null && mats != null && mats.Length > 0)
         {
-            Undo.RecordObject(mr, "Apply Blender Edits");
-            mr.sharedMaterials = MergeMaterials(mr.sharedMaterials, mats);
+            Material[] merged = MergeMaterials(mr.sharedMaterials, mats);
+            if (!merged.SequenceEqual(mr.sharedMaterials))
+            {
+                if (undo) Undo.RecordObject(mr, "Apply Blender Edits");
+                mr.sharedMaterials = merged;
+                r |= 2;
+            }
         }
-        // Görselle aynı mesh'i kullanan collider da güncellenir (fizik ve NavMesh görselle eşit kalır).
-        var col = go.GetComponent<MeshCollider>();
-        if (col != null && (col.sharedMesh == old || col.sharedMesh == null))
-        {
-            Undo.RecordObject(col, "Apply Blender Edits");
-            col.sharedMesh = mesh;
-        }
+        return r;
     }
 
-    static void CreateObject(Transform root, ObjectEdit c, Dictionary<string, Mesh> meshes, Dictionary<string, Material[]> mats)
+    /// <summary>
+    /// Blender'da eklenen obje. Dönüş: 2 oluşturuldu, 1 güncellendi, 0 aynı. Var olan obje adla bulunur; yalnız fark varsa
+    /// yazılır. Collider yalnız ilk oluşturmada eklenir (mesh: MeshCollider, only: yalnız collider, none: yok) ve hiçbir
+    /// zaman kaldırılmaz; sonradan eklenen bileşenler, materyal atamaları ve statik bayraklar korunur.
+    /// </summary>
+    static int UpsertCreated(Transform root, Transform existing, ObjectEdit c, Dictionary<string, Mesh> meshes,
+                             Dictionary<string, Material[]> mats, bool apply, SyncTarget target, out string why)
     {
-        Transform t = root.Find(c.name);
-        GameObject go;
-        bool isNew = t == null;
-        if (isNew)
+        why = "";
+        bool undo = target == null || target.Undoable;
+        string mode = !string.IsNullOrEmpty(c.collider) ? c.collider
+                    : c.role == "nocollider" ? "none" : c.role == "colliderOnly" ? "only" : "mesh";
+        meshes.TryGetValue(c.mesh ?? "", out Mesh mesh);
+        Matrix4x4 goal = FromRows(c.world);
+        if (existing == null)
         {
-            go = new GameObject(c.name);
-            Undo.RegisterCreatedObjectUndo(go, "Apply Blender Edits");
+            if (!apply) return 2;
+            var go = new GameObject(c.name);
+            if (undo) Undo.RegisterCreatedObjectUndo(go, "Apply Blender Edits");
             go.transform.SetParent(root, false);
-        }
-        else { go = t.gameObject; Undo.RegisterFullObjectHierarchyUndo(go, "Apply Blender Edits"); }
-        SetWorld(go.transform, FromRows(c.world));
-        if (string.IsNullOrEmpty(c.mesh) || !meshes.TryGetValue(c.mesh, out Mesh mesh)) return;
-
-        bool colliderOnly = c.role == "colliderOnly";
-        // Unity'nin sahte null'u ?? ile çalışmaz; açık kontrol gerekir.
-        var mf = go.GetComponent<MeshFilter>();
-        if (mf == null) mf = go.AddComponent<MeshFilter>();
-        var mr = go.GetComponent<MeshRenderer>();
-        if (mr == null) mr = go.AddComponent<MeshRenderer>();
-        mf.sharedMesh = mesh;
-        if (mats.TryGetValue(c.mesh, out var m) && m.Length > 0) mr.sharedMaterials = MergeMaterials(mr.sharedMaterials, m);
-        mr.enabled = !colliderOnly;
-        var mc = go.GetComponent<MeshCollider>();
-        if (c.role == "nocollider") { if (mc != null) UnityEngine.Object.DestroyImmediate(mc); }
-        else { if (mc == null) mc = go.AddComponent<MeshCollider>(); mc.sharedMesh = mesh; }
-        // Static/lightmap bayrakları yalnız ilk oluşturmada kurulur; sonra sanat tarafının ayarı korunur.
-        if (isNew)
+            SetWorld(go.transform, goal);
+            if (mesh == null) return 2;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            if (mats.TryGetValue(c.mesh, out var m) && m.Length > 0) mr.sharedMaterials = m;
+            mr.enabled = mode != "only";
+            if (mode == "mesh" || mode == "only") go.AddComponent<MeshCollider>().sharedMesh = mesh;
+            // Static/lightmap bayrakları yalnız ilk oluşturmada kurulur; sonra sanat tarafının ayarı korunur.
             GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic |
                 StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
+            return 2;
+        }
+
+        GameObject g = existing.gameObject;
+        bool changed = false;
+        Compare(existing.localToWorldMatrix, goal, out float dp, out float dr, out float ds);
+        var sset = LoadSettings(false);
+        float tol = sset != null ? sset.positionTolerance : 0.001f;
+        if (dp > tol || dr > 0.01f || ds > 0.0005f)
+        {
+            changed = true;
+            why += $"konum {dp * 1000f:F1} mm, dönüş {dr:F2}°, ölçek {ds:F4} ";
+            if (apply) { if (undo) Undo.RecordObject(existing, "Apply Blender Edits"); SetWorld(existing, goal); }
+        }
+        if (mesh != null)
+        {
+            var mf = g.GetComponent<MeshFilter>();
+            Mesh old = mf != null ? mf.sharedMesh : null;
+            if (mf == null || !MeshEqual(old, mesh))
+            {
+                changed = true;
+                why += mf == null ? "mesh yok " : $"mesh içeriği ({old?.vertexCount}→{mesh.vertexCount} köşe) ";
+                if (apply)
+                {
+                    if (mf == null) { mf = undo ? Undo.AddComponent<MeshFilter>(g) : g.AddComponent<MeshFilter>(); }
+                    else if (undo) Undo.RecordObject(mf, "Apply Blender Edits");
+                    mf.sharedMesh = mesh;
+                    var col = g.GetComponent<MeshCollider>();
+                    if (col != null && (col.sharedMesh == old || col.sharedMesh == null))
+                    {
+                        if (undo) Undo.RecordObject(col, "Apply Blender Edits");
+                        col.sharedMesh = mesh;
+                    }
+                }
+            }
+            var mr = g.GetComponent<MeshRenderer>();
+            if (mr != null && mats.TryGetValue(c.mesh, out var m) && m.Length > 0)
+            {
+                Material[] merged = MergeMaterials(mr.sharedMaterials, m);
+                if (!merged.SequenceEqual(mr.sharedMaterials))
+                {
+                    changed = true;
+                    why += "materyal ";
+                    if (apply) { if (undo) Undo.RecordObject(mr, "Apply Blender Edits"); mr.sharedMaterials = merged; }
+                }
+            }
+        }
+        why = why.Trim();
+        return changed ? 1 : 0;
+    }
+
+    // ------------------------------------------------------------------ sandbox testi
+
+    [MenuItem("Temari/SE417/Blender/Test Blender Edits In Sandbox (no changes)")]
+    static void SandboxMenu()
+    {
+        if (!InArena()) return;
+        Debug.Log(RunSandbox(null, 2));
+    }
+
+    /// <summary>
+    /// Canlı arenayı değiştirmeden bir Blender çıktısını dener: kaydedilmemiş ek bir sahneye, çıktının dokunduğu
+    /// objelerin ve newObjectsRoot'un kopyaları alınır, çıktı oraya passes kez uygulanır, sahne kaydedilmeden kapatılır.
+    /// İlk geçiş canlı uygulamanın yapacağını, sonrakiler tekrar senkronun 0 değişiklik verdiğini gösterir.
+    /// </summary>
+    public static string RunSandbox(string folder, int passes, Action<SyncTarget, int> afterPass = null)
+    {
+        var s = LoadSettings(false);
+        if (s == null) return "ArenaBlenderBridge: ArenaBlenderSync.asset yok.";
+        var live = EditorSceneManager.GetActiveScene();
+        bool liveDirty = live.isDirty;
+        string dir = Abs(string.IsNullOrEmpty(folder) ? s.blenderExportFolder : folder);
+        string file = Path.Combine(dir, "edits.json");
+        if (!File.Exists(file)) return "ArenaBlenderBridge: Blender çıktısı yok: " + file;
+        var e = JsonUtility.FromJson<Edits>(File.ReadAllText(file));
+
+        var ids = new List<string>();
+        ids.AddRange(e.objects.Select(o => o.unityId));
+        if (e.retire != null) ids.AddRange(e.retire.Select(r => r.unityId));
+        ids.AddRange(e.missing);
+        var target = new SyncTarget { sandbox = true, ids = new Dictionary<string, GameObject>() };
+        var sb = new StringBuilder();
+        var sandbox = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+        target.scene = sandbox;
+        try
+        {
+            EditorSceneManager.SetActiveScene(sandbox);
+            var clones = new Dictionary<GameObject, GameObject>();
+            var holders = new Dictionary<string, Transform>();
+            foreach (string id in ids.Where(i => !string.IsNullOrEmpty(i)).Distinct())
+            {
+                GameObject src = FindById(id);
+                if (src == null || src.scene != live) continue;
+                if (!clones.TryGetValue(src, out GameObject cl))
+                {
+                    // Kopya, korunan-obje kuralı aynı çalışsın diye canlıdaki kök ve ilk grup adlarıyla aynı yola konur.
+                    cl = UnityEngine.Object.Instantiate(src);
+                    cl.name = src.name;
+                    cl.transform.SetParent(SandboxParent(holders, src.transform), false);
+                    SetWorld(cl.transform, src.transform.localToWorldMatrix);
+                    cl.SetActive(src.activeSelf);
+                    clones[src] = cl;
+                }
+                target.ids[id] = cl;
+            }
+            var liveRoot = live.GetRootGameObjects().FirstOrDefault(g => g.name == s.newObjectsRoot);
+            GameObject root = liveRoot != null ? UnityEngine.Object.Instantiate(liveRoot) : new GameObject();
+            root.name = s.newObjectsRoot;
+            target.createdRoot = root.transform;
+            sb.AppendLine($"SANDBOX: {target.ids.Count} obje ve {(liveRoot != null ? liveRoot.transform.childCount : 0)} " +
+                          $"yeni-obje kopyası kaydedilmemiş test sahnesinde. Canlı arena değişmez.");
+            for (int p = 1; p <= passes; p++)
+            {
+                SyncResult r = ImportInto(target, folder, true);
+                if (r == null) { sb.AppendLine("İçe aktarma başarısız."); break; }
+                sb.AppendLine($"--- geçiş {p}: {r.Changes} değişiklik (taşınan {r.moved}, mesh {r.meshAssigned}, materyal {r.materialsChanged}, " +
+                              $"oluşturulan {r.created}, güncellenen {r.createdUpdated}, emekli {r.retired}, engellenen emeklilik " +
+                              $"{r.retireBlocked}, çift kayıt {r.duplicateSkipped}, bulunamayan {r.notFound}, raporlanan silinmiş {r.missingReported})");
+                if (p == 1) sb.Append(r.report);
+                afterPass?.Invoke(target, p);
+            }
+        }
+        finally
+        {
+            if (live.IsValid()) EditorSceneManager.SetActiveScene(live);
+            EditorSceneManager.CloseScene(sandbox, true);
+            foreach (var o in target.temporary) if (o != null) UnityEngine.Object.DestroyImmediate(o);
+        }
+        sb.AppendLine($"Sandbox kapatıldı (kaydedilmedi). Canlı arena kirli: önce {liveDirty}, sonra {live.isDirty}.");
+        return sb.ToString();
+    }
+
+    static Transform SandboxParent(Dictionary<string, Transform> holders, Transform src)
+    {
+        if (src.parent == null) return null;
+        Transform root = src.root, group = src;
+        while (group.parent != root) group = group.parent;
+        string key = root.name;
+        if (!holders.TryGetValue(key, out Transform h)) holders[key] = h = new GameObject(root.name).transform;
+        if (group == src) return h;
+        string gk = key + "/" + group.name;
+        if (!holders.TryGetValue(gk, out Transform gh))
+        {
+            holders[gk] = gh = new GameObject(group.name).transform;
+            gh.SetParent(h, false);
+        }
+        return gh;
     }
 
     /// <summary>
