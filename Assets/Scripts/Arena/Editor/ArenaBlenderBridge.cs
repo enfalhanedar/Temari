@@ -36,7 +36,7 @@ public static class ArenaBlenderBridge
     const string SceneName = "SE417_OpenArena";
     const string SettingsPath = "Assets/Settings/Arena/ArenaBlenderSync.asset";
     const int FormatVersion = 1;      // Unity → Blender manifest
-    const int SyncFormatMax = 2;      // okunabilen en yeni Blender → Unity çıktısı (edits.json)
+    const int SyncFormatMax = 4;      // okunabilen en yeni Blender → Unity çıktısı (edits.json); 3 = 2 + LOD, mesh referansı, doku, collider kapatma; 4 = 3 + mevcut anchor üzerinde LOD
 
     // Blender'a hiç gitmeyen kökler (yalnız script/UI).
     static readonly HashSet<string> SkipRoots = new HashSet<string>
@@ -107,6 +107,23 @@ public static class ArenaBlenderBridge
         public ScopeInfo scope;
         public List<RetireEdit> retire = new List<RetireEdit>();
         public List<ErrorEdit> errors = new List<ErrorEdit>();
+        // format 3
+        public string[] features;
+        public List<LodGroupEdit> lodGroups = new List<LodGroupEdit>();
+    }
+
+    /// <summary>Format 3: bir Unity LODGroup'u. Üyeleri (created içinde lodGroup = name) bu kökün çocuklarıdır; üyeler
+    /// hiçbir zaman ayrı, bağımsız obje olarak görünmez ve collider almaz.</summary>
+    [Serializable] public class LodGroupEdit
+    {
+        public string name, collection, zone, catalogueId;
+        public int levels;
+        public float[] screen, world;
+        public string[] members;
+        // format 4: mevcut bir Unity objesine (anchor, ör. korunan V05 ağacı) eklenen LODGroup. LOD0 = anchor'ın mevcut
+        // renderer'ları (kimlik, konum, materyal ve collider değişmez); yalnız LOD1+ yeni çocuk objelerdir.
+        public string anchorId;
+        public string[] lod0, lod0Names;
     }
 
     [Serializable] public class PolicyInfo { public string source, mode; }
@@ -127,6 +144,8 @@ public static class ArenaBlenderBridge
     [Serializable] public class MeshEdit
     {
         public string name, unityMesh, file;
+        public string unityMeshAsset;   // format 3: reference = true → mevcut Unity mesh'i kullanılır, dosya yok
+        public bool reference;
         public int vertexCount;
         public int[] indexCounts;
         public bool normals, uv, uv1, colors;
@@ -137,6 +156,16 @@ public static class ArenaBlenderBridge
     {
         public string key, unityMaterial, name;
         public float[] color;
+        // format 3: Unity karşılığı olmayan dokulu materyal (yer tutucu yalnız ilk kez oluşturulur, sonra elle ayarlanır)
+        public string baseMap, normalMap;
+        public bool alphaClip;
+        public float cutoff = 0.5f, metallic, smoothness = 0.2f;
+        public float[] tiling, offset;
+        // Tripo PBR (exporter 2.3.0): Standard'a dönüştürülmüş haritalar. metallicGlossMap R = metallic, A = smoothness;
+        // occlusionMap gri (Standard G kanalını okur); emissionMap sRGB, emissionColor HDR (renk × güç).
+        public string metallicGlossMap, occlusionMap, emissionMap;
+        public float[] emissionColor;
+        public float glossScale = 1f, occlusionStrength = 1f;
     }
 
     [Serializable] public class ObjectEdit
@@ -147,6 +176,14 @@ public static class ArenaBlenderBridge
         // format 2
         public string collider;       // yeni objeler: mesh | none | only (yalnız ilk oluşturmada uygulanır)
         public string colliderReason, colliderMode, zone, catalogueId, worldSource;   // colliderMode: follow | keep
+        // format 3
+        public string lodGroup;        // LOD üyesi: grubun adı
+        public int lodLevel;
+        public string colliderEnabled; // "off": mevcut objenin collider'ları kapatılır (silinmez)
+        // format 4: anchor'lı LOD üyesi. Yerini aldığı LOD0 objesinin dünya konumuna (lodSource), yoksa anchor'a göre
+        // yerel matrise (anchorLocal) konur; böylece anchor nerede olursa olsun hizalı kalır.
+        public string lodSource;
+        public float[] anchorLocal;
     }
 
     // ------------------------------------------------------------------ makineye özel durum
@@ -569,8 +606,10 @@ public static class ArenaBlenderBridge
         public UnityEngine.SceneManagement.Scene scene;
         public Dictionary<string, GameObject> ids;   // yalnız sandbox
         public Transform createdRoot;                  // yalnız sandbox
+        public ArenaMaterialMap materialMap;           // test: ArtKit eşlemesi yerine bu kullanılır (asset değişmez)
         internal readonly Dictionary<string, Material> placeholders = new Dictionary<string, Material>();
         internal readonly List<UnityEngine.Object> temporary = new List<UnityEngine.Object>();
+        internal readonly Dictionary<string, Texture2D> textures = new Dictionary<string, Texture2D>();
         internal bool Undoable => !sandbox;
     }
 
@@ -580,8 +619,11 @@ public static class ArenaBlenderBridge
         public int moved, meshAssigned, materialsChanged, created, createdUpdated, retired;
         public int retireBlocked, retireAlready, duplicateSkipped, notFound, missingReported, exportErrors;
         public int terrainPoints;
+        public int collidersDisabled, lodGroupsCreated, lodGroupsUpdated, meshRefMissing;
+        public int lodLoose;   // rapor: anchor altında hiçbir LOD seviyesinde olmayan etkin renderer (değişiklik sayılmaz)
         public string report;
-        public int Changes => moved + meshAssigned + materialsChanged + created + createdUpdated + retired + terrainPoints;
+        public int Changes => moved + meshAssigned + materialsChanged + created + createdUpdated + retired + terrainPoints +
+                              collidersDisabled + lodGroupsCreated + lodGroupsUpdated;
     }
 
     /// <summary>
@@ -603,6 +645,17 @@ public static class ArenaBlenderBridge
     ///   - Collider yalnız ilk oluşturmada eklenir, hiçbir zaman kaldırılmaz.
     /// </summary>
     public static SyncResult ImportInto(SyncTarget target, string folder, bool apply)
+    {
+        s_mapOverride = target != null ? target.materialMap : null;
+        try { return ImportIntoCore(target, folder, apply); }
+        finally { s_mapOverride = null; }
+    }
+
+    // Test için geçici materyal eşlemesi (SyncTarget.materialMap). Boşken ArtKit/ArenaMaterialMap.asset kullanılır.
+    static ArenaMaterialMap s_mapOverride;
+    static ArenaMaterialMap CurrentMap() => s_mapOverride != null ? s_mapOverride : ArenaArtTools.LoadMaterialMap();
+
+    static SyncResult ImportIntoCore(SyncTarget target, string folder, bool apply)
     {
         var res = new SyncResult();
         var s = LoadSettings(target == null);
@@ -648,8 +701,20 @@ public static class ArenaBlenderBridge
         var meshMats = new Dictionary<string, Material[]>();
         float worstMesh = 0f; string worstMeshName = "";
         int meshCompared = 0, meshAssetsWritten = 0;
+        var refMissing = new List<string>();
+        int meshRefs = 0;
         foreach (MeshEdit me in e.meshes)
         {
+            if (me.reference)
+            {
+                // Format 3: Blender'da değişmemiş bir Unity mesh'i (ör. Level01 FBX ağacı) yeniden kullanılır; kopya yazılmaz.
+                Mesh rm = FindOriginalMesh(me.unityMesh, manifestMeshes);
+                if (rm == null) { res.meshRefMissing++; refMissing.Add(me.name); continue; }
+                meshRefs++;
+                if (apply) meshMats[me.name] = me.materials.Select(k => ResolveMaterial(k, e, s, target, dir)).ToArray();
+                newMeshes[me.name] = rm;
+                continue;
+            }
             Mesh mesh = ReadMesh(Path.Combine(dir, me.file), me.name);
             Mesh original = FindOriginalMesh(me.unityMesh, manifestMeshes);
             if (original != null)
@@ -667,10 +732,14 @@ public static class ArenaBlenderBridge
                     if (written) meshAssetsWritten++;
                     mesh = saved;
                 }
-                meshMats[me.name] = me.materials.Select(k => ResolveMaterial(k, e, s, target)).ToArray();
+                meshMats[me.name] = me.materials.Select(k => ResolveMaterial(k, e, s, target, dir)).ToArray();
             }
             newMeshes[me.name] = mesh;
         }
+        if (meshRefs > 0) sb.AppendLine($"Mesh referansı: {meshRefs} mevcut Unity mesh'i yeniden kullanıldı (asset yazılmadı).");
+        if (refMissing.Count > 0)
+            sb.AppendLine($"UYARI: {refMissing.Count} mesh referansı Unity'de bulunamadı; bu mesh'i kullanan yeni objeler atlandı: " +
+                          string.Join(", ", refMissing.Take(6)) + ".");
         if (e.meshes.Count > 0)
             sb.AppendLine($"Mesh: {e.meshes.Count} mesh geldi; {meshCompared} tanesi orijinalle karşılaştırıldı, " +
                           $"en büyük köşe farkı {worstMesh * 1000f:F2} mm {worstMeshName}." +
@@ -680,7 +749,15 @@ public static class ArenaBlenderBridge
         // ---- mevcut objeler
         int compared = 0;
         float worstPos = 0f, worstRot = 0f, worstScale = 0f; string worstName = "";
-        foreach (ObjectEdit o in e.objects)
+        // Önce parent, sonra çocuk: dünya konumu parent'ın taşınmasıyla kaymasın (hedefler mutlak dünya matrisidir).
+        Func<ObjectEdit, int> depthOf = o =>
+        {
+            GameObject g0 = Find(target, o.unityId);
+            int d = 0;
+            if (g0 != null) for (Transform p0 = g0.transform.parent; p0 != null; p0 = p0.parent) d++;
+            return d;
+        };
+        foreach (ObjectEdit o in e.objects.OrderBy(depthOf).ToList())
         {
             GameObject go = Find(target, o.unityId);
             if (go == null) { res.notFound++; continue; }
@@ -698,6 +775,16 @@ public static class ArenaBlenderBridge
                 {
                     res.moved++;
                     if (apply) { if (target == null || target.Undoable) Undo.RecordObject(t, "Apply Blender Edits"); SetWorld(t, goal); }
+                }
+            }
+            if (o.colliderEnabled == "off")
+            {
+                // Açık collider kapatma (ör. ağacın ayrıntılı kabuk MeshCollider'ı yerine sade gövde proxy'si). Silinmez.
+                foreach (Collider col in go.GetComponents<Collider>())
+                {
+                    if (!col.enabled) continue;
+                    res.collidersDisabled++;
+                    if (apply) { if (target == null || target.Undoable) Undo.RecordObject(col, "Apply Blender Edits"); col.enabled = false; }
                 }
             }
             if (!string.IsNullOrEmpty(o.mesh) && o.meshChanged && newMeshes.TryGetValue(o.mesh, out Mesh nm))
@@ -718,6 +805,7 @@ public static class ArenaBlenderBridge
         }
         sb.AppendLine($"Objeler: {e.objects.Count} kayıt, {compared} karşılaştırıldı, {res.moved} taşınacak/taşındı, " +
                       $"{res.meshAssigned} mesh ataması, {res.materialsChanged} materyal güncellemesi" +
+                      (res.collidersDisabled > 0 ? $", {res.collidersDisabled} collider kapatılacak/kapatıldı" : "") +
                       (res.notFound > 0 ? $", {res.notFound} Unity'de bulunamadı" : "") + ".");
         sb.AppendLine($"  En büyük fark: konum {worstPos * 1000f:F3} mm ({worstName}), dönüş {worstRot:F4}°, ölçek {worstScale:F5}.");
 
@@ -728,15 +816,186 @@ public static class ArenaBlenderBridge
             var seen = new HashSet<string>();
             var dupNames = new List<string>();
             var updNames = new List<string>();
+            var looseNames = new List<string>();
+            // Format 3: LOD grupları önce kurulur; üyeler grubun çocuğu olur. Bir grup ya bütün olarak gelir ya hiç
+            // (exporter), böylece LOD mesh'leri hiçbir zaman bağımsız, aynı anda görünen objeler olarak sahneye girmez.
+            var lodRoots = new Dictionary<string, Transform>();
+            var lodNew = new HashSet<string>();
+            var anchoredLod0 = new Dictionary<string, Renderer[]>();
+            foreach (LodGroupEdit lg in e.lodGroups ?? new List<LodGroupEdit>())
+            {
+                if (!string.IsNullOrEmpty(lg.anchorId))
+                {
+                    // Format 4: LODGroup mevcut anchor'a eklenir. Anchor ve LOD0 objeleri yeniden oluşturulmaz, taşınmaz,
+                    // yeniden adlandırılmaz ve başka parent'a alınmaz: GlobalObjectId'leri, materyalleri ve collider'ları aynı kalır.
+                    GameObject ag = Find(target, lg.anchorId);
+                    if (ag == null) { res.notFound++; dupNames.Add(lg.name + " (LOD anchor'ı Unity'de yok)"); continue; }
+                    if (IsProtected(ag)) { res.duplicateSkipped++; dupNames.Add(lg.name + " (korunan anchor)"); continue; }
+                    if (ag.GetComponentsInChildren<LODGroup>(true).Any(x => x.gameObject != ag))
+                    { res.duplicateSkipped++; dupNames.Add(lg.name + " (alt objede başka LODGroup var)"); continue; }
+                    var l0 = (lg.lod0 ?? new string[0]).Select(id => Find(target, id)).ToList();
+                    if (l0.Count == 0 || l0.Any(x => x == null || !x.transform.IsChildOf(ag.transform) || x.GetComponent<Renderer>() == null))
+                    { res.notFound++; dupNames.Add(lg.name + " (LOD0 renderer'ı anchor altında bulunamadı)"); continue; }
+                    if (ag.GetComponent<LODGroup>() == null)
+                    {
+                        res.lodGroupsCreated++;
+                        lodNew.Add(lg.name);
+                        if (apply)
+                        {
+                            var lgc = target == null || target.Undoable ? Undo.AddComponent<LODGroup>(ag) : ag.AddComponent<LODGroup>();
+                            lgc.fadeMode = LODFadeMode.None;
+                        }
+                    }
+                    lodRoots[lg.name] = ag.transform;
+                    anchoredLod0[lg.name] = l0.Select(x => x.GetComponent<Renderer>()).ToArray();
+                    continue;
+                }
+                var sameG = root != null ? ChildrenNamed(root, lg.name) : new List<Transform>();
+                if (sameG.Count > 1) { res.duplicateSkipped++; dupNames.Add($"{lg.name} (LOD grubu, Unity'de {sameG.Count} kopya)"); continue; }
+                Transform lr = sameG.Count == 1 ? sameG[0] : null;
+                Matrix4x4 gw = FromRows(lg.world);
+                if (lr == null)
+                {
+                    res.lodGroupsCreated++;
+                    lodNew.Add(lg.name);
+                    if (apply)
+                    {
+                        var go = new GameObject(lg.name);
+                        if (target == null || target.Undoable) Undo.RegisterCreatedObjectUndo(go, "Apply Blender Edits");
+                        go.transform.SetParent(root, false);
+                        SetWorld(go.transform, gw);
+                        go.AddComponent<LODGroup>().fadeMode = LODFadeMode.None;
+                        lr = go.transform;
+                    }
+                }
+                else
+                {
+                    Compare(lr.localToWorldMatrix, gw, out float gp, out float gr, out float gs);
+                    bool needComp = lr.GetComponent<LODGroup>() == null;
+                    if (gp > s.positionTolerance || gr > 0.01f || gs > 0.0005f || needComp)
+                    {
+                        res.lodGroupsUpdated++;
+                        updNames.Add(lg.name + " (LOD grubu " + (needComp ? "bileşeni" : "konumu") + ")");
+                        if (apply)
+                        {
+                            if (target == null || target.Undoable) Undo.RecordObject(lr, "Apply Blender Edits");
+                            // Kök taşınırken üyeler dünya konumlarını korur; kendi kayıtlarıyla ayrıca yerleşirler.
+                            var kids = lr.Cast<Transform>().Select(k => new KeyValuePair<Transform, Matrix4x4>(k, k.localToWorldMatrix)).ToList();
+                            SetWorld(lr, gw);
+                            foreach (var kv in kids) SetWorld(kv.Key, kv.Value);
+                            if (needComp)
+                            {
+                                var lgc = target == null || target.Undoable ? Undo.AddComponent<LODGroup>(lr.gameObject) : lr.gameObject.AddComponent<LODGroup>();
+                                lgc.fadeMode = LODFadeMode.None;
+                            }
+                        }
+                    }
+                }
+                lodRoots[lg.name] = lr;
+            }
             foreach (ObjectEdit c in e.created)
             {
                 if (!seen.Add(c.name)) { res.duplicateSkipped++; dupNames.Add(c.name + " (export'ta iki kez)"); continue; }
-                var same = root != null ? ChildrenNamed(root, c.name) : new List<Transform>();
+                if (!string.IsNullOrEmpty(c.mesh) && !newMeshes.ContainsKey(c.mesh)) continue;   // eksik mesh referansı (raporlandı)
+                Transform parent = root;
+                if (!string.IsNullOrEmpty(c.lodGroup))
+                {
+                    if (!lodRoots.TryGetValue(c.lodGroup, out parent))
+                    {
+                        res.duplicateSkipped++; dupNames.Add(c.name + " (LOD grubu " + c.lodGroup + " kurulamadı)"); continue;
+                    }
+                    c.collider = "none";   // LOD üyesi collider almaz (grubun _COL proxy'si ayrı objedir)
+                }
+                Renderer lodSrc = null;
+                if (!string.IsNullOrEmpty(c.lodGroup) && anchoredLod0.ContainsKey(c.lodGroup))
+                {
+                    GameObject sg = string.IsNullOrEmpty(c.lodSource) ? null : Find(target, c.lodSource);
+                    if (sg != null && sg.transform.IsChildOf(parent)) { lodSrc = sg.GetComponent<Renderer>(); c.world = Rows(sg.transform.localToWorldMatrix); }
+                    else if (c.anchorLocal != null && c.anchorLocal.Length == 16) c.world = Rows(parent.localToWorldMatrix * FromRows(c.anchorLocal));
+                }
+                var same = parent != null ? ChildrenNamed(parent, c.name) : new List<Transform>();
+                if (same.Count == 0 && parent != root && root != null)
+                    same = ChildrenNamed(root, c.name);   // gruba alınacak, daha önce bağımsız oluşturulmuş aynı obje (kimliği korunur)
                 if (same.Count > 1) { res.duplicateSkipped++; dupNames.Add($"{c.name} (Unity'de {same.Count} kopya)"); continue; }
-                int r = UpsertCreated(root, same.Count == 1 ? same[0] : null, c, newMeshes, meshMats, apply, target, out string why);
+                int r = UpsertCreated(parent, same.Count == 1 ? same[0] : null, c, newMeshes, meshMats, apply, target, out string why);
+                if (r == 2 && apply && lodSrc != null)
+                {
+                    // Yeni LOD seviyesi, yerini aldığı renderer'ın katmanını, statik bayraklarını ve gölge/probe ayarlarını alır (yalnız ilk oluşturmada).
+                    var made = ChildrenNamed(parent, c.name).FirstOrDefault();
+                    var mr = made != null ? made.GetComponent<MeshRenderer>() : null;
+                    if (mr != null)
+                    {
+                        made.gameObject.layer = lodSrc.gameObject.layer;
+                        GameObjectUtility.SetStaticEditorFlags(made.gameObject, GameObjectUtility.GetStaticEditorFlags(lodSrc.gameObject));
+                        mr.shadowCastingMode = lodSrc.shadowCastingMode;
+                        mr.receiveShadows = lodSrc.receiveShadows;
+                        mr.lightProbeUsage = lodSrc.lightProbeUsage;
+                        mr.reflectionProbeUsage = lodSrc.reflectionProbeUsage;
+                    }
+                }
                 if (r == 2) res.created++;
                 else if (r == 1) { res.createdUpdated++; updNames.Add(c.name + " (" + why + ")"); }
             }
+            // LOD seviyeleri: değişmediyse yazılmaz (tekrar senkron 0). Grupta kaydı olmayan eski üyeler kapatılır, silinmez.
+            foreach (LodGroupEdit lg in e.lodGroups ?? new List<LodGroupEdit>())
+            {
+                if (!lodRoots.TryGetValue(lg.name, out Transform lr) || lr == null) continue;
+                var comp = lr.GetComponent<LODGroup>();
+                if (comp == null) continue;
+                var members = new HashSet<string>(lg.members ?? new string[0]);
+                var lods = new LOD[lg.levels];
+                for (int i = 0; i < lg.levels; i++)
+                {
+                    var rs = new List<Renderer>();
+                    if (i == 0 && anchoredLod0.TryGetValue(lg.name, out Renderer[] a0)) rs.AddRange(a0);
+                    foreach (ObjectEdit c in e.created)
+                        if (c.lodGroup == lg.name && c.lodLevel == i)
+                            foreach (Transform ch in ChildrenNamed(lr, c.name))
+                            {
+                                var rr = ch.GetComponent<Renderer>();
+                                if (rr != null) rs.Add(rr);
+                            }
+                    float h = lg.screen != null && i < lg.screen.Length ? lg.screen[i] : Mathf.Pow(0.35f, i + 1);
+                    lods[i] = new LOD(h, rs.ToArray());
+                }
+                bool anchored = anchoredLod0.ContainsKey(lg.name);
+                // Anchor'lı grupta yalnız köprünün oluşturduğu <grup>_LOD* çocukları eski üye sayılabilir; mevcut objelere dokunulmaz.
+                var orphans = lr.Cast<Transform>().Where(ch => !members.Contains(ch.name) && ch.gameObject.activeSelf &&
+                                                               (!anchored || ch.name.StartsWith(lg.name + "_LOD")) &&
+                                                               ch.GetComponentInChildren<Renderer>(true) != null).ToList();
+                if (anchored)
+                {
+                    // Çift çizim denetimi: anchor altında etkin olup hiçbir LOD seviyesinde olmayan renderer her mesafede çizilir.
+                    var inAny = new HashSet<Renderer>(lods.SelectMany(x => x.renderers).Where(x => x != null));
+                    var loose = lr.GetComponentsInChildren<Renderer>(true).Where(x => x.enabled && !inAny.Contains(x) &&
+                        !orphans.Any(o => x.transform.IsChildOf(o))).ToList();
+                    if (loose.Count > 0) { res.lodLoose += loose.Count; looseNames.Add(lg.name + ": " + string.Join(", ", loose.Take(3).Select(x => x.name))); }
+                }
+                LOD[] cur = comp.GetLODs();
+                bool same = cur.Length == lods.Length && comp.fadeMode == LODFadeMode.None;
+                for (int i = 0; same && i < lods.Length; i++)
+                    same = Mathf.Abs(cur[i].screenRelativeTransitionHeight - lods[i].screenRelativeTransitionHeight) < 1e-4f &&
+                           new HashSet<Renderer>(cur[i].renderers.Where(x => x != null)).SetEquals(lods[i].renderers);
+                if (same && orphans.Count == 0) continue;
+                if (!lodNew.Contains(lg.name)) { res.lodGroupsUpdated++; updNames.Add(lg.name + " (LOD seviyeleri)"); }
+                if (!apply) continue;
+                if (target == null || target.Undoable) Undo.RecordObject(comp, "Apply Blender Edits");
+                comp.fadeMode = LODFadeMode.None;
+                comp.SetLODs(lods);
+                comp.RecalculateBounds();
+                foreach (Transform o in orphans)
+                {
+                    if (target == null || target.Undoable) Undo.RecordObject(o.gameObject, "Apply Blender Edits");
+                    o.gameObject.SetActive(false);
+                    updNames.Add(o.name + " (eski LOD üyesi kapatıldı)");
+                }
+            }
+            if (e.lodGroups != null && e.lodGroups.Count > 0)
+                sb.AppendLine($"LOD grupları: {e.lodGroups.Count} kayıt ({anchoredLod0.Count} mevcut anchor üzerinde) → {res.lodGroupsCreated} oluşturulacak/oluşturuldu, " +
+                              $"{res.lodGroupsUpdated} güncellenecek/güncellendi.");
+            if (looseNames.Count > 0)
+                sb.AppendLine($"UYARI: anchor altında LOD dışında kalan {res.lodLoose} etkin renderer (her mesafede çizilir): " +
+                              $"{string.Join("; ", looseNames.Take(6))}{(looseNames.Count > 6 ? "…" : "")}.");
             sb.AppendLine($"Yeni objeler: {e.created.Count} kayıt → {res.created} oluşturulacak/oluşturuldu, " +
                           $"{res.createdUpdated} güncellenecek/güncellendi, {e.created.Count - res.created - res.createdUpdated - res.duplicateSkipped} aynı.");
             if (updNames.Count > 0)
@@ -1015,11 +1274,11 @@ public static class ArenaBlenderBridge
         return existing;
     }
 
-    static Material ResolveMaterial(string key, Edits e, ArenaBlenderSyncSettings s, SyncTarget target)
+    static Material ResolveMaterial(string key, Edits e, ArenaBlenderSyncSettings s, SyncTarget target, string dir)
     {
         MaterialEdit me = e.materials.FirstOrDefault(m => m.key == key);
         // Sanat tarafının eşlemesi (ArtKit/ArenaMaterialMap) her zaman önce gelir.
-        ArenaMaterialMap map = ArenaArtTools.LoadMaterialMap();
+        ArenaMaterialMap map = CurrentMap();
         Material mapped = map != null ? map.Find(me != null ? me.name : null, key) : null;
         if (mapped != null) return mapped;
         if (me != null && !string.IsNullOrEmpty(me.unityMaterial))
@@ -1045,10 +1304,99 @@ public static class ArenaBlenderBridge
         created = new Material(Shader.Find("Standard")) { name = name };
         if (me != null && me.color != null && me.color.Length >= 3)
             created.color = new Color(me.color[0], me.color[1], me.color[2], me.color.Length > 3 ? me.color[3] : 1f);
+        if (me != null && (!string.IsNullOrEmpty(me.baseMap) || !string.IsNullOrEmpty(me.normalMap) ||
+                           !string.IsNullOrEmpty(me.metallicGlossMap) || !string.IsNullOrEmpty(me.emissionMap)))
+        {
+            // Format 3: dokulu yer tutucu (yalnız ilk kez; sonra sanat tarafı ya da ArtKit eşlemesi devralır).
+            Texture2D bt = LoadTexture(dir, me.baseMap, false, s, target);
+            if (bt != null)
+            {
+                created.mainTexture = bt;
+                if (me.tiling != null && me.tiling.Length >= 2) created.mainTextureScale = new Vector2(me.tiling[0], me.tiling[1]);
+                if (me.offset != null && me.offset.Length >= 2) created.mainTextureOffset = new Vector2(me.offset[0], me.offset[1]);
+            }
+            Texture2D nt = LoadTexture(dir, me.normalMap, true, s, target);
+            if (nt != null) { created.SetTexture("_BumpMap", nt); created.EnableKeyword("_NORMALMAP"); }
+            if (me.alphaClip)
+            {
+                created.SetFloat("_Mode", 1f);
+                created.SetOverrideTag("RenderType", "TransparentCutout");
+                created.EnableKeyword("_ALPHATEST_ON");
+                created.SetFloat("_Cutoff", me.cutoff);
+                created.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
+            }
+            created.SetFloat("_Glossiness", Mathf.Clamp01(me.smoothness));
+            created.SetFloat("_Metallic", Mathf.Clamp01(me.metallic));
+            // Standard (Built-in) PBR haritaları: _MetallicGlossMap R metallic + A smoothness (_GlossMapScale çarpanı),
+            // _OcclusionMap (G), _EmissionMap + HDR _EmissionColor. Doğrusal haritalar sRGB'siz içe aktarılır.
+            Texture2D mg = LoadTexture(dir, me.metallicGlossMap, false, s, target, true);
+            if (mg != null)
+            {
+                created.SetTexture("_MetallicGlossMap", mg);
+                created.EnableKeyword("_METALLICGLOSSMAP");
+                created.SetFloat("_SmoothnessTextureChannel", 0f);
+                created.SetFloat("_GlossMapScale", Mathf.Clamp01(me.glossScale));
+            }
+            Texture2D oc = LoadTexture(dir, me.occlusionMap, false, s, target, true);
+            if (oc != null)
+            {
+                created.SetTexture("_OcclusionMap", oc);
+                created.SetFloat("_OcclusionStrength", Mathf.Clamp01(me.occlusionStrength));
+            }
+            Texture2D em = LoadTexture(dir, me.emissionMap, false, s, target);
+            if (em != null || (me.emissionColor != null && me.emissionColor.Length >= 3 && me.emissionColor.Take(3).Any(x => x > 0f)))
+            {
+                var ec = me.emissionColor != null && me.emissionColor.Length >= 3
+                    ? new Color(me.emissionColor[0], me.emissionColor[1], me.emissionColor[2]) : Color.white;
+                if (em != null) created.SetTexture("_EmissionMap", em);
+                created.SetColor("_EmissionColor", ec);
+                created.EnableKeyword("_EMISSION");
+                created.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive;
+            }
+        }
         if (sandbox) { target.placeholders[path] = created; target.temporary.Add(created); return created; }
         EnsureFolder(folder);
         AssetDatabase.CreateAsset(created, path);
         return created;
+    }
+
+    /// <summary>Export klasöründeki doku. Sandbox: bellekte (geçici). Canlı: editedAssetFolder/Textures altına bir kez
+    /// kopyalanır ve içe aktarılır (normal map tipiyle); var olan doku asset'inin üzerine yazılmaz.</summary>
+    static Texture2D LoadTexture(string dir, string rel, bool normal, ArenaBlenderSyncSettings s, SyncTarget target,
+                                 bool linear = false)
+    {
+        if (string.IsNullOrEmpty(rel)) return null;
+        string src = Path.Combine(dir, rel);
+        if (!File.Exists(src)) { Debug.LogWarning("ArenaBlenderBridge: doku yok: " + src); return null; }
+        if (target != null && target.sandbox)
+        {
+            string k = "tex:" + src;
+            if (target.textures.TryGetValue(k, out Texture2D c)) return c;
+            var t = new Texture2D(2, 2, TextureFormat.RGBA32, true, normal || linear) { name = Path.GetFileNameWithoutExtension(rel) };
+            t.LoadImage(File.ReadAllBytes(src));
+            t.wrapMode = TextureWrapMode.Repeat;
+            target.textures[k] = t;
+            target.temporary.Add(t);
+            return t;
+        }
+        string folder = s.editedAssetFolder + "/Textures";
+        string path = folder + "/" + Path.GetFileName(rel);
+        var existing = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        if (existing != null) return existing;
+        EnsureFolder(folder);
+        File.Copy(src, Abs(path), false);
+        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+        if (normal && AssetImporter.GetAtPath(path) is TextureImporter ti && ti.textureType != TextureImporterType.NormalMap)
+        {
+            ti.textureType = TextureImporterType.NormalMap;
+            ti.SaveAndReimport();
+        }
+        if (linear && AssetImporter.GetAtPath(path) is TextureImporter tl && tl.sRGBTexture)
+        {
+            tl.sRGBTexture = false;   // metallic/smoothness ve occlusion veri haritasıdır, renk değil
+            tl.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
     }
 
     /// <summary>Mevcut objeye yeni mesh. Dönüş: bit 0 mesh değişti, bit 1 materyal değişti. Collider yalnız görselle aynı
@@ -1130,6 +1478,17 @@ public static class ArenaBlenderBridge
 
         GameObject g = existing.gameObject;
         bool changed = false;
+        if (existing.parent != root)
+        {
+            // LOD grubuna alınan, önceden bağımsız oluşturulmuş obje: aynı GameObject taşınır (kimlik ve bileşenler korunur).
+            changed = true;
+            why += "LOD grubuna alındı ";
+            if (apply && root != null)
+            {
+                if (undo) Undo.SetTransformParent(existing, root, "Apply Blender Edits");
+                else existing.SetParent(root, true);
+            }
+        }
         Compare(existing.localToWorldMatrix, goal, out float dp, out float dr, out float ds);
         var sset = LoadSettings(false);
         float tol = sset != null ? sset.positionTolerance : 0.001f;
@@ -1190,7 +1549,8 @@ public static class ArenaBlenderBridge
     /// objelerin ve newObjectsRoot'un kopyaları alınır, çıktı oraya passes kez uygulanır, sahne kaydedilmeden kapatılır.
     /// İlk geçiş canlı uygulamanın yapacağını, sonrakiler tekrar senkronun 0 değişiklik verdiğini gösterir.
     /// </summary>
-    public static string RunSandbox(string folder, int passes, Action<SyncTarget, int> afterPass = null)
+    public static string RunSandbox(string folder, int passes, Action<SyncTarget, int> afterPass = null,
+                                    ArenaMaterialMap materialMap = null)
     {
         var s = LoadSettings(false);
         if (s == null) return "ArenaBlenderBridge: ArenaBlenderSync.asset yok.";
@@ -1205,7 +1565,9 @@ public static class ArenaBlenderBridge
         ids.AddRange(e.objects.Select(o => o.unityId));
         if (e.retire != null) ids.AddRange(e.retire.Select(r => r.unityId));
         ids.AddRange(e.missing);
-        var target = new SyncTarget { sandbox = true, ids = new Dictionary<string, GameObject>() };
+        var anchoredGroups = (e.lodGroups ?? new List<LodGroupEdit>()).Where(g => !string.IsNullOrEmpty(g.anchorId)).ToList();
+        ids.AddRange(anchoredGroups.Select(g => g.anchorId));
+        var target = new SyncTarget { sandbox = true, ids = new Dictionary<string, GameObject>(), materialMap = materialMap };
         var sb = new StringBuilder();
         var sandbox = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
         target.scene = sandbox;
@@ -1230,6 +1592,34 @@ public static class ArenaBlenderBridge
                 }
                 target.ids[id] = cl;
             }
+            // Hiyerarşi canlıdaki gibi kalsın: kopyalanan bir objenin altındaki kimlikler (ör. ağaç anchor'ının çocukları,
+            // anchor'lı LOD0) en üstteki kopyanın aynı yoldaki çocuğuna eşlenir; ayrı kopyaları silinir. Böylece parent
+            // taşınınca çocukları da canlı sahnedeki gibi birlikte hareket eder.
+            foreach (string id in anchoredGroups.SelectMany(g => g.lod0 ?? new string[0]))
+            {
+                GameObject src = FindById(id);
+                if (src != null && src.scene == live && !target.ids.ContainsKey(id)) target.ids[id] = null;
+            }
+            foreach (string id in target.ids.Keys.ToList())
+            {
+                GameObject src = FindById(id);
+                if (src == null) continue;
+                GameObject top = null;
+                for (Transform t = src.transform.parent; t != null; t = t.parent)
+                    if (clones.ContainsKey(t.gameObject)) top = t.gameObject;
+                if (top == null) continue;
+                var path = new List<int>();
+                for (Transform t = src.transform; t != top.transform; t = t.parent) path.Insert(0, t.GetSiblingIndex());
+                Transform m = clones[top].transform;
+                foreach (int i in path) m = m.GetChild(i);
+                target.ids[id] = m.gameObject;
+            }
+            foreach (var kv in clones.ToList())
+            {
+                bool nested = false;
+                for (Transform t = kv.Key.transform.parent; t != null; t = t.parent) if (clones.ContainsKey(t.gameObject)) nested = true;
+                if (nested && kv.Value != null) UnityEngine.Object.DestroyImmediate(kv.Value);
+            }
             var liveRoot = live.GetRootGameObjects().FirstOrDefault(g => g.name == s.newObjectsRoot);
             GameObject root = liveRoot != null ? UnityEngine.Object.Instantiate(liveRoot) : new GameObject();
             root.name = s.newObjectsRoot;
@@ -1246,6 +1636,10 @@ public static class ArenaBlenderBridge
                 if (p == 1) sb.Append(r.report);
                 afterPass?.Invoke(target, p);
             }
+            if (e.created.Count > 0) sb.Append(RenderStats(target.createdRoot != null ? new[] { target.createdRoot.gameObject } : new GameObject[0],
+                                                           "Yeni objeler (" + s.newObjectsRoot + ")"));
+            var touched = target.ids.Values.Distinct().ToArray();
+            if (touched.Length > 0) sb.Append(RenderStats(touched, "Dokunulan mevcut objeler (kopyalar)"));
         }
         finally
         {
@@ -1254,6 +1648,73 @@ public static class ArenaBlenderBridge
             foreach (var o in target.temporary) if (o != null) UnityEngine.Object.DestroyImmediate(o);
         }
         sb.AppendLine($"Sandbox kapatıldı (kaydedilmedi). Canlı arena kirli: önce {liveDirty}, sonra {live.isDirty}.");
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// Görüntü ve bellek istatistikleri: etkin renderer'lar, LOD seviyesine göre üçgenler (LOD0 = en yakın görünüm; LOD
+    /// grubu dışındaki renderer'lar her seviyeye eklenir), tekil mesh/materyal/doku, türüne göre etkin collider'lar ve
+    /// Profiler.GetRuntimeMemorySizeLong ile tekil asset belleği (editör ölçümü; oyuncu build'inde farklı olabilir).
+    /// </summary>
+    public static string RenderStats(IEnumerable<GameObject> roots, string title)
+    {
+        var rends = new List<Renderer>();
+        var cols = new List<Collider>();
+        var groups = new List<LODGroup>();
+        foreach (GameObject r in roots)
+        {
+            if (r == null) continue;
+            rends.AddRange(r.GetComponentsInChildren<Renderer>(false).Where(x => x.enabled));
+            cols.AddRange(r.GetComponentsInChildren<Collider>(false).Where(x => x.enabled));
+            groups.AddRange(r.GetComponentsInChildren<LODGroup>(false));
+        }
+        rends = rends.Distinct().ToList(); cols = cols.Distinct().ToList(); groups = groups.Distinct().ToList();
+        var inLod = new Dictionary<Renderer, int>();
+        int maxLevels = 0, overlap = 0;
+        foreach (LODGroup g in groups)
+        {
+            LOD[] lods = g.GetLODs();
+            maxLevels = Mathf.Max(maxLevels, lods.Length);
+            for (int i = 0; i < lods.Length; i++)
+                foreach (Renderer x in lods[i].renderers)
+                    if (x != null) { if (inLod.ContainsKey(x)) overlap++; else inLod[x] = i; }
+        }
+        Func<Renderer, long> tris = x =>
+        {
+            var mf = x.GetComponent<MeshFilter>();
+            Mesh m = mf != null ? mf.sharedMesh : null;
+            if (m == null) return 0;
+            long t = 0;
+            for (int i = 0; i < m.subMeshCount; i++) t += m.GetIndexCount(i) / 3;
+            return t;
+        };
+        long free = rends.Where(x => !inLod.ContainsKey(x)).Sum(tris);
+        var perLevel = new long[Mathf.Max(1, maxLevels)];
+        foreach (var kv in inLod) perLevel[kv.Value] += tris(kv.Key);
+        var meshes = new HashSet<Mesh>(rends.Select(x => x.GetComponent<MeshFilter>()).Where(x => x != null && x.sharedMesh != null).Select(x => x.sharedMesh));
+        foreach (Collider c in cols) if (c is MeshCollider mc && mc.sharedMesh != null) meshes.Add(mc.sharedMesh);
+        var mats = new HashSet<Material>(rends.SelectMany(x => x.sharedMaterials).Where(x => x != null));
+        var texs = new HashSet<Texture>();
+        foreach (Material m in mats)
+            foreach (string p in m.GetTexturePropertyNames())
+            {
+                Texture t = m.GetTexture(p);
+                if (t != null) texs.Add(t);
+            }
+        long memMesh = meshes.Sum(m => UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(m));
+        long memTex = texs.Sum(t => UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(t));
+        long memMat = mats.Sum(m => UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(m));
+        var sb = new StringBuilder();
+        sb.AppendLine($"İSTATİSTİK — {title}:");
+        sb.AppendLine($"  Renderer: {rends.Count} etkin ({inLod.Count} LOD üyesi, {groups.Count} LODGroup, LOD dışı {rends.Count - inLod.Count}); " +
+                      $"birden çok seviyede olan renderer: {overlap}.");
+        string lv = string.Join(", ", perLevel.Select((t, i) => $"LOD{i} {t + free:N0}"));
+        sb.AppendLine($"  Üçgen (görünen, LOD dışı dahil): {lv}; LOD dışı {free:N0}.");
+        sb.AppendLine($"  Tekil: mesh {meshes.Count}, materyal {mats.Count} ({string.Join(", ", mats.Select(m => m.name).OrderBy(n => n).Take(10))}" +
+                      $"{(mats.Count > 10 ? "…" : "")}), doku {texs.Count}.");
+        sb.AppendLine($"  Collider (etkin): {cols.Count} — " +
+                      string.Join(", ", cols.GroupBy(c => c.GetType().Name).Select(g => g.Key + " " + g.Count())) + ".");
+        sb.AppendLine($"  Bellek (editör, tekil asset): mesh {memMesh / 1048576f:F2} MB, doku {memTex / 1048576f:F2} MB, materyal {memMat / 1024f:F1} KB.");
         return sb.ToString();
     }
 
@@ -1283,7 +1744,7 @@ public static class ArenaBlenderBridge
     {
         var s = LoadSettings(false);
         string placeholderFolder = (s != null ? s.editedAssetFolder : "Assets/Art/Arena/BlenderEdits") + "/Materials/";
-        ArenaMaterialMap map = ArenaArtTools.LoadMaterialMap();
+        ArenaMaterialMap map = CurrentMap();
         var result = new Material[incoming.Length];
         for (int i = 0; i < incoming.Length; i++)
         {

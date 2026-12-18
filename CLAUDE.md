@@ -306,7 +306,28 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Temel değer artık .blend'i yeniden kurarak değil, `temari_se417_baseline_reconcile.py` ile yenilenir. Unity export'u ayrı, tarihli klasöre alınır.
     - Exporter sürümlü: `EXPORTER_VERSION` ve sha256 her `edits.json`'da; kopyalar `../Blender/scripts/versions/`.
     - Tripo akışı sandbox'ta doğrulandı (ortak mesh, bağımsız `_COL`, görsel değişiminde collider korunur). LOD desteği yok.
-    - Faz 3 bitki planı: [`SE417_PHASE3_VEGETATION_PLAN.md`](SE417_PHASE3_VEGETATION_PLAN.md) (öneri, onay bekliyor).
+    - Faz 3 bitki planı: [`SE417_PHASE3_VEGETATION_PLAN.md`](SE417_PHASE3_VEGETATION_PLAN.md).
+  - **2026-12-18 Faz 3 bitki örtüsü (onay bekliyor; canlı arenaya uygulanmadı, commit edilmedi).** Ayrıntı, istatistik ve kapsam `SE417_PHASE3_VEGETATION_PLAN.md` § 7.
+    - Çalışma kopyası `C:\Users\enfal_3mm7nhb\Downloads\Temari_SE417_Arena_v10_vegetation.blend` (reconciled'dan; reconciled değişmedi).
+    - Yalnız V05 sakura, bambu ve çalılar, orijinal materyalleriyle kullanıldı. 49 katalog çerçevesinden 47'si kaplandı: 19 V05 objesi taşındı, 21 yeni LOD grubu eklendi, 7 çerçeveye klümp kondu.
+    - Ayrıca 24 kuşak ağacı zemine oturtuldu, 52 çalı korundu, 6 çalı emekliye ayrıldı.
+    - Gövde proxy'leri ayrı `_COL`. Yaprakta ve LOD üyelerinde collider yok; V05 ağaç ve çalı MeshCollider'ları kapatılır, silinmez.
+    - Exporter 2.2.0, senkron formatı 3: LODGroup, FBX mesh referansı, dokulu placeholder, collider kapatma (`SE417_SYNC_PIPELINE.md`). Sandbox: 723 → 0 değişiklik.
+    - V09 terrain'ine göre yerleştirildi; canlı terrain hâlâ V05. Bu yüzden V09 terrain'iyle birlikte ya da ondan sonra uygulanmalı.
+  - **2026-12-18 Faz 4 Tripo altyapısı (onay bekliyor; entegrasyon ilk gerçek Tripo asset'ini bekler, commit edilmedi).** Ayrıntı [`SE417_TRIPO_PIPELINE.md`](SE417_TRIPO_PIPELINE.md).
+    - Toplu içe aktarıcı `../Blender/scripts/temari_se417_tripo_import.py` 1.0.0; kullanıcı komutu `../Blender/SE417_Arena/tripo/tripo_import.ps1`.
+    - Dosya adı katalog ID'sine eşlenir. Ölçü, yön ve pivot normalize edilir. Parça, UV, materyal ve dokular korunur; orijinaller `source/` altında saklanır.
+    - LOD profilleri ve bağımsız `_COL` proxy'leri yapılandırılabilir. Kopya tespiti ve tris/doku/materyal raporu var.
+    - Sonuç ayrı review kütüphanesine yazılır; arena .blend'i, terrain ve Unity değişmez.
+    - Yalnız sentetik test dosyalarıyla doğrulandı (scratchpad); gerçek Tripo dosyası henüz yok.
+    - V05 bitkilerine LOD: unity_id değiştirmeden mümkün (anchor'a LODGroup). Yalnız analiz edildi, uygulanmadı.
+  - **2026-12-18 V05 bitki LOD'u ve Tripo PBR (onay bekliyor; canlı arenaya uygulanmadı, commit edilmedi).** Ayrıntı `SE417_TRIPO_PIPELINE.md` ve `SE417_SYNC_PIPELINE.md` "Sync format 4".
+    - Exporter 2.3.0, senkron formatı 4: LODGroup mevcut anchor'a eklenir. LOD0 mevcut renderer'lardır; kimlik, transform, materyal ve collider değişmez. Yeni seviyeler paylaşılan mesh'lerle çocuk olarak eklenir.
+    - Yardımcı script `../Blender/scripts/temari_se417_v05_lod.py` 1.0.0, v10'un kaydedilmeyen kopyasında çalışır. 115 anchor, 381 üye, 227 paylaşılan mesh; policy'de emekli 6 çalı atlanır.
+    - Sandbox: üçgenler 490.322 → LOD1 251.022 / LOD2 81.128. Geçiş 2 ve 3: 0. 293 mesafe bandından 291'i tam beklenen LOD'u gösterdi (kalan 2'si görsel olarak aynı). Çift çizim yok.
+    - Bridge düzeltmesi: mevcut objeler önce parent sırasıyla taşınıyor; sandbox gerçek hiyerarşiyi kopyalıyor. Faz 3 artık 419 → 0. Faz 3 + V05 LOD birlikte: 915 → 0.
+    - Tripo içe aktarıcı 1.1.0: metallic/roughness → `_MetallicGlossMap` (R metallic, A smoothness), AO → `_OcclusionMap`, emission → `_EmissionMap` + HDR renk. Yalnız sentetik dosyayla test edildi.
+    - Altyapı geliştirmesi durdu; sırada gerçek Tripo asset'leri ve dünya üretimi var.
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,

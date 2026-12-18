@@ -108,6 +108,8 @@ Rules:
 
 ## Tripo visual replacements (verified 2026-12-18)
 
+Batch import and review of Tripo files (naming, scale, pivot, LODs, collision proxies, reports): [`SE417_TRIPO_PIPELINE.md`](SE417_TRIPO_PIPELINE.md). This section covers the later step into the arena.
+
 Verified with a synthetic test: headless Blender on the reconciled copy (unsaved), then the Unity sandbox. Results are in "Tests (2026-12-18)".
 
 **New Tripo asset, repeated:**
@@ -293,3 +295,80 @@ Also pending:
 - Terrain: the Blender heights differ from Unity by up to 24.0 m (779 153 cells above 2 mm). The baseline differs from Unity by up to 22.1 m. Both are kept as they are.
 - `Arena_Bridge_03/04` are missing in Blender. They are only reported, not disabled.
 - The two V08 ledger IDs that did not resolve (`…-865142979-0`, `…-1279482664-0`) are exactly these two bridges.
+
+## Sync format 3: LOD, mesh references, textures and collider off (exporter 2.2.0, 2026-12-18; sandbox only, not applied live)
+
+Format 3 is written only when one of these features is used. Without them the exporter still writes format 2, and the output matches 2.1.0. `ArenaBlenderBridge` accepts formats 1–3 (`SyncFormatMax` 3).
+
+### LOD groups
+
+- A new object is an anchor when it carries `temari_lod_screen` (e.g. `"0.3,0.1,0.012"`). Its children are named `<group>_LOD<n>_<part>`.
+- The exporter checks the following, then writes `lodGroups[]` (group id, levels, screen heights, member ids):
+  - the levels are contiguous;
+  - every level has members;
+  - the screen heights decrease;
+  - no member is in two levels.
+- LOD members are always written with `collider "none"`.
+- The bridge creates a `LODGroup` on the anchor with fade mode None. Each renderer is in exactly one level.
+- A second run with the same members and heights changes nothing.
+- Collision belongs to a separate `_COL` proxy, never to an LOD member.
+
+### Mesh references
+
+- `temari_mesh_ref = "<fbx path>|<mesh name>"`, or a `Ref_` mesh whose name matches an existing Unity FBX mesh, is written as `meshReference`. No asset is written for it.
+- The bridge looks up the original mesh (`FindOriginalMesh`). If it cannot find it, it reports an error and does not import a copy.
+
+### Textures
+
+- The exporter copies the image textures of a new material (base colour, normal, alpha) next to the edits. The bridge then builds a Standard placeholder with the right maps and mode: opaque, or cutout `_ALPHATEST_ON` with queue 2450.
+- When a material name has an ArtKit map entry (`ArenaMaterialMap`) or an existing Unity material, that one wins. The placeholder is only a fallback.
+
+### Collider off
+
+- `temari_disable_collider` on an existing object writes `colliderEnabled: "off"`.
+- The bridge disables (Undo) the colliders on that GameObject only. It never removes them.
+- Use it to replace a heavy MeshCollider on a moved V05 tree or shrub with a simple trunk proxy.
+
+### Tests (Unity MCP, sandbox, 2026-12-18)
+
+- **Representative textured asset (`P3TEST_Weeping`):** LOD 3 levels, FBX mesh references, textured placeholders and a map override. Pass 2: 0.
+- **Phase 3 vegetation (v10):** 723 changes, then 0 (before the parent-first fix; now 419, then 0, see "Sync format 4"). The live scene was not dirty and the console had no errors. Details: `SE417_PHASE3_VEGETATION_PLAN.md` § 7.
+- **`RunSandbox(folder, passes, afterPass, materialMap)`:** the callback receives the sandbox `SyncTarget` (`scene`, `ids`, `createdRoot`). Use `tg.scene`, not `SceneManager.GetActiveScene()`, which is the live scene. `RenderStats(objects, title)` gives renderer, triangle (per LOD), material, collider and memory statistics.
+
+## Sync format 4: LOD on existing anchors and Standard PBR maps (exporter 2.3.0, 2026-12-18; sandbox only, not applied live)
+
+`ArenaBlenderBridge` accepts formats 1–4 (`SyncFormatMax` 4). Format 4 is written only when an anchored LOD group is present, so an older bridge refuses the file instead of building those groups as new objects. Without anchored groups the exporter writes format 2 or 3 as before.
+
+### Anchored LOD groups
+
+- When `<group>` of `<group>_LOD<n>_<part>` is an existing Unity object (unity_id), LOD0 is that anchor's existing render meshes (unity_id, render role, not retired) and only levels 1..n-1 are new objects.
+- The exporter checks: levels 1..n-1 are contiguous, the anchor has LOD0 meshes and is not protected, every member is a direct child of the anchor, and `temari_lod_source` (if set) is one of the LOD0 ids.
+- Records: `lodGroups[]` gains `anchorId`, `lod0` (ids) and `lod0Names`; members gain `lodSource` and `anchorLocal` (matrix relative to the anchor).
+- The bridge adds a `LODGroup` (fade None) to the existing anchor. LOD0 = the existing renderers; the new levels are created as the anchor's children, on the world matrix of their `lodSource` object (fallback: anchor × `anchorLocal`). On creation they copy that renderer's layer, static flags and shadow/probe settings.
+- The anchor and its LOD0 objects are never recreated, moved, renamed or re-parented, so their GlobalObjectIds, materials and colliders stay the same.
+- Old-member cleanup on an anchored group only looks at `<group>_LOD*` children. The report warns about enabled renderers under the anchor that are in no level (they would draw at every distance).
+- Blender helper: `../Blender/scripts/temari_se417_v05_lod.py` (see `SE417_TRIPO_PIPELINE.md` "LOD for retained V05 vegetation").
+
+### Standard PBR maps
+
+- Materials can carry `metallicGlossMap` (R metallic, A smoothness), `occlusionMap`, `emissionMap`, `emissionColor` (HDR), `glossScale` and `occlusionStrength`. They come from the Tripo importer 1.1.0 (`SE417_TRIPO_PIPELINE.md` "Unity Standard material conversion").
+- The Standard placeholder gets `_METALLICGLOSSMAP` (smoothness from Metallic Alpha), `_OcclusionMap`, and `_EMISSION` with baked emissive GI. Metallic/smoothness and occlusion textures are imported without sRGB.
+
+### Parent-first moves and a hierarchy-faithful sandbox (fix, 2026-12-18)
+
+- **Problem:** existing objects were moved in file order. When a child's record came before its parent's, moving the parent afterwards displaced the child. The sandbox did not show this because it cloned every id as a separate object, so Phase 3's "723, then 0" did not test the real hierarchy.
+- **Fix:** the bridge now moves parents first (sorted by hierarchy depth). The sandbox maps every id below another cloned object to the matching child of that clone, so parents carry their children as in the live scene.
+- **After the fix:** Phase 3 pass 1 has 419 changes (105 moves instead of 409, because children now follow their parents), then 0 and 0. The final positions are the same: pass 2 compares every record with its target.
+
+### Tests (Unity MCP, sandbox, 2026-12-18)
+
+| Export | Pass 1 | Pass 2 / 3 |
+|---|---|---|
+| V05 LOD only (`collection:P5 \| V05 LOD`, 115 anchored groups) | 496 (381 created, 115 LOD groups) | 0 / 0 |
+| Phase 3 vegetation (format 3) | 419 (105 moved, 223 created, 6 retired) | 0 / 0 |
+| Phase 3 + V05 LOD in one export | 915 | 0 / 0 |
+| Synthetic Tripo PBR lantern (3 LODs, ORM + emission) | 5 | 0 |
+
+- V05 LOD details (identity, transitions, before/after statistics): `SE417_TRIPO_PIPELINE.md`.
+- The live arena stayed clean (`isDirty` false before and after every run), and the console had no errors.
+- Not tested: the live Apply, the live texture import settings, and the anchored LOD groups in a player build.

@@ -114,3 +114,123 @@ For each batch: partial export (`--assets` with the batch's names or catalogue I
 2. The 20 boundary bamboo clumps outside BF: keep or retire?
 3. LOD: add LOD support to the pipeline before new copies (Batch C), or accept the vertex cost for now?
 4. Should the 23 `unity_newer` objects (Mochi, chopsticks, Nori; edited in Unity) be pulled into Blender before Phase 3? They are not vegetation, but a later full export must not revert them.
+
+## 7. Results (2026-12-18, awaiting approval; nothing applied to the live arena, nothing committed)
+
+**Working copy:** `C:\Users\enfal_3mm7nhb\Downloads\Temari_SE417_Arena_v10_vegetation.blend` (SHA256 `7737020f…`). It was built from `Temari_SE417_Arena_v09_reconciled.blend`, which is unchanged (SHA256 `ea597e39…`). Backup: `../Blender/backups/SE417_before_phase3_vegetation_20261218_033042/`.
+
+**Scripts** (copies in `../Blender/scripts/versions/`, `SHA256SUMS.txt` updated):
+
+| Script | Version | Role |
+|---|---|---|
+| `temari_se417_phase3_vegetation.py` | 1.0.0 | Placement. Run headless on the reconciled file; saves only a copy. |
+| `temari_se417_veg_lod.py` | 1.0.0 | Shared LOD meshes and trunk proxies. |
+| `temari_se417_arena.py` | exporter 2.2.0 | Sync format 3. |
+
+**Policy:** `../Blender/SE417_Arena/policies/Phase3_Vegetation_v10.json`.
+- Mode `deny_by_default`.
+- Allowed: the P3 vegetation collections, `Perimeter_SakuraBelt` and the shrub collider records.
+- Retired: 6 shrubs.
+- The default policy inside the .blend is unchanged.
+
+### What was placed
+
+- **Original V05 assets only:** `ART_Sakura_Far_0–3`, `ART_Sakura_Weeping`, `DEC_BambooGrove`, perimeter bamboo clumps and shrubs. They keep their original materials: `KM_SakuraBark`, `AM_SakuraCards`/`AM_SakuraShell` (Temari/Foliage), `KM_Bamboo`, `AM_BambooLeaf` and `M_Perimeter_*`. Nothing new was modelled.
+- **Moved V05 objects (Unity ids kept, no LOD):**
+  - SakuraFar_25–29, SakuraWeeping_20–24 and BambooGrove_30/31.
+  - All 27 boundary bamboo clumps: 7 to the BF clump frames, 20 to sloped grove frames, at most 3 per frame.
+  - Parents are kept, so the Unity hierarchy is unchanged.
+- **New LOD groups:** 21 in total: 8 large sakura, 12 weeping and 1 bamboo grove.
+  - Three levels each, screen heights 0.3/0.1/0.012 (grove 0.35/0.12/0.015), fade None.
+  - LOD0 reuses the Unity FBX meshes as mesh references. LOD1/LOD2 are shared decimated or thinned meshes.
+- **Retained belt:** the 24 perimeter belt trees.
+  - 14 were lowered or raised onto V09 ground by −1.03 to +1.24 m.
+  - 5 stand outside the V09 terrain and were left as they are.
+- **Perimeter shrubs:** 52 retained (outside the 91 m disc, or on non-rolling ground > 12° inside it) and moved onto the ground. 6 on slopes over 32° are retired (disabled in Unity, never deleted).
+- **Replaced V08 frames** moved to the hidden collection `P3 | Replaced VEG frames`.
+- **Not restored:** superseded perimeter geometry (walls, rocks, boundary meshes). `Perimeter_Forests`, the archived MountainShrine shrubs and the waterfall shrubs were left alone.
+
+### Placement rules (checked for every tree)
+
+- **Trunk footprint:** radius + 1 m stays on V09 ground (terrain, TER massifs, BND ridge spurs), off structures, paths and water, with slope ≤ 32°.
+- **Trunk side clearance:** ≥ 1 m from structures.
+- **Distances:** pickups ≥ 3 m, reservations ≥ 4 m, trees ≥ 6 m apart.
+- **Crown clearance**, tested on every vertex including branches: ≥ 0.5 m from buildings, and ≥ 4 m above traversal, landing, deck and roof tops.
+- **Search:** nudges on rings up to 6 m (10 m for the boundary and the summit), with scale fallback ×0.85 and ×0.7.
+- **Bamboo groves:** every culm base on valid ground, with a ground range of 3 m or less. Where a grove does not fit, up to 3 V05 clumps are placed instead.
+- **Two frames stay uncovered** (reported, not forced):
+  - `PL.VEG-SAKURA-WEEP.01`: the palace court plate has no room for a trunk away from its edges and the keep.
+  - `SK.VEG-SAKURA-WEEP.01`: the crown would hang over the S08 sky-island landing.
+
+### Catalogue coverage
+
+| Family | Frames | Covered | Moved V05 object | New LOD group | V05 clumps | Uncovered |
+|---|---|---|---|---|---|---|
+| Bamboo clump | 7 | 7 | 7 | 0 | 0 | 0 |
+| Bamboo grove | 10 | 10 | 2 | 1 | 7 frames (20 clumps) | 0 |
+| Sakura (large) | 13 | 13 | 5 | 8 | 0 | 0 |
+| Weeping sakura | 19 | 17 | 5 | 12 | 0 | 2 |
+| **Total** | **49** | **47** | 19 | 21 | 7 | 2 |
+
+MOSS-CAP, CHABATAKE and PINE-BONSAI are out of scope. The per-frame table is in `../Blender/SE417_Arena/reports/phase3_v10_coverage.md`.
+
+### Colliders
+
+- **57 trunk proxies:** 8-sided sakura prisms up to 25 % of the tree height, and one 6-sided prism per bamboo culm, about 3.3 m tall.
+  - They are separate `_COL`/`TrunkCOL` objects, independent of the visual meshes and LOD groups.
+  - On sakura, at least 90 % of the trunk-slice vertices lie inside the proxy. Proxy radius is 0.77 to 2.58 m.
+- **Switched off, not removed (`temari_disable_collider`):**
+  - 10 sakura wood MeshColliders, 2 grove culm MeshColliders and 52 shrub (foliage) MeshColliders.
+  - The 24 belt woods carry the flag too, but they had no collider in Unity.
+- **No collider** on any card, shell, leaf or LOD member. The bamboo clump `Bamboo_COL` boxes are kept (trunk-like).
+- **No proxy intersects** any TRV/MOD/path or structure mesh. Minimum distance to a pickup: 9.9 m.
+- **Open rolling area** (1 m grid, 91 m disc, dry terrain ≤ 12°): the new proxies cover 123 of 15,800 rolling cells (0.78 %). With the 0.73 m erosion the trunk footprints are at most 2.2 % of the disc area.
+
+### Verification
+
+- **Fingerprint (reconciled → v10):** only vegetation roots and children, the 47 replaced V08 frames (collection only) and new P3 objects differ.
+  - No existing mesh changed.
+  - The 23 `unity_newer` objects, the 4 cave objects, the terrain (`unresolved_pending`) and every protected reference are unchanged.
+- **Export ×2:** identical except `exportedAt`.
+  - Format 3, features `colliderOff`, `lod` and `meshReference`; 0 errors, 0 protected changes.
+  - 419 existing objects, 223 new, 21 LOD groups, 42 meshes (17 references, no asset written), 6 retired.
+  - 2 missing are reported (Arena_Bridge_03/04, pre-existing).
+- **Unity sandbox (Unity MCP, 2026-12-18):**
+  - Pass 1: 723 changes (409 moved, 223 created, 21 LOD groups, 64 colliders off, 6 retired). Pass 2: **0**. After the bridge's parent-first fix (2026-12-18, `SE417_SYNC_PIPELINE.md` "Sync format 4"): 419 changes (105 moved; children now follow their parents), then 0 and 0.
+  - The live `SE417_OpenArena` stayed clean. No console errors.
+- **LODGroup check (sandbox):** 21 groups, 166 members.
+  - 0 renderers in two levels, 0 renderers outside a LOD and 0 colliders inside groups.
+  - Materials are the original assets in `Assets/Art/Materials/Blender/`.
+
+### Statistics (sandbox; memory is the editor's `Profiler.GetRuntimeMemorySizeLong`, unique assets)
+
+| Set | Renderers | Triangles | Meshes | Materials | Colliders | Mesh / texture memory |
+|---|---|---|---|---|---|---|
+| New LOD trees (21) | 166 (all in LODs) | LOD0 234,176 · LOD1 121,312 · LOD2 34,320 | 36 | 5 | 0 | 10.5 MB / 26.7 MB |
+| Trunk proxies | 0 | – | 6 shared | 0 | 57 MeshCollider | 0.14 MB |
+| Moved/retained V05 (no LOD) | 235 | 401,354 | 166 | 8 | 27 BoxCollider | 22.1 MB / 26.7 MB |
+| Total | 401 | LOD0 635,530 · LOD1 522,666 · LOD2 435,674 | 191 | 8 | 84 | 24.5 MB / 26.7 MB |
+
+Most of the non-LOD cost comes from the moved V05 trees, which keep their Unity objects and so have no LOD. Converting them to LOD groups would mean new objects and would change the stable ids. That needs a separate decision.
+
+### Earlier pipeline test (representative textured asset)
+
+- Test asset: `P3TEST_Weeping` with real V05 textures. No Tripo file was used.
+- LOD0 used FBX mesh references; the trunk proxy was separate.
+- Textured placeholders: bark 2k Standard; cards cutout, `_ALPHATEST_ON`, queue 2450.
+- In-memory ArtKit map override: `P3_Test_BarkTex` → `KM_SakuraBark.mat`. `ArenaMaterialMap.asset` stayed at 0 entries.
+- Pass 2: 0.
+
+### Renders
+
+`../Blender/SE417_Arena/previews/phase3_v10/`. Workbench previews: the sakura card materials render white there; judge the look in Unity with the game camera.
+
+- `01_plan_overview` and `02_plan_core_91m`: colour by type. Pink = large sakura, magenta = weeping, dark green = bamboo, light green = shrubs, red = trunk proxies.
+- `03`–`06`: perspective views (south, lake/mountain, bamboo forest, town/boundary).
+
+### Open points before a live Apply
+
+- **Terrain dependency:** the live Unity terrain is still V05, and V09 differs by up to 24 m. These placements follow V09, so they must be applied together with, or after, the V09 terrain. Terrain stays `unresolved_pending`.
+- Hidden V05 trees (Arena_Dressing) must be active in Unity to be seen. The bridge moves them; it does not change their active state.
+- **Belt proxies add trunk collision** to the 24 belt trees, which had none in Unity.
+- **Not tested:** play with the real controller (routes, camera through the canopies, the summit tree), light bake and probes (teammate).
