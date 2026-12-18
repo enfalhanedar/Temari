@@ -327,7 +327,8 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Sandbox: üçgenler 490.322 → LOD1 251.022 / LOD2 81.128. Geçiş 2 ve 3: 0. 293 mesafe bandından 291'i tam beklenen LOD'u gösterdi (kalan 2'si görsel olarak aynı). Çift çizim yok.
     - Bridge düzeltmesi: mevcut objeler önce parent sırasıyla taşınıyor; sandbox gerçek hiyerarşiyi kopyalıyor. Faz 3 artık 419 → 0. Faz 3 + V05 LOD birlikte: 915 → 0.
     - Tripo içe aktarıcı 1.1.0: metallic/roughness → `_MetallicGlossMap` (R metallic, A smoothness), AO → `_OcclusionMap`, emission → `_EmissionMap` + HDR renk. Yalnız sentetik dosyayla test edildi.
-    - Altyapı geliştirmesi durdu; sırada gerçek Tripo asset'leri ve dünya üretimi var.
+    - **Altyapı donduruldu (2026-12-18, kullanıcı onayladı):** exporter 2.3.0, senkron formatı 4, Tripo içe aktarıcı 1.1.0. Yedekler, sürümlü script'ler ve dokümanlar korunur. Altyapı yalnız gerçek bir asset bir hata gösterirse değişir.
+    - Sıradaki iş: Tripo'dan inen ilk gerçek dokulu FBX ile içe aktarma, materyal, parçalama, LOD ve collider akışının tamamı doğrulanır (canlı arenaya uygulanmaz).
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,

@@ -1326,7 +1326,7 @@ public static class KitchenSetupTool
     {
         if (p == null) return;
         bool changed = false;
-        void Up(FloatParameter f, float oldValue, float newValue)
+        void Up(UnityEngine.Rendering.PostProcessing.FloatParameter f, float oldValue, float newValue)
         {
             if (f == null || !Mathf.Approximately(f.value, oldValue)) return;
             f.value = newValue;
