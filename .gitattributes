@@ -46,6 +46,10 @@ Assets/Art/Arena/ArtKit/**/*.ogg  filter=lfs diff=lfs merge=lfs -text
 Assets/Art/Arena/ArtKit/**/*.mp3  filter=lfs diff=lfs merge=lfs -text
 Assets/Art/Arena/ArtKit/**/*.fbx  filter=lfs diff=lfs merge=lfs -text
 
+# Tripo review assets (castle comparison scene): large textures and models.
+Assets/Art/Arena/TripoReview/**/*.png  filter=lfs diff=lfs merge=lfs -text
+Assets/Art/Arena/TripoReview/**/*.fbx  filter=lfs diff=lfs merge=lfs -text
+
 # SE417 terrain heights + splat: Unity writes TerrainData as binary even with Force Text.
 # Never text-merged; stored in LFS. Only the level owner commits it (see SE417_ONBOARDING.md).
 Assets/Art/Arena/Greybox/*.asset  filter=lfs diff=lfs merge=lfs -text
