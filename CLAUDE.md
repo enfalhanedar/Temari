@@ -329,6 +329,34 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Tripo içe aktarıcı 1.1.0: metallic/roughness → `_MetallicGlossMap` (R metallic, A smoothness), AO → `_OcclusionMap`, emission → `_EmissionMap` + HDR renk. Yalnız sentetik dosyayla test edildi.
     - **Altyapı donduruldu (2026-12-18, kullanıcı onayladı):** exporter 2.3.0, senkron formatı 4, Tripo içe aktarıcı 1.1.0. Yedekler, sürümlü script'ler ve dokümanlar korunur. Altyapı yalnız gerçek bir asset bir hata gösterirse değişir.
     - Sıradaki iş: Tripo'dan inen ilk gerçek dokulu FBX ile içe aktarma, materyal, parçalama, LOD ve collider akışının tamamı doğrulanır (canlı arenaya uygulanmaz).
+  - **2026-12-21 V16 canlı entegrasyonu (sahne kaydedildi; Play Mode testi bekliyor, commit edilmedi).** Rapor: `Downloads\Temari_SE417_V16_review\entegrasyon_20261221\RAPOR.md`.
+    - Kaynak `Temari_SE417_Arena_V16_WORKING.blend`, policy `V16_Live_20261221.json`. Terrain + 2587 yeni obje + 445 LOD grubu Apply Blender Edits ile uygulandı; dry run 0.
+    - Su: V16 nehir kanalı mevcut `Arena_River_Surface` mesh'i; göl/havuzlar `M_Arena_SakuraRiver` + `LiquidSurface`, şelaleler yalnız materyal.
+    - Korunan objeler Blender konumlarında; zemine bağlı toplanabilir ve Wasabi spawn'ları yeni zemine taşındı. Chopsticks_07.001 Unity kopyası, kimliği Blender'a yazıldı.
+    - Yalnız `BlenderEdits/Textures` import ayarları (2048/1024/512, streaming). Quality'de texture streaming kapalı bırakıldı (Level01/02'yi etkiler).
+    - Unity yedeği: `../Blender/backups/Unity_SE417_before_v16_live_20261221_181138/`. Blender baseline henüz yenilenmedi.
+    - Eski çevre temizliği (aynı gün, sahne kaydedildi): 202 eski kök obje `SetActive(false)` ile kapatıldı (eski kale, çatı köyü, SE417_New grupları, Greybox köprü/süsleri, eski şelale, arşivli köyler, eski nehir yaprakları); silme yok. Sınır duvarları/kayaları ve `Arena_V04_Mochi` belirsiz, dokunulmadı. Rapor: `Temari_SE417_V16_review\temizlik_20261221\RAPOR.md`; yedek `../Blender/backups/Unity_SE417_before_legacy_cleanup_20261221_183419/`.
+    - İlk oyun testi düzeltmeleri (aynı gün, sahne kaydedildi). Rapor: `Temari_SE417_V16_review\playtest_duzeltme_20261221\RAPOR.md`; yedek `../Blender/backups/Unity_SE417_before_playtest_fixes_20261221_185847/`.
+      - YAGURA_A LOD0 yüzleri ters çevrildi.
+      - Aynalı kopyalardan gelen 3 ters proxy düzeltildi.
+      - 10 V04 mochi kapatıldı. 12 Tripo mochi'ye `MochiBounce` (PropSettings) eklendi, 4 pivot tabana alındı; Play Mode'da 20/20 sekti.
+      - Terrain yüzeyi (V16 5 dokulu boya) aktarılmadı; öneri raporda.
+    - Terrain yüzeyi aktarıldı (aynı gün, görsel onay bekliyor). Elle boyanan `V16_zemin` → 6 TerrainLayer (çim iki tonu, yosun, toprak, patika, yamaç), splat 1024; yükseklik değişmedi.
+      - Araç: **Temari > SE417 > Terrain > Apply V16 Surface** (`ArenaV16TerrainSurfaceTool`, ayar `Settings/Arena/ArenaV16TerrainSurface.asset`, dosyalar `Art/Arena/Terrain_V16`). Senkron hattı ve ArtKit değişmedi.
+      - Yüksekliği değiştiren bir Apply Blender Edits yüzeyi ArtKit kuralıyla yeniden boyar (`applyAfterBlenderImport`); sonra bu menü yeniden çalıştırılır.
+      - Rapor: `Temari_SE417_V16_review\terrain_yuzey_20261221\RAPOR.md`; yedek `../Blender/backups/Unity_SE417_before_terrain_surface_20261221_192100/`.
+    - Yol materyalleri ve mantar çevresi (aynı gün, görsel onay bekliyor). Rapor: `Temari_SE417_V16_review\yol_collider_olcek_20261221\RAPOR.md`.
+      - `V16 • pastel path` dokuyu Blender'da dünya koordinatından alıyor. 7 yol mesh'ine Blender'da UV0 = dünya XY (m) yazıldı (`temari_world_uv_20261221`), export + Apply ile geldi. Geometri ve collider aynı.
+      - Güney mantar kümesindeki görünmez duvarlar: görselleri taşınmış 5 `Arena_Perimeter/Boundary/Bamboo_*/Bamboo_COL` görsellerinin altına taşındı (silinmedi). Dokukinoko'da collider yok.
+      - Oyuncu/dünya ölçeği yalnız ölçüldü; öneriler raporda, değişiklik yok.
+      - Kamera testi (geçici, yalnız editör, Play Mode): **Temari > SE417 > Camera Test** (`ArenaCameraTestPresets.cs`). A 8,6 m/60°, B 10,5/60, C 10,5/65 (F6–F8); spawn/saray/köy bakış noktaları (Shift+F6–F8). Asset yazmaz. Kullanıcı seçince seçilen değer `ArenaPlayer` ayarlarına işlenir ve araç silinir. Not: `Temari_SE417_V16_review\kamera_testi_20261221\NOT.md`.
+      - Yedekler: Unity `../Blender/backups/Unity_SE417_before_path_material_colliders_20261221_193952/`, Blender `D:\Temari_SE417_V16_backups\V16_WORKING_before_path_world_uv_20261221_194208.blend`.
+    - Etkileşimli çevre (aynı gün, sahne kaydedildi; elle oyun testi bekliyor, değerler geçici). Rapor: `Temari_SE417_V16_review\etkilesim_20261221\RAPOR.md`; yedek `../Blender/backups/Unity_SE417_before_interactive_env_20261221_204157/`.
+      - **Senkron artık yalnız `V16_Live_20261221b.json` ile yapılır.** Bu policy kullanıcının elle taşıdığı mochi, raf, seiro, kaya, Honden feneri, chopstick pivotları ve iki Bentendo'yu dışarıda tutar. Bunların collider'ları görsellerine hizalandı; silinen mochi'lerin collider'ları kapatıldı.
+      - Honden feneri (`DEC-TORO-L_A__HondenForecourtW_01`) kullanıcının yerleşiminde; LOD ve collider ona hizalı, dokunulmaz.
+      - Şelale Bentendo ayrı obje (`ARC-BENTENDO_A__Waterfall`, ×1.8, kendi LOD/collider'ı). Kale collider'ında çiçek merdiveni açıklığı (`ARC-KEEP_A_COL_FlowerGate`). İkisi de botla geçildi.
+      - `NerikiriSquash` (9 çiçek) ve `DokukinokoReactor` (38 küme; tetikleyici, katı collider yok, zehir yok): yalnız görsel. Ayar `Settings/Arena/ArenaInteractiveProps.asset`, kurulum **Temari > SE417 > Interactive > Setup Nerikiri and Dokukinoko**.
+      - Top çapı testi (geçici, yalnız editör): **Temari > SE417 > Player Scale Test** A 1.46 / B 1.33 / C 1.20 m (`ArenaPlayerScaleTest.cs`, `ArenaPlayer` SessionState geçersiz kılması). Asset yazmaz. Kullanıcı seçince `ArenaPlayer.asset`'e işlenir ve araç silinir.
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,

@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb14fda7809b0e8469b64d9750e47bb2, type: 3}
+  m_Name: ArenaInteractiveProps
+  m_EditorClassIdentifier: 
+  nerikiriRestSquash: 0.04
+  nerikiriLandSquash: 0.12
+  nerikiriImpactSpeed: 9
+  nerikiriWiden: 0.45
+  nerikiriStiffness: 120
+  nerikiriDamping: 9
+  mushroomSensePadding: 0.9
+  mushroomBendAngle: 24
+  mushroomBendSpeed: 5
+  mushroomBendStiffness: 60
+  mushroomBendDamping: 7
+  mushroomSquash: 0.45
+  mushroomWiden: 0.35
+  mushroomSquashStiffness: 90
+  mushroomSquashDamping: 8
+  mushroomToppleSpeed: 10.5
+  mushroomToppleAngle: 78
+  mushroomToppleHold: 1.4
+  mushroomToppleStiffness: 30
+  sporeMaterial: {fileID: 2100000, guid: df63ad0b8ab97604aa31d74c983b68f6, type: 2}
+  sporeColor: {r: 0.66, g: 0.38, b: 0.92, a: 0.85}
+  sporesOnTouch: 6
+  sporesOnSquash: 14
+  sporesOnTopple: 28
+  sporeCooldown: 0.6
+  sporeMaxParticles: 320

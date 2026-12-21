@@ -15,12 +15,30 @@ public class ArenaPlayer : MonoBehaviour
     [Tooltip("Boşsa sahnedeki TemariCamera kullanılır.")]
     [SerializeField] TemariCamera playerCamera;
 
+    /// <summary>
+    /// Yalnız editörde, geçici top çapı testi (Temari > SE417 > Player Scale Test). Asset'e yazılmaz;
+    /// editör oturumu boyunca SessionState'te tutulur, 0 = ayardaki ballRadius. Build'de her zaman ayar kullanılır.
+    /// </summary>
+    public const string EditorBallRadiusOverrideKey = "SE417.PlayerScaleTest.BallRadius";
+
+    float BallRadius
+    {
+        get
+        {
+#if UNITY_EDITOR
+            float o = UnityEditor.SessionState.GetFloat(EditorBallRadiusOverrideKey, 0f);
+            if (o > 0f) return o;
+#endif
+            return settings.ballRadius;
+        }
+    }
+
     void Awake()
     {
         if (settings == null) { Debug.LogError("ArenaPlayer: Settings alanı boş.", this); return; }
         if (TryGetComponent(out SphereCollider col) && col.radius > 0f)
         {
-            float s = settings.ballRadius / col.radius;
+            float s = BallRadius / col.radius;
             transform.localScale = new Vector3(s, s, s);
         }
         if (playerCamera == null) playerCamera = FindObjectOfType<TemariCamera>();
