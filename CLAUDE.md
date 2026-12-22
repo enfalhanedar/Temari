@@ -362,11 +362,17 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Boyuta bağlı mochi: `ArenaMochiSizeTier` + paylaşılan kanca `MochiBounce.HeightScale` (varsayılan 1; Level01 regresyonu temiz). Kademeler ×1 / 1.35 / 1.7 / 2.1.
     - Lotus platformları `NerikiriSquash` Lotus profiliyle yalnız görsel esniyor. West quay.003'e eksik collider eklendi. Chabatake .02–.04 kapatıldı.
     - Dokukinoko zemini **Temari > SE417 > Interactive > Paint Dokukinoko Ground** ile boyandı (Apply V16 Surface'tan sonra yeniden çalıştırılır). Üçüncü küme ve süs taşları senkron dışı `SE417_ManualDressing` kökünde.
-    - Onay bekleyen planlar (uygulanmadı): Skyblock boşlukları, bozulan 7 toplanabilir. LOD'da değişiklik gerekmedi.
+    - Skyblock boşlukları ve bozulan 7 toplanabilir 2026-12-22'de uygulandı (aşağıda). LOD'da değişiklik gerekmedi.
   - **2026-12-22 doğal sınırlar (sahne kaydedildi; görsel onay ve elle oyun testi bekliyor, commit edilmedi).** Rapor: `Temari_SE417_V16_review\sinir_20261222\RAPOR.md`; yedek `../Blender/backups/Unity_SE417_before_boundaries_20261222_010001/`.
     - `SE417_ManualDressing/Boundary` (195 obje, senkron dışı): Tripo kaya sırtı, sakura ve `P3_Grove_01`'den kesilen bambu kümeleri (`Prefabs/Arena/Boundary`, LOD + dışbükey `_COL`). 27 köşeli `Arena_Perimeter/Boundary/Bamboo_*` kapatıldı, silinmedi.
     - Liste `Settings/Arena/ArenaBoundaryDressing.asset`. Araçlar **Temari > SE417 > Boundary** (Rebuild, Validate; Validate bağlantı testi de yapar). Sınır değişince Validate çalıştırılır.
     - Sonuç: 0,73 ve 0,60 m topla bağlantı testinde duvara yol yok; Play Mode botu 99 açıda 0 duvar teması. `Arena_SafetyWall_COL` yedek olarak duruyor. TerrainData değişmedi.
+    - Kullanıcı aynı gün bambuyu elle 123 objeye azalttı; bu hali geçerlidir. Sınır otomatik yeniden kurulmaz, Validate yalnız raporlar (doğal görünüm, her yolu kapatmaktan önceliklidir).
+  - **2026-12-22 Skyblock ilerlemesi ve toplanabilir düzeltmesi (sahne kaydedildi; elle oyun testi bekliyor, commit edilmedi).** Rapor: `Temari_SE417_V16_review\skyblock_20261222\RAPOR.md`; yedek `../Blender/backups/Unity_SE417_before_skyblock_progression_20261222_032110/`.
+    - A sabit; B, C, D, E, Cloud, Ceramic ve Wagasa üstlerindekiyle (Chopsticks, bonsai, mochi, WingDais, fenerler) yalnız XZ'de taşındı. Ana rota 4,5–8,6 m, normal zıplamayla geçilir. Kısayollar B → C 11,5 m (boost) ve D → C 18,5 m (boost, tek yön).
+    - Taşınan objeler `V16_Live_20261221b.json` exclude listesinde; Blender'a çekilince kaldırılır.
+    - Bot testi kısmi (0,73 m tam, 1,33 m kısmi, 1,20 m yok); kullanıcı elle test edecek.
+    - Bozulan 7 toplanabilir erişilebilir yere taşındı. Onay bekleyen öneriler raporda: +18 toplanabilir, SteamVent (seiro zinciri, gökyüzü asansörü), Dokukinoko zehir efekti (ceza yok).
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,
