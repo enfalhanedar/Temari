@@ -30,6 +30,8 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
     public bool ScoreGoalMet => Preset == null || Score >= Preset.targetScore;
     public bool RecipeGoalMet => Preset == null || !Preset.requireRecipe || (OrderManager.Instance != null && OrderManager.Instance.RecipeCollected);
     public int DeliveryBonus { get; private set; }
+    /// <summary>Oyun başında doğan wasabi sayısı.</summary>
+    public int WasabiSpawned { get; private set; }
     /// <summary>Oturum ayarları (HUD temayı ve öğretici içeriğini buradan okur).</summary>
     public ChallengeSettings Settings => settings;
 
@@ -57,12 +59,17 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
         if (settings == null) { Debug.LogError("ChallengeManager: Settings alanı boş.", this); enabled = false; return; }
         Difficulty = ChallengeDifficultySelection.Current;
 #if UNITY_EDITOR
-        if (settings.overrideDifficultyInEditor) Difficulty = settings.editorDifficulty;
+        // Test zorlaması yalnız arena editörde doğrudan açıldığında; menüden açılan oturumda menünün seçimi geçerlidir.
+        if (settings.overrideDifficultyInEditor && !ChallengeLaunch.FromMenu) Difficulty = settings.editorDifficulty;
 #endif
         Preset = settings.Get(Difficulty);
 
         if (temariHealth == null) temariHealth = FindObjectOfType<TemariHealth>();
-        if (temariHealth != null) temariHealth.ConfigureMaxHearts(Preset.hearts);
+        if (temariHealth != null)
+        {
+            temariHealth.ConfigureMaxHearts(Preset.hearts);
+            temariHealth.ConfigureInvulnerability(Preset.invulnerableSeconds);
+        }
 
         // Zorluğa göre toplanabilirler.
         foreach (ChallengeCollectible c in FindObjectsOfType<ChallengeCollectible>(true))
@@ -115,6 +122,7 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
             if (count >= Preset.maxWasabi || Difficulty < s.MinDifficulty) continue;
             if (s.Spawn(Preset) != null) count++;
         }
+        WasabiSpawned = count;
         Debug.Log($"Challenge: {Preset.displayName} — {Preset.timeLimit:0} s, {Preset.hearts} hearts, target {Preset.targetScore}, " +
                   $"{CollectiblesTotal} collectibles ({RareTotal} rare), {count} wasabi.");
     }

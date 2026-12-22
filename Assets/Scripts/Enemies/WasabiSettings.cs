@@ -62,6 +62,8 @@ public class WasabiSettings : ScriptableObject
     public float navAgentHeight = 0.9f;
     [Tooltip("Yol ağında çıkabileceği en yüksek basamak (m).")]
     public float navStepHeight = 0.35f;
+    [Tooltip("Yol ağına Unity Terrain'i de katar (açık arena). Kapalıyken eski davranış: yalnız collider'lar.")]
+    public bool navIncludeTerrain;
     [Tooltip("Rotayı yeniden hesaplama aralığı (s).")]
     public float repathInterval = 0.4f;
     [Tooltip("Rotadaki bir dönüş noktasına bu kadar yaklaşınca sonrakine geçer (m).")]

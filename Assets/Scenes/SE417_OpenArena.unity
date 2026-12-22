@@ -18002,7 +18002,7 @@ GameObject:
   - component: {fileID: 78210928}
   - component: {fileID: 78210929}
   m_Layer: 0
-  m_Name: WasabiSpawn_00_Wanderer_Easy
+  m_Name: WasabiSpawn_00_Wanderer_Easy_SouthMeadow
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -18017,7 +18017,7 @@ Transform:
   m_GameObject: {fileID: 78210927}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -20.000008, y: 0.5306153, z: -38}
+  m_LocalPosition: {x: -20, y: 0.85, z: -38}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -110014,7 +110014,7 @@ GameObject:
   - component: {fileID: 382409600}
   - component: {fileID: 382409601}
   m_Layer: 0
-  m_Name: WasabiSpawn_07_Guard_Impossible
+  m_Name: WasabiSpawn_12_Guard_Impossible_LakeShore
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -110029,7 +110029,7 @@ Transform:
   m_GameObject: {fileID: 382409599}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 20, y: 0.28846523, z: -48.000008}
+  m_LocalPosition: {x: 20, y: 0.66, z: -48}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -110050,7 +110050,7 @@ MonoBehaviour:
   wasabiPrefab: {fileID: 3868605486296742601, guid: 0797f3990a80204479fc49bcfa328fc8, type: 3}
   variant: {fileID: 11400000, guid: f7bfad2153ac9a14386e2b494ec9ec5e, type: 2}
   minDifficulty: 3
-  priority: 7
+  priority: 12
 --- !u!1 &382764723
 GameObject:
   m_ObjectHideFlags: 0
@@ -113618,7 +113618,7 @@ GameObject:
   - component: {fileID: 404234290}
   - component: {fileID: 404234291}
   m_Layer: 0
-  m_Name: WasabiSpawn_05_Wanderer_Hard
+  m_Name: WasabiSpawn_02_Wanderer_Easy_VillageRoad
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -113633,7 +113633,7 @@ Transform:
   m_GameObject: {fileID: 404234289}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -28, y: 0.3392726, z: 32}
+  m_LocalPosition: {x: -28, y: 0.54, z: 32}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -113653,8 +113653,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   wasabiPrefab: {fileID: 3868605486296742601, guid: 0797f3990a80204479fc49bcfa328fc8, type: 3}
   variant: {fileID: 11400000, guid: 3d8af82d21a495e4d9bc766c9ba810fc, type: 2}
-  minDifficulty: 2
-  priority: 5
+  minDifficulty: 0
+  priority: 2
 --- !u!1 &404237859
 GameObject:
   m_ObjectHideFlags: 0
@@ -114159,6 +114159,54 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 407460621}
   m_Mesh: {fileID: 4300000, guid: 0bff5eb630c23f24bae6f01ca0212044, type: 2}
+--- !u!1 &407854910
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 407854911}
+  - component: {fileID: 407854912}
+  m_Layer: 0
+  m_Name: WasabiSpawn_14_Wanderer_Impossible_SouthField
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &407854911
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 407854910}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.74, z: -45}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 457221894}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &407854912
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 407854910}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c352a9219ec4dc748beb04c254e6bc99, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  wasabiPrefab: {fileID: 3868605486296742601, guid: 0797f3990a80204479fc49bcfa328fc8, type: 3}
+  variant: {fileID: 11400000, guid: 3d8af82d21a495e4d9bc766c9ba810fc, type: 2}
+  minDifficulty: 3
+  priority: 14
 --- !u!1 &408430751
 GameObject:
   m_ObjectHideFlags: 0
@@ -114582,7 +114630,7 @@ GameObject:
   - component: {fileID: 411102938}
   - component: {fileID: 411102939}
   m_Layer: 0
-  m_Name: WasabiSpawn_03_Guard_Normal
+  m_Name: WasabiSpawn_06_Guard_Normal_TeaBridge
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -114597,7 +114645,7 @@ Transform:
   m_GameObject: {fileID: 411102937}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -22, y: 6.3153844, z: 8}
+  m_LocalPosition: {x: -22, y: 0.67, z: 8}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -114618,7 +114666,7 @@ MonoBehaviour:
   wasabiPrefab: {fileID: 3868605486296742601, guid: 0797f3990a80204479fc49bcfa328fc8, type: 3}
   variant: {fileID: 11400000, guid: f7bfad2153ac9a14386e2b494ec9ec5e, type: 2}
   minDifficulty: 1
-  priority: 3
+  priority: 6
 --- !u!1 &411474543
 GameObject:
   m_ObjectHideFlags: 0
@@ -132511,12 +132559,22 @@ Transform:
   m_Children:
   - {fileID: 78210928}
   - {fileID: 577627740}
+  - {fileID: 404234290}
+  - {fileID: 463150435}
+  - {fileID: 1906698851}
   - {fileID: 2066569384}
   - {fileID: 411102938}
+  - {fileID: 2111169870}
   - {fileID: 1457395615}
-  - {fileID: 404234290}
   - {fileID: 1431753494}
+  - {fileID: 528613165}
+  - {fileID: 695756186}
   - {fileID: 382409600}
+  - {fileID: 1977558138}
+  - {fileID: 407854911}
+  - {fileID: 1590497371}
+  - {fileID: 504908912}
+  - {fileID: 1394068828}
   m_Father: {fileID: 795618433}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &457368510
@@ -133552,6 +133610,54 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 462622389}
   m_Mesh: {fileID: 4300000, guid: 588c2e07b6c0af04bb19ca0d42ba6e42, type: 2}
+--- !u!1 &463150434
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 463150435}
+  - component: {fileID: 463150436}
+  m_Layer: 0
+  m_Name: WasabiSpawn_03_Wanderer_Easy_FarBank
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &463150435
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 463150434}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 20, y: 0.68, z: -15}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 457221894}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &463150436
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 463150434}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c352a9219ec4dc748beb04c254e6bc99, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  wasabiPrefab: {fileID: 3868605486296742601, guid: 0797f3990a80204479fc49bcfa328fc8, type: 3}
+  variant: {fileID: 11400000, guid: 3d8af82d21a495e4d9bc766c9ba810fc, type: 2}
+  minDifficulty: 0
+  priority: 3
 --- !u!1 &463181678
 GameObject:
   m_ObjectHideFlags: 0
@@ -145733,6 +145839,54 @@ LODGroup:
     renderers:
     - renderer: {fileID: 475831479}
   m_Enabled: 1
+--- !u!1 &504908911
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 504908912}
+  - component: {fileID: 504908913}
+  m_Layer: 0
+  m_Name: WasabiSpawn_16_Guard_Impossible_AvocadoApproach
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &504908912
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 504908911}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -55, y: 0.59000003, z: -5}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 457221894}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &504908913
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 504908911}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c352a9219ec4dc748beb04c254e6bc99, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  wasabiPrefab: {fileID: 3868605486296742601, guid: 0797f3990a80204479fc49bcfa328fc8, type: 3}
+  variant: {fileID: 11400000, guid: f7bfad2153ac9a14386e2b494ec9ec5e, type: 2}
+  minDifficulty: 3
+  priority: 16
 --- !u!1 &505110654
 GameObject:
   m_ObjectHideFlags: 0
@@ -148656,6 +148810,54 @@ Transform:
   - {fileID: 1613672228}
   m_Father: {fileID: 132477458}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &528613164
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 528613165}
+  - component: {fileID: 528613166}
+  m_Layer: 0
+  m_Name: WasabiSpawn_10_Guard_Hard_MomentumHills
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &528613165
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 528613164}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 55, y: 0.83, z: 5}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 457221894}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &528613166
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 528613164}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c352a9219ec4dc748beb04c254e6bc99, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  wasabiPrefab: {fileID: 3868605486296742601, guid: 0797f3990a80204479fc49bcfa328fc8, type: 3}
+  variant: {fileID: 11400000, guid: f7bfad2153ac9a14386e2b494ec9ec5e, type: 2}
+  minDifficulty: 2
+  priority: 10
 --- !u!1 &529059735
 GameObject:
   m_ObjectHideFlags: 0
@@ -157231,7 +157433,7 @@ GameObject:
   - component: {fileID: 577627740}
   - component: {fileID: 577627741}
   m_Layer: 0
-  m_Name: WasabiSpawn_01_Guard_Easy
+  m_Name: WasabiSpawn_01_Guard_Easy_MochiGarden
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -157246,7 +157448,7 @@ Transform:
   m_GameObject: {fileID: 577627739}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -30, y: 0.35001525, z: -24}
+  m_LocalPosition: {x: -30, y: 0.73, z: -24}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -197251,6 +197453,54 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 695167744}
   m_Mesh: {fileID: 4300000, guid: 3bd31e35cfc0dbb4db5d1c434dcbb85b, type: 2}
+--- !u!1 &695756185
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 695756186}
+  - component: {fileID: 695756187}
+  m_Layer: 0
+  m_Name: WasabiSpawn_11_Wanderer_Hard_CastleNorth
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &695756186
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 695756185}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -10, y: 0.67, z: 20}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 457221894}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &695756187
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 695756185}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c352a9219ec4dc748beb04c254e6bc99, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  wasabiPrefab: {fileID: 3868605486296742601, guid: 0797f3990a80204479fc49bcfa328fc8, type: 3}
+  variant: {fileID: 11400000, guid: 3d8af82d21a495e4d9bc766c9ba810fc, type: 2}
+  minDifficulty: 2
+  priority: 11
 --- !u!1 &697605224
 GameObject:
   m_ObjectHideFlags: 0
@@ -390697,6 +390947,54 @@ LODGroup:
     renderers:
     - renderer: {fileID: 255811783}
   m_Enabled: 1
+--- !u!1 &1394068827
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1394068828}
+  - component: {fileID: 1394068829}
+  m_Layer: 0
+  m_Name: WasabiSpawn_17_Hunter_Impossible_FordIslet
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1394068828
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1394068827}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -35.41, y: 0.71000004, z: -49.88}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 457221894}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1394068829
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1394068827}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c352a9219ec4dc748beb04c254e6bc99, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  wasabiPrefab: {fileID: 3868605486296742601, guid: 0797f3990a80204479fc49bcfa328fc8, type: 3}
+  variant: {fileID: 11400000, guid: 07c683eec3400f743a523f31c6c7e85d, type: 2}
+  minDifficulty: 3
+  priority: 17
 --- !u!1 &1394402810
 GameObject:
   m_ObjectHideFlags: 0
@@ -401661,7 +401959,7 @@ GameObject:
   - component: {fileID: 1431753494}
   - component: {fileID: 1431753495}
   m_Layer: 0
-  m_Name: WasabiSpawn_06_Hunter_Impossible
+  m_Name: WasabiSpawn_09_Hunter_Hard_LakeRoad
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -401676,7 +401974,7 @@ Transform:
   m_GameObject: {fileID: 1431753493}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 39.999985, y: 0.23953888, z: -20.000008}
+  m_LocalPosition: {x: 39.77, y: 0.52, z: -20.08}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -401696,8 +401994,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   wasabiPrefab: {fileID: 3868605486296742601, guid: 0797f3990a80204479fc49bcfa328fc8, type: 3}
   variant: {fileID: 11400000, guid: 07c683eec3400f743a523f31c6c7e85d, type: 2}
-  minDifficulty: 3
-  priority: 6
+  minDifficulty: 2
+  priority: 9
 --- !u!1 &1431871500
 GameObject:
   m_ObjectHideFlags: 0
@@ -415695,7 +415993,7 @@ GameObject:
   - component: {fileID: 1457395615}
   - component: {fileID: 1457395616}
   m_Layer: 0
-  m_Name: WasabiSpawn_04_Hunter_Hard
+  m_Name: WasabiSpawn_08_Hunter_Hard_WestSpring
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -415710,7 +416008,7 @@ Transform:
   m_GameObject: {fileID: 1457395614}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -57.54, y: 0.34, z: 20.19}
+  m_LocalPosition: {x: -57.54, y: 0.74, z: 20.19}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -415731,7 +416029,7 @@ MonoBehaviour:
   wasabiPrefab: {fileID: 3868605486296742601, guid: 0797f3990a80204479fc49bcfa328fc8, type: 3}
   variant: {fileID: 11400000, guid: 07c683eec3400f743a523f31c6c7e85d, type: 2}
   minDifficulty: 2
-  priority: 4
+  priority: 8
 --- !u!1 &1457984906
 GameObject:
   m_ObjectHideFlags: 0
@@ -450456,6 +450754,54 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1589033816}
   m_Mesh: {fileID: -6998647059773175766, guid: 079f14fc29f0ffb418a75f58b57d4039, type: 3}
+--- !u!1 &1590497370
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1590497371}
+  - component: {fileID: 1590497372}
+  m_Layer: 0
+  m_Name: WasabiSpawn_15_Hunter_Impossible_VillageWest
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1590497371
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1590497370}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -48, y: 0.8, z: 50}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 457221894}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1590497372
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1590497370}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c352a9219ec4dc748beb04c254e6bc99, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  wasabiPrefab: {fileID: 3868605486296742601, guid: 0797f3990a80204479fc49bcfa328fc8, type: 3}
+  variant: {fileID: 11400000, guid: 07c683eec3400f743a523f31c6c7e85d, type: 2}
+  minDifficulty: 3
+  priority: 15
 --- !u!1 &1590952446
 GameObject:
   m_ObjectHideFlags: 0
@@ -529986,6 +530332,54 @@ LODGroup:
     renderers:
     - renderer: {fileID: 720813959}
   m_Enabled: 1
+--- !u!1 &1906698850
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1906698851}
+  - component: {fileID: 1906698852}
+  m_Layer: 0
+  m_Name: WasabiSpawn_04_Guard_Easy_CaveMouth
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1906698851
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1906698850}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 16.97, y: 0.82, z: -66.15}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 457221894}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1906698852
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1906698850}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c352a9219ec4dc748beb04c254e6bc99, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  wasabiPrefab: {fileID: 3868605486296742601, guid: 0797f3990a80204479fc49bcfa328fc8, type: 3}
+  variant: {fileID: 11400000, guid: f7bfad2153ac9a14386e2b494ec9ec5e, type: 2}
+  minDifficulty: 0
+  priority: 4
 --- !u!1 &1906769904
 GameObject:
   m_ObjectHideFlags: 0
@@ -543401,6 +543795,54 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1977138033}
   m_Mesh: {fileID: 4300000, guid: e0495987aa0414b4fad9fab9b7a55c78, type: 2}
+--- !u!1 &1977558137
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1977558138}
+  - component: {fileID: 1977558139}
+  m_Layer: 0
+  m_Name: WasabiSpawn_13_Hunter_Impossible_EastRidge
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1977558138
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1977558137}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 57.84, y: 6.0600004, z: 25.9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 457221894}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1977558139
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1977558137}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c352a9219ec4dc748beb04c254e6bc99, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  wasabiPrefab: {fileID: 3868605486296742601, guid: 0797f3990a80204479fc49bcfa328fc8, type: 3}
+  variant: {fileID: 11400000, guid: 07c683eec3400f743a523f31c6c7e85d, type: 2}
+  minDifficulty: 3
+  priority: 13
 --- !u!1 &1977839618
 GameObject:
   m_ObjectHideFlags: 0
@@ -565183,7 +565625,7 @@ GameObject:
   - component: {fileID: 2066569384}
   - component: {fileID: 2066569385}
   m_Layer: 0
-  m_Name: WasabiSpawn_02_Wanderer_Normal
+  m_Name: WasabiSpawn_05_Wanderer_Normal_EastRoad
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -565198,7 +565640,7 @@ Transform:
   m_GameObject: {fileID: 2066569383}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 34, y: 0.35026604, z: 14}
+  m_LocalPosition: {x: 34, y: 0.77, z: 14}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -565219,7 +565661,7 @@ MonoBehaviour:
   wasabiPrefab: {fileID: 3868605486296742601, guid: 0797f3990a80204479fc49bcfa328fc8, type: 3}
   variant: {fileID: 11400000, guid: 3d8af82d21a495e4d9bc766c9ba810fc, type: 2}
   minDifficulty: 1
-  priority: 2
+  priority: 5
 --- !u!1 &2066968568
 GameObject:
   m_ObjectHideFlags: 0
@@ -577835,6 +578277,54 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2110666041}
   m_Mesh: {fileID: 3485629746525985348, guid: 07efe4bd927e62a48be180323f81d6e1, type: 3}
+--- !u!1 &2111169869
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2111169870}
+  - component: {fileID: 2111169871}
+  m_Layer: 0
+  m_Name: WasabiSpawn_07_Wanderer_Normal_WestRiver
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2111169870
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2111169869}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -45, y: 0.67, z: 10}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 457221894}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2111169871
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2111169869}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c352a9219ec4dc748beb04c254e6bc99, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  wasabiPrefab: {fileID: 3868605486296742601, guid: 0797f3990a80204479fc49bcfa328fc8, type: 3}
+  variant: {fileID: 11400000, guid: 3d8af82d21a495e4d9bc766c9ba810fc, type: 2}
+  minDifficulty: 1
+  priority: 7
 --- !u!1 &2111184654
 GameObject:
   m_ObjectHideFlags: 0

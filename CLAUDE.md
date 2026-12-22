@@ -379,6 +379,13 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
       - Çay bahçesi zinciri TeaBridge → HashiStand2 → Kagami: akış yok, oyuncu yön verir.
       - Skyblock A asansörü: Pilgrim road'da seiro kopyası, otomatik akış.
     - Dokukinoko zehri: `ArenaInteractiveProps.poisonEffect` = `Settings/Arena/Effects/Effect_DokukinokoPoison.asset` (4 s, hız −%30, zıplama −%25, can kaybı yok). Ortak kayıt, en fazla 1 s'de bir yenilenir. Çift zıplama ve mochi sekmesi etkilenmez.
+  - **2026-12-22 zorluk ilerlemesi (sahne ve Challenge.asset kaydedildi; elle oyun testi bekliyor, commit edilmedi, denge değerleri geçici).** Ayrıntı, değer tablosu, spawn listesi ve ölçümler `SE417_ARENA.md` "Difficulty progression"; yedek `../Blender/backups/Unity_SE417_before_difficulty_20261222_095757/`.
+    - Wasabi: Easy 5 / Normal 8 / Hard 12 / Impossible 18; hız ×0.85 / 1 / 1.2 / 1.35; ölçek her zorlukta 1.5 (prefab'a göre). Hasar her zaman 1 kalp. Süre, kalp, hedef, tarif ve toplanabilirler değişmedi.
+    - 18 spawn noktası (10 yeni). Hunter'lar Hard'da başlar ve oyuncu spawn'ından ≥ 57 m uzaktadır (spawn kampı testi temiz).
+    - Yeni preset alanları (nötr varsayılan): ölçek, fark etme gecikmesi, savrulma, yavaşlama süresi, koruma süresi, Dokukinoko zehir şiddeti. Paylaşılan kancalar: `WasabiHazard.Configure`, `TemariHealth.ConfigureInvulnerability`, `WasabiSettings.navIncludeTerrain` → `LevelNavMesh.AgentProfile.includeTerrain`.
+    - Yol ağı Terrain'i atlıyordu; arenada artık dahil (yalnız arena kopyalarında açık). Level01 ve Level02'de de terrain var; onlar eski yolda kalır, regresyon temiz.
+    - Editörde menüden açılınca `overrideDifficultyInEditor` yok sayılır.
+    - Açık: wasabi nehir yatağına girebiliyor; NavMesh üretimi eşzamanlı (editörde 0,2–0,64 s).
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,

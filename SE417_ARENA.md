@@ -1350,6 +1350,105 @@ Backup: `../Blender/backups/Unity_before_lighting_ui_fix_20261217_183507/`.
 - Level01: original results and stamp, HUD unchanged, no Challenge components, console clean.
 - Not re-tested this round: Adventure world map (code untouched), build.
 
+## Difficulty progression (2026-12-22; balance values provisional, not committed)
+
+Backup: `../Blender/backups/Unity_SE417_before_difficulty_20261222_095757/`.
+
+### Values (`Settings/Arena/Challenge.asset`)
+
+Time, hearts, score goal, recipe, collectibles and score bonuses are unchanged. Damage is 1 heart on every difficulty.
+
+| | Easy | Normal | Hard | Impossible |
+|---|---|---|---|---|
+| Wasabi (Guard / Wanderer / Hunter) | 5 (2/3/0) | 8 (3/5/0) | 12 (4/6/2) | 18 (6/7/5) |
+| Speed × | 0.85 | 1 | 1.2 | 1.35 |
+| Scale (from the prefab, not cumulative) | 1.5 | 1.5 | 1.5 | 1.5 |
+| Sight × / persistence × | 0.8 / 0.7 | 1 / 1 | 1.2 / 1.3 | 1.4 / 1.6 |
+| Notice delay × (base 0.4 s) | 1.5 | 1 | 0.75 | 0.5 |
+| Knockback × (base 6 / up 3) | 0.8 | 1 | 1.15 | 1.3 |
+| Contact slow duration × (base 2 s) | 0.75 | 1 | 1.25 | 1.5 |
+| Invulnerability after a hit (s) | 1.5 | 1 | 1 | 0.75 |
+| Dokukinoko poison magnitude | 0.6 | 1 | 1.3 | 1.6 |
+
+### Implementation
+
+- New `ChallengeDifficultyPreset` fields: `wasabiScale`, `wasabiNoticeDelay`, `wasabiKnockback`, `wasabiSlowDuration`, `invulnerableSeconds` (-1 = scene value), `poisonMagnitude` (-1 = ArenaInteractiveProps). The defaults are neutral.
+- `ChallengeWasabiSpawn` sets the root scale to `prefab scale × wasabiScale`. The collider, model and animator's local hop/squash scale with it. It also scales `eyeHeight` and `navAgentHeight` on the runtime settings copy and seats the sphere on the ground under the point.
+- Contact values go into a runtime copy of `HazardSettings` through the new `WasabiHazard.Configure`. The shared asset is unchanged.
+- `TemariHealth.ConfigureInvulnerability` is called next to `ConfigureMaxHearts`.
+- `DokukinokoReactor` reads the preset magnitude. Refresh stacking and the no-heart-damage design are unchanged.
+- `ChallengeManager`: `overrideDifficultyInEditor` is ignored when launched from a menu. `WasabiSpawned` reports the spawned count.
+- Difficulty screen: the Wasabi line shows the count and speed (for example "18 · 1.35× speed").
+- **Navigation fix:** the runtime NavMesh silently dropped the Unity Terrain, whose build source is a `Terrain` component, not a `Collider`. As a result, arena wasabi had no paths on the ground. It is now opt-in: `WasabiSettings.navIncludeTerrain` → `LevelNavMesh.AgentProfile.includeTerrain`, set only on arena runtime copies. Level01 and Level02 also have terrains and stay on the old path (checked). `LevelNavMesh.LastBuildMilliseconds` records build time.
+
+### Spawn points (18; `Arena_Challenge/.../WasabiSpawns`, priority = index)
+
+Each point lists its position (x, z).
+
+- Easy:
+  - 00 Wanderer SouthMeadow (−20, −38)
+  - 01 Guard MochiGarden (−30, −24)
+  - 02 Wanderer VillageRoad (−28, 32)
+  - 03 Wanderer FarBank (20, −15)
+  - 04 Guard CaveMouth (17, −66), guarding the Kin-Temari cave
+- Normal adds:
+  - 05 Wanderer EastRoad (34, 14)
+  - 06 Guard TeaBridge (−22, 8); was floating 6 m above the ground, now grounded
+  - 07 Wanderer WestRiver (−45, 10)
+- Hard adds:
+  - 08 Hunter WestSpring (−57.5, 20)
+  - 09 Hunter LakeRoad (40, −20)
+  - 10 Guard MomentumHills (55, 5)
+  - 11 Wanderer CastleNorth (−10, 20)
+- Impossible adds:
+  - 12 Guard LakeShore (20, −48)
+  - 13 Hunter EastRidge (58, 26)
+  - 14 Wanderer SouthField (0, −45)
+  - 15 Hunter VillageWest (−48, 50)
+  - 16 Guard AvocadoApproach (−55, −5)
+  - 17 Hunter FordIslet (−35, −50)
+- Rules:
+  - On the NavMesh at 1.5× size, connected to the player spawn, no overlap.
+  - At least 15 m apart.
+  - At least 46 m from the player spawn; hunters at least 57 m, since they roam 30 m with up to 18 m sight.
+  - No point on Skyblock, in the river bed or at a mandatory pickup. Guards on mandatory routes start only on Impossible (AvocadoApproach).
+  - 10 points are new. Old 00–07 were reassigned and renamed (`WasabiSpawn_NN_Variant_Tier_Location`).
+
+### Tests (Unity MCP, Play Mode, editor)
+
+- All four launched from `SE417_MainMenu` through the real buttons: Difficulty → level → Play.
+  - Exact counts (5 / 8 / 12 / 18) and variant mix.
+  - Scale 1.5 and collider radius 0.93 m. All grounded at start.
+  - Speeds, notice, eye/nav height, knockback/slow and invulnerability equal preset × base.
+  - Free roam off, damage on, timer running.
+- Normal AI values equal the original assets.
+- Easy contact test:
+  - Each hit took 1 heart; knockback velocity (4.8, 2.4) = 0.8 × (6, 3).
+  - The last heart led to Lost, the results screen and Main Menu.
+- Hard poison: magnitude 1.3, one stack after refreshes, move ×0.61 / jump ×0.675, no heart loss.
+- Impossible navigation: 18/18 moved with complete paths, 0 blocked.
+- Spawn camping:
+  - The first layout let a hunter (home 35 m from spawn) reach the parked ball. Two hunters were moved.
+  - Re-test: 80 s game time parked on spawn, closest wasabi 34.4 m, no damage.
+- Direct editor play of the arena: free roam on (no damage, timer paused), as before.
+- Level01 / Level02: scale 1, original settings and hazard assets, terrain not in their NavMesh, invulnerability 1 s, console clean.
+
+### Measurements (editor, Unity unfocused; not a build)
+
+- Runtime NavMesh build (terrain included, radius 0.93 m): 498–635 ms from the menu, 199 ms on direct editor play. 423 ms in edit mode. Synchronous, once per arena load, during the intro.
+- Impossible CPU, 18 wasabi minus 0, same session, 125–148 frames each:
+  - FixedBehaviourUpdate +2.37 ms per frame.
+  - Physics.Simulate +2.47 ms per frame.
+  - Update +0.22 ms; LateUpdate +0.5 ms.
+- Editor frames averaged about 50 ms (about 2.5 physics steps per frame), so about 2 ms per physics step for all 18. The build estimate of about 2–2.5 ms per frame at 60 fps is **not measured**.
+
+### Open
+
+- Wasabi can wade into the river bed: feet up to 1.5 m below the waterline, body about 0.45 m above the water. Water is not excluded from the NavMesh. Not changed.
+- Impossible hunters chase at 7.0 m/s. The ball's arena max is 9 m/s and boost 13 m/s.
+- NavMesh build is synchronous (up to about 0.6 s hitch, hidden behind the intro). Async building was not added.
+- Not tested: manual keyboard play, a build, the full-game `MainMenu` → Challenge path (it uses the same `ChallengeLaunch.Begin`).
+
 ## Status
 
 See the "Güncel durum" section of `CLAUDE.md`.

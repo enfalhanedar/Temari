@@ -18,7 +18,12 @@ public static class LevelNavMesh
     public struct AgentProfile
     {
         public float radius, height, maxSlope, stepHeight;
+        /// <summary>Unity Terrain'i de yüzey say (açık arena). Varsayılan false: eski davranış (yalnız collider'lar).</summary>
+        public bool includeTerrain;
     }
+
+    /// <summary>Son üretimin süresi (ms; ölçüm ve performans testi için).</summary>
+    public static float LastBuildMilliseconds { get; private set; }
 
     /// <summary>Unity'nin yerleşik "Not Walkable" alanı.</summary>
     const int NotWalkableArea = 1;
@@ -40,12 +45,15 @@ public static class LevelNavMesh
     public static bool Build(AgentProfile agent)
     {
         Clear();
+        var timer = System.Diagnostics.Stopwatch.StartNew();
         if (!SceneBounds(out Bounds bounds)) return false;
 
         var sources = new List<NavMeshBuildSource>();
         NavMeshBuilder.CollectSources(bounds, ~0, NavMeshCollectGeometry.PhysicsColliders, 0,
                                       new List<NavMeshBuildMarkup>(), sources);
-        sources.RemoveAll(s => !IsWalkableSource(s.component as Collider));
+        // Terrain kaynağının bileşeni Collider değil Terrain'dir; yalnız istenirse (includeTerrain) tutulur.
+        sources.RemoveAll(s => !(agent.includeTerrain && IsWalkableTerrain(s.component as Terrain))
+                               && !IsWalkableSource(s.component as Collider));
         if (sources.Count == 0) return false;
 
         // Yürünemez işaretli bölgeler (LevelZone.blocksNavigation, ör. tabak kaidesi): rotalar etrafından dolaşır.
@@ -72,6 +80,7 @@ public static class LevelNavMesh
         if (data == null) return false;
         instance = NavMesh.AddNavMeshData(data);
         builtSceneHandle = SceneManager.GetActiveScene().handle;
+        LastBuildMilliseconds = (float)timer.Elapsed.TotalMilliseconds;
         return instance.valid;
     }
 
@@ -99,6 +108,14 @@ public static class LevelNavMesh
     /// <summary>Yüzey sayılan collider: sahnede sabit duran, trigger olmayan, etkin.</summary>
     static bool IsWalkableSource(Collider c) =>
         c != null && c.enabled && c.gameObject.activeInHierarchy && !c.isTrigger && c.attachedRigidbody == null;
+
+    /// <summary>Yüzey sayılan Terrain: etkin ve etkin bir TerrainCollider'ı var.</summary>
+    static bool IsWalkableTerrain(Terrain t)
+    {
+        if (t == null || !t.isActiveAndEnabled) return false;
+        TerrainCollider c = t.GetComponent<TerrainCollider>();
+        return c != null && c.enabled;
+    }
 
     static bool SceneBounds(out Bounds bounds)
     {

@@ -45,6 +45,7 @@ public class WasabiNavigator : MonoBehaviour
     public static LevelNavMesh.AgentProfile Profile(WasabiSettings s, float radius) => new LevelNavMesh.AgentProfile
     {
         radius = radius, height = s.navAgentHeight, maxSlope = s.maxSlope, stepHeight = s.navStepHeight,
+        includeTerrain = s.navIncludeTerrain,
     };
 
     /// <summary>Hedefe giderken şu an yönelinmesi gereken nokta (rotanın sıradaki dönüşü).</summary>

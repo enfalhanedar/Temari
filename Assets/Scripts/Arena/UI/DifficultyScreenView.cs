@@ -119,7 +119,8 @@ public class DifficultyScreenView : MonoBehaviour
             }
         }
         if (statGoal != null) statGoal.text = $"{p.targetScore} points";
-        if (statWasabi != null) statWasabi.text = p.maxWasabi.ToString();
+        if (statWasabi != null)
+            statWasabi.text = $"{p.maxWasabi}<size=72%>  ·  {p.wasabiSpeed.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}× speed</size>";
         if (statDescription != null) statDescription.text = p.description;
 
         if (!animate || stats == null || !isActiveAndEnabled) return;

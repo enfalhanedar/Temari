@@ -38,10 +38,17 @@ public class ChallengeWasabiSpawn : MonoBehaviour
         if (look != null) look.ApplyTo(w);
         w.name = "Wasabi_" + (variant != null ? variant.displayName : "Default") + "_" + name;
 
+        // Fiziksel ölçek: prefab'ın kendi ölçeğine göre (birikmez). Kök ölçeklenince collider, görsel model ve
+        // animatörün yerel zıplama/uzama değerleri birlikte büyür; motor ve rota bulucu yarıçapı collider'dan okur.
+        float scale = preset != null ? Mathf.Max(0.1f, preset.wasabiScale) : 1f;
+        w.transform.localScale = prefab.transform.localScale * scale;
+        w.transform.position = GroundedPosition(w);
+
         if (variant != null && variant.settings != null)
         {
             WasabiSettings s = Instantiate(variant.settings);
             s.name = variant.settings.name + " (runtime)";
+            s.navIncludeTerrain = true;                      // açık arena: terrain de yürünebilir yüzeydir
             if (preset != null)
             {
                 s.chaseSpeed *= preset.wasabiSpeed;
@@ -49,6 +56,10 @@ public class ChallengeWasabiSpawn : MonoBehaviour
                 s.detectRadius *= preset.wasabiSight;
                 s.loseRadius *= preset.wasabiSight;
                 s.forgetSeconds *= preset.wasabiPersistence;
+                s.noticeSeconds *= preset.wasabiNoticeDelay;
+                // Boyutla gelen ölçüler (dünya birimi): göz yüksekliği ve yol ağında geçebileceği en alçak tavan.
+                s.eyeHeight *= scale;
+                s.navAgentHeight *= scale;
             }
             foreach (WasabiBrain c in w.GetComponentsInChildren<WasabiBrain>(true)) c.Configure(s);
             foreach (WasabiMotor c in w.GetComponentsInChildren<WasabiMotor>(true)) c.Configure(s);
@@ -56,10 +67,50 @@ public class ChallengeWasabiSpawn : MonoBehaviour
             foreach (WasabiAnimator c in w.GetComponentsInChildren<WasabiAnimator>(true)) c.Configure(s);
         }
 
+        // Temas: hasar her zaman 1 kalp; savrulma ve yavaşlama süresi zorluğa göre (paylaşılan HazardSettings'in kopyası).
+        if (preset != null && (preset.wasabiKnockback != 1f || preset.wasabiSlowDuration != 1f))
+        {
+            foreach (WasabiHazard h in w.GetComponentsInChildren<WasabiHazard>(true))
+            {
+                if (h.Settings == null) continue;
+                HazardSettings hs = Instantiate(h.Settings);
+                hs.name = h.Settings.name + " (runtime)";
+                hs.wasabiKnockback *= preset.wasabiKnockback;
+                hs.wasabiKnockbackUp *= preset.wasabiKnockback;
+                hs.wasabiSlowSeconds *= preset.wasabiSlowDuration;
+                h.Configure(hs);
+            }
+        }
+
         w.transform.SetParent(transform, true);
         Destroy(holder);
         Spawned = w;
         return w;
+    }
+
+    /// <summary>
+    /// Kürenin tabanı noktanın altındaki zemine otursun (büyütülmüş wasabi zemine gömülüp fırlamasın).
+    /// Zemin bulunamazsa nokta olduğu gibi kalır. Temari, trigger'lar ve hareketli gövdeler zemin sayılmaz.
+    /// </summary>
+    Vector3 GroundedPosition(GameObject w)
+    {
+        Vector3 p = transform.position;
+        SphereCollider sphere = w.GetComponent<SphereCollider>();
+        if (sphere == null) return p;
+        Vector3 s = w.transform.lossyScale;
+        float r = sphere.radius * Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z));
+        float centerOffset = sphere.center.y * Mathf.Abs(s.y);
+        RaycastHit[] hits = Physics.RaycastAll(p + Vector3.up * 2f, Vector3.down, 6f, ~0, QueryTriggerInteraction.Ignore);
+        float best = float.NegativeInfinity;
+        foreach (RaycastHit hit in hits)
+        {
+            if (hit.collider.attachedRigidbody != null || hit.collider.transform.IsChildOf(w.transform)) continue;
+            if (hit.point.y > p.y + 1f) continue;            // noktanın üstündeki dal/çatı zemin değildir
+            if (hit.point.y > best) best = hit.point.y;
+        }
+        if (float.IsNegativeInfinity(best)) return p;
+        p.y = best + r - centerOffset + 0.02f;
+        return p;
     }
 
     void OnDrawGizmos()

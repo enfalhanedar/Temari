@@ -47,6 +47,24 @@ public class ChallengeDifficultyPreset
     [Min(0.1f)] public float wasabiSight = 1f;
     [Tooltip("Wasabi'nin Temari'yi kaybettikten sonra arama süresi çarpanı.")]
     [Min(0.1f)] public float wasabiPersistence = 1f;
+    [Tooltip("Wasabi fiziksel ölçeği: prefab'ın orijinal ölçeğine göre (birikmez). Collider, görsel, animasyon, göz yüksekliği " +
+             "ve yol ağı boyu birlikte ölçeklenir. 1 = orijinal.")]
+    [Min(0.1f)] public float wasabiScale = 1f;
+    [Tooltip("Wasabi'nin Temari'yi fark etme gecikmesi çarpanı (WasabiSettings.noticeSeconds). Küçük = daha çabuk fark eder.")]
+    [Min(0.05f)] public float wasabiNoticeDelay = 1f;
+
+    [Header("Wasabi teması (hasar her zorlukta 1 kalp)")]
+    [Tooltip("Savrulma çarpanı (HazardSettings.wasabiKnockback ve wasabiKnockbackUp; paylaşılan asset değişmez, kopyaya uygulanır).")]
+    [Min(0f)] public float wasabiKnockback = 1f;
+    [Tooltip("Temasla gelen yavaşlama süresi çarpanı (HazardSettings.wasabiSlowSeconds, 2 s).")]
+    [Min(0f)] public float wasabiSlowDuration = 1f;
+
+    [Header("Oyuncu ve çevre")]
+    [Tooltip("Hasardan sonra koruma süresi (s). -1 = sahnedeki TemariHealth değeri.")]
+    public float invulnerableSeconds = -1f;
+    [Tooltip("Dokukinoko zehrinin büyüklüğü (efekt değiştiricilerinin çarpanı). -1 = ArenaInteractiveProps / efekt tanımı. " +
+             "Yığılmaz (Refresh) ve kalp götürmez; bu yalnız şiddeti değiştirir.")]
+    public float poisonMagnitude = -1f;
 
     [Header("Skor")]
     [Tooltip("Toplanabilirlerin puan çarpanı.")]

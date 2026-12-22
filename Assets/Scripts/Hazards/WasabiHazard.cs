@@ -18,6 +18,12 @@ public class WasabiHazard : MonoBehaviour
     /// <summary>Temari hasar aldığında çağrılır (ses ve efekt için).</summary>
     public event Action TemariHit;
 
+    /// <summary>Geçerli ayarlar (Challenge Mode kopyalamak için okur).</summary>
+    public HazardSettings Settings => settings;
+
+    /// <summary>Ayarı çalışma anında değiştirir (Challenge Mode zorluğu; paylaşılan asset yerine bir kopya verilir). Çağrılmazsa Inspector değeri kullanılır.</summary>
+    public void Configure(HazardSettings newSettings) { if (newSettings != null) settings = newSettings; }
+
     void Awake()
     {
         Renderer r = tintPlaceholder ? GetComponentInChildren<Renderer>() : null;

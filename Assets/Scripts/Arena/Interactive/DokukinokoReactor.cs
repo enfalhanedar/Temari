@@ -90,7 +90,12 @@ public class DokukinokoReactor : MonoBehaviour
         bool active = effects.Has(settings.poisonEffect);
         if (active && Time.time - lastPoisonTime < settings.poisonRefreshInterval) return;
         lastPoisonTime = Time.time;
-        effects.Apply(settings.poisonEffect, null, settings.poisonMagnitude);
+        // Challenge zorluğu şiddeti verebilir (preset.poisonMagnitude ≥ 0); yığılma kuralı ve kalpsiz tasarım aynı kalır.
+        float magnitude = settings.poisonMagnitude;
+        ChallengeManager challenge = ChallengeManager.Instance;
+        if (challenge != null && challenge.Preset != null && challenge.Preset.poisonMagnitude >= 0f)
+            magnitude = challenge.Preset.poisonMagnitude;
+        effects.Apply(settings.poisonEffect, null, magnitude);
     }
 
     void OnTriggerExit(Collider other)

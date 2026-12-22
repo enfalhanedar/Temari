@@ -44,6 +44,15 @@ public class TemariHealth : MonoBehaviour
         HeartsChanged?.Invoke(Hearts);
     }
 
+    /// <summary>Hasar sonrası koruma süresini değiştirir (Challenge Mode zorluk preset'leri). Negatif değer = Inspector değeri korunur.</summary>
+    public void ConfigureInvulnerability(float seconds)
+    {
+        if (seconds >= 0f) invulnerableSeconds = seconds;
+    }
+
+    /// <summary>Hasar sonrası koruma süresi (s).</summary>
+    public float InvulnerableSeconds => invulnerableSeconds;
+
     /// <summary>Kalan kalp sayısı ile çağrılır (HUD için).</summary>
     public event Action<int> HeartsChanged;
     /// <summary>Düşüp başa dönünce çağrılır.</summary>
