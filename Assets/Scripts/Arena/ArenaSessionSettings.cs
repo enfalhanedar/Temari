@@ -18,4 +18,10 @@ public class ArenaSessionSettings : ScriptableObject
     public bool freeRoamOpenPlate;
     [Tooltip("Free-roam açıkken ekranın köşesinde küçük bir uyarı yazısı gösterilir.")]
     public bool showFreeRoamLabel = true;
+
+    [Header("Editör")]
+    [Tooltip("Yalnız editörde ve arena doğrudan açıldığında (bir menüden değil): pause ve sonuç ekranının 'Main Menu' " +
+             "butonunun açacağı sahne. Boş = Level List'teki menü (SE417_MainMenu). Build'leri etkilemez: orada arena " +
+             "hep bir menüden açılır ve o menüye döner.")]
+    public string editorReturnMenuScene = "MainMenu";
 }

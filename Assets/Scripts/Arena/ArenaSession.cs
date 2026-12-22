@@ -28,10 +28,16 @@ public class ArenaSession : MonoBehaviour
             temariHealth.DamageDisabled = FreeRoam;
         }
         // Menüden açıldıysa pause ve sonuç ekranı o menüye döner (tam oyun: MainMenu, teslim: SE417_MainMenu).
-        if (!string.IsNullOrEmpty(ChallengeLaunch.ReturnMenuScene))
+        string returnMenu = ChallengeLaunch.ReturnMenuScene;
+#if UNITY_EDITOR
+        // Editörde arena doğrudan açıldıysa: tam oyunun menüsüne dön (yoksa SE417_MainMenu'ye düşülür ve Play yine arenayı açar).
+        if (string.IsNullOrEmpty(returnMenu) && SceneFader.CanLoad(settings.editorReturnMenuScene))
+            returnMenu = settings.editorReturnMenuScene;
+#endif
+        if (!string.IsNullOrEmpty(returnMenu))
         {
             GameManager game = FindObjectOfType<GameManager>();
-            if (game != null) game.SetMainMenuScene(ChallengeLaunch.ReturnMenuScene);
+            if (game != null) game.SetMainMenuScene(returnMenu);
         }
     }
 

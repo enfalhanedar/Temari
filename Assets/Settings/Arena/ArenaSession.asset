@@ -16,3 +16,4 @@ MonoBehaviour:
   freeRoam: 1
   freeRoamOpenPlate: 0
   showFreeRoamLabel: 1
+  editorReturnMenuScene: MainMenu

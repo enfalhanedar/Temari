@@ -37,6 +37,32 @@ Temari Challenge is a **momentum-driven Japanese fantasy playground**.
   - Collectibles reward exploration and creative movement.
 - The v02 terrain and natural boundaries are kept; structures are planned around the intended movement.
 
+## Challenge collectibles and Temari toppings (design direction, approved 2026-12-22)
+
+These are **approved design goals, not implemented features**. The current build still uses the recipe/ingredient + score victory rule (see "Victory rules (tested)"). Implementation starts only on the user's go-ahead.
+
+**Reference aesthetic:** elegant, colourful Japanese temari sushi with carefully arranged toppings. Never random objects stuck to a ball.
+
+- **Victory:** score-based. The plate opens and delivery wins once the score goal is reached. There are no mandatory recipe or ingredient requirements.
+- **Ingredients:** every pickup awards points and visually enriches the Temari.
+  - Pickups still award points when the ball's visual capacity is full.
+- **Structured spherical placement.** Each topping goes into a named region of the ball:
+  - upper surface,
+  - lower surface,
+  - surrounding belt (equator),
+  - top pole,
+  - opposite (bottom) pole.
+  - When the primary region is occupied, the topping prefers the opposite compatible surface. It is never stacked randomly.
+- **Three visual layers:**
+  1. rice base,
+  2. surface toppings,
+  3. garnishes.
+  - Compatible garnishes may sit on top of a topping (garnish-on-topping), not only on rice.
+- **Composition:** the arrangement stays attractive and balanced in any collection order.
+- **Preserved:** the spherical silhouette, the SphereCollider and all movement and physics behaviour. Toppings are visual only, like Adventure's `TemariToppings`: no collider, no Rigidbody, they rotate with the ball. They must also work with the rice lattice soft body.
+- **Readability:** collectibles are recognisable in the world through rarity-based glow, coordinated with the presentation teammate (VFX, materials).
+- **Accessories:** future cosmetic accessories are a separate system and are independent of toppings and their slots.
+
 ## Decisions (revised plan, 2026-12-14)
 
 - **One cohesive, organic open arena** with interconnected routes. No themed quadrants.
@@ -1167,6 +1193,17 @@ Navigation only. The visual style is the current one for now; the full menu and 
   - New: `Arena/Challenge/ChallengeLaunch.cs`, `Arena/UI/ChallengeMenuEntry.cs`, `Arena/Editor/FullGameBuild.cs`.
   - Changed: `UI/MainMenuView.cs`, `Game/GameManager.cs`, `Arena/ArenaSession.cs`, `Arena/UI/SE417MainMenuView.cs`, `Arena/UI/SE417SettingsOptions.cs`, `Scenes/MainMenu.unity`.
 - **Backup:** `../Blender/backups/Unity_before_menu_navigation_20261217_155811/` (Scripts, Settings, Data, MainMenu, SE417_MainMenu and arena scenes).
+
+### Editor-only return menu (2026-12-22)
+
+- **Problem:** with Play Mode started directly in `SE417_OpenArena`, the Main Menu button fell back to `LevelList_SE417.mainMenuScene` (`SE417_MainMenu`), and that menu's Play reopened the arena. The Adventure flow itself was intact.
+- **Fix:** `ArenaSessionSettings.editorReturnMenuScene` (default and asset value `MainMenu`). `ArenaSession.Awake` uses it only inside `#if UNITY_EDITOR` and only when `ChallengeLaunch.ReturnMenuScene` is empty. Empty field = old behaviour. Builds are unaffected: there the arena is always opened from a menu.
+- **Tested (Unity MCP, Play Mode):**
+  - Started directly in the arena: free roam on, return menu `MainMenu`. The pause menu's Main Menu button opened `MainMenu`, and Play opened the Adventure world map with both chapters.
+  - `SE417_MainMenu` → Play: free roam off, return menu still `SE417_MainMenu`.
+  - Console clean.
+- **Not tested:** builds were not rebuilt.
+- **Backup:** `../Blender/backups/Unity_SE417_before_return_menu_and_design_doc_20261222_104358/`.
 
 ## UI redesign: Sakura Reverie, foundation (2026-12-17, awaiting visual approval)
 

@@ -52,6 +52,16 @@ Her level bir sipariş fişiyle başlar. Oyuncu fişteki malzemeleri toplar; tar
 - **Adventure:** mevcut Level01 ve Level02 ile ileride eklenecek hikâye levelleri. Level01 giriş ve tutorial levelidir. Zorluk seçimi yoktur; zorluk levelden levele doğal olarak artar. Mevcut sahneler, menüler ve ilerleme korunur.
 - **Challenge:** bağımsız, tekrar oynanabilir açık arenalar: serbest keşif, malzeme toplama, momentum ve düşmandan kaçış. Easy, Normal, Hard ve Impossible zorluk preset'leri vardır. Zorluk ayarları Adventure'dan yalıtılmıştır.
   - İlk Challenge arenası `SE417_OpenArena`'dır.
+  - **Toplanabilir ve topping yönü (2026-12-22 onaylandı; hedeftir, henüz uygulanmadı).** Ayrıntı [`SE417_ARENA.md`](SE417_ARENA.md) "Challenge collectibles and Temari toppings".
+    - Kazanma skora dayanır; zorunlu tarif ya da malzeme yoktur.
+    - Malzemeler puan verir ve Temari'yi süsler. Görsel kapasite dolsa da puan vermeye devam eder.
+    - Yerleşim bölgelidir: üst yüzey, alt yüzey, kuşak, üst kutup ve karşı kutup. Bölge doluysa karşıdaki uyumlu yüzey seçilir.
+    - Üç katman vardır: pirinç, yüzey topping'leri ve garnitür. Uyumlu garnitür topping'in üstüne oturabilir.
+    - Toplama sırası ne olursa olsun kompozisyon güzel kalır.
+    - Küre silüeti, collider ve hareket değişmez.
+    - Nadirlik parıltısı takım arkadaşıyla birlikte yapılır.
+    - Aksesuarlar topping'lerden bağımsızdır.
+    - Referans: zarif, renkli temari sushi; topa rastgele yapışmış objeler değil.
 - **SE417 teslimi:** ayrı bir `SE417_MainMenu` (Play, Difficulty, Settings, Quit) mevcut menü görselleri ve UI sistemleriyle yapılır. Build'e yalnız bu menü ve arena girer.
 - **Tam oyun (2026-12-17 kararı):** `MainMenu` sırası Play (Adventure), Challenge Arena (zorluk ekranı → arena), Settings, Quit.
   - Ayrı bir tam oyun build'i iki modu birlikte içerir.
