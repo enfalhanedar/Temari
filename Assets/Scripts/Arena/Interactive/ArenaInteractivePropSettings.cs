@@ -86,4 +86,12 @@ public class ArenaInteractivePropSettings : ScriptableObject
     [Tooltip("Aynı mantardan iki spor patlaması arasında en az süre (s).")]
     [Min(0f)] public float sporeCooldown = 0.6f;
     [Min(16)] public int sporeMaxParticles = 320;
+
+    [Header("Dokukinoko: zehir (GameplayEffect; boşsa zehir yok)")]
+    [Tooltip("Mantar kümesine değince topa uygulanan efekt (süre, yığılma ve değerler tanımdadır). Boş = yalnız görsel.")]
+    public GameplayEffectDefinition poisonEffect;
+    [Tooltip("Efekt büyüklüğü. -1 = tanımdaki değer. İleride zorluk ayarı bu değeri verebilir.")]
+    public float poisonMagnitude = -1f;
+    [Tooltip("Top küme içindeyken efektin en sık yenilenme aralığı (s). Tüm kümeler tek kaydı ve tek zamanlayıcıyı paylaşır.")]
+    [Min(0.1f)] public float poisonRefreshInterval = 1f;
 }

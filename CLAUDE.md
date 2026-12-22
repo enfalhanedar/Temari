@@ -372,7 +372,13 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - A sabit; B, C, D, E, Cloud, Ceramic ve Wagasa üstlerindekiyle (Chopsticks, bonsai, mochi, WingDais, fenerler) yalnız XZ'de taşındı. Ana rota 4,5–8,6 m, normal zıplamayla geçilir. Kısayollar B → C 11,5 m (boost) ve D → C 18,5 m (boost, tek yön).
     - Taşınan objeler `V16_Live_20261221b.json` exclude listesinde; Blender'a çekilince kaldırılır.
     - Bot testi kısmi (0,73 m tam, 1,33 m kısmi, 1,20 m yok); kullanıcı elle test edecek.
-    - Bozulan 7 toplanabilir erişilebilir yere taşındı. Onay bekleyen öneriler raporda: +18 toplanabilir, SteamVent (seiro zinciri, gökyüzü asansörü), Dokukinoko zehir efekti (ceza yok).
+    - Bozulan 7 toplanabilir erişilebilir yere taşındı.
+  - **2026-12-22 keşif oynanışı (sahne kaydedildi; elle oyun testi bekliyor, commit edilmedi, değerler geçici).** Rapor: `Temari_SE417_V16_review\gameplay_20261222\RAPOR.md`; yedek `../Blender/backups/Unity_SE417_before_exploration_gameplay_20261222_035211/`.
+    - +18 toplanabilir (10 yaprak, 6 senbei, 2 Star Mochi; toplam 64). Yeni grup `Collectibles/Skyblock`. Hedefler ve puanlar değişmedi.
+    - Buhar: Level01 `SteamVent` + arenaya özel `Settings/Arena/PropSettings_Arena.asset` (kopya). Kök `SE417_ManualDressing/SteamVents`.
+      - Çay bahçesi zinciri TeaBridge → HashiStand2 → Kagami: akış yok, oyuncu yön verir.
+      - Skyblock A asansörü: Pilgrim road'da seiro kopyası, otomatik akış.
+    - Dokukinoko zehri: `ArenaInteractiveProps.poisonEffect` = `Settings/Arena/Effects/Effect_DokukinokoPoison.asset` (4 s, hız −%30, zıplama −%25, can kaybı yok). Ortak kayıt, en fazla 1 s'de bir yenilenir. Çift zıplama ve mochi sekmesi etkilenmez.
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,

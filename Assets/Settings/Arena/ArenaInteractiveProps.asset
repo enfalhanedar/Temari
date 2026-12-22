@@ -70,3 +70,6 @@ MonoBehaviour:
   sporesOnTopple: 28
   sporeCooldown: 0.6
   sporeMaxParticles: 320
+  poisonEffect: {fileID: 11400000, guid: c5eb496625836a540bc182ceb049a19a, type: 2}
+  poisonMagnitude: -1
+  poisonRefreshInterval: 1

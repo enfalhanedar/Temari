@@ -4,8 +4,8 @@ using UnityEngine;
 /// SE417 arenası: Dokukinoko mantar kümesinin ilk fiziksel etkileşim sürümü (yalnız görsel).
 /// - Top yaklaşınca küme toptan uzağa eğilir, üstünden geçince ezilir, hızlı çarpmada geçici olarak devrilir
 ///   ve yaylanarak ilk şekline ve konumuna döner. Küçük mor spor bulutu çıkar (tek, havuzlu parçacık sistemi).
-/// - Algılama yalnız tetikleyicidir (Ignore Raycast katmanında küre); katı collider, kuvvet, hasar ya da yavaşlatma yoktur.
-///   Zehir oynanışı ayrıca onaylanacak.
+/// - Algılama yalnız tetikleyicidir (Ignore Raycast katmanında küre); katı collider, kuvvet ya da hasar yoktur.
+/// - Zehir isteğe bağlıdır: settings.poisonEffect atanmışsa temas GameplayEffect uygular (bkz. Poison). Boşsa yalnız görsel.
 /// - Bileşen kümenin altındaki "DK_Interact" çocuğundadır; eğilme pivotu küme kökü (taban), görseller LOD gövdeleridir.
 ///   Görseller Batching Static olmamalıdır (kurulum aracı: Temari > SE417 > Interactive > Setup).
 /// - Yalnız top tetikleyicideyken ya da toparlanırken çalışır.
@@ -75,6 +75,22 @@ public class DokukinokoReactor : MonoBehaviour
             Spores(settings.sporesOnTopple, true);
         }
         else Spores(settings.sporesOnTouch, false);
+        Poison();
+    }
+
+    // Zehir: tüm kümeler tek ortak kaydı (source = null) ve tek zamanlayıcıyı paylaşır. Girişte efekt yoksa hemen uygulanır;
+    // içeride en fazla poisonRefreshInterval'da bir yenilenir. Yığılma kuralı tanımdadır (Refresh: süre baştan başlar).
+    static float lastPoisonTime = -1000f;
+
+    void Poison()
+    {
+        if (settings.poisonEffect == null) return;
+        var effects = GameplayEffectController.Player;
+        if (effects == null) return;
+        bool active = effects.Has(settings.poisonEffect);
+        if (active && Time.time - lastPoisonTime < settings.poisonRefreshInterval) return;
+        lastPoisonTime = Time.time;
+        effects.Apply(settings.poisonEffect, null, settings.poisonMagnitude);
     }
 
     void OnTriggerExit(Collider other)
@@ -100,6 +116,7 @@ public class DokukinokoReactor : MonoBehaviour
         }
         else if (temari != null)
         {
+            Poison();
             Vector3 d = pivot.position - temari.transform.position;
             d.y = 0f;
             float dist = d.magnitude;
