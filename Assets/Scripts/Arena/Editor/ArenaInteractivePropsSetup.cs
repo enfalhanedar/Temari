@@ -15,6 +15,7 @@ using UnityEngine;
 public static class ArenaInteractivePropsSetup
 {
     const string SettingsPath = "Assets/Settings/Arena/ArenaInteractiveProps.asset";
+    public const string DressingRoot = "SE417_ManualDressing";
     const string SporeMaterialPath = "Assets/Art/Arena/Interactive/M_DokukinokoSpore.mat";
     const string Root = "Arena_BlenderEdits";
 
@@ -76,9 +77,41 @@ public static class ArenaInteractivePropsSetup
         }
         sb.AppendLine($"  Nerikiri: {nAdded} eklendi, {nKept} zaten vardı.");
 
+        // --- Lotus platform ve yaprakları: aynı bileşen, Lotus profili; görseller aynı adlı objenin LOD gövdeleri ---
+        int lAdded = 0, lKept = 0;
+        foreach (Transform t in root)
+        {
+            if (!(t.name.StartsWith("TRV-LOTUS-PLATFORM") || t.name.StartsWith("TRV-LOTUS-PAD")) || !t.name.EndsWith("_COL")) continue;
+            if (t.GetComponent<Collider>() == null) continue;
+            Transform anchor = root.Find(t.name.Substring(0, t.name.Length - 4));
+            if (anchor == null) { sb.AppendLine("  Lotus: görsel bulunamadı, atlandı: " + t.name); continue; }
+            var visuals = new List<Transform>();
+            foreach (Transform v in anchor) if (v.GetComponent<Renderer>() != null) visuals.Add(v);
+            if (visuals.Count == 0) continue;
+            var comp = t.GetComponent<NerikiriSquash>();
+            if (comp == null) { comp = Undo.AddComponent<NerikiriSquash>(t.gameObject); lAdded++; } else { lKept++; }
+            var so = new SerializedObject(comp);
+            if (so.FindProperty("settings").objectReferenceValue == null) so.FindProperty("settings").objectReferenceValue = settings;
+            so.FindProperty("profile").enumValueIndex = (int)NerikiriSquash.Profile.Lotus;
+            var vp = so.FindProperty("visuals");
+            if (vp.arraySize == 0)
+            {
+                vp.arraySize = visuals.Count;
+                for (int i = 0; i < visuals.Count; i++) vp.GetArrayElementAtIndex(i).objectReferenceValue = visuals[i];
+            }
+            so.ApplyModifiedProperties();
+            foreach (var v in visuals) ClearBatchingStatic(v.gameObject);
+        }
+        sb.AppendLine($"  Lotus: {lAdded} eklendi, {lKept} zaten vardı.");
+
         // --- Dokukinoko ---
         int dAdded = 0, dKept = 0;
-        foreach (Transform a in root)
+        var dkAnchors = new List<Transform>();
+        foreach (Transform a in root) dkAnchors.Add(a);
+        // Elle eklenen süsleme kökü (senkron dışı): üçüncü küme vb.
+        var dressing = GameObject.Find(DressingRoot);
+        if (dressing != null) foreach (Transform a in dressing.GetComponentsInChildren<Transform>(true)) if (a != dressing.transform) dkAnchors.Add(a);
+        foreach (Transform a in dkAnchors)
         {
             if (!a.name.StartsWith("VEG-POISON-DOKUKINOKO") || a.GetComponent<LODGroup>() == null) continue;
             var visuals = new List<Transform>();
@@ -126,6 +159,37 @@ public static class ArenaInteractivePropsSetup
             foreach (var v in visuals) ClearBatchingStatic(v.gameObject);
         }
         sb.AppendLine($"  Dokukinoko: {dAdded} küme kuruldu, {dKept} zaten vardı.");
+
+        // --- Mochi: boyuta bağlı zıplama + elle kopyalanan "X (n)_COL"un ezilme görseli kendi görseli olmalı ---
+        int mAdded = 0, mFixed = 0;
+        foreach (var mb in Object.FindObjectsOfType<MochiBounce>(true))
+        {
+            if (mb.gameObject.scene != rootGo.scene) continue;
+            if (mb.GetComponent<ArenaMochiSizeTier>() == null)
+            {
+                var tier = Undo.AddComponent<ArenaMochiSizeTier>(mb.gameObject);
+                var tso = new SerializedObject(tier);
+                tso.FindProperty("settings").objectReferenceValue = settings;
+                tso.ApplyModifiedProperties();
+                mAdded++;
+            }
+            if (mb.name.EndsWith("_COL") && mb.transform.parent == root)
+            {
+                string own = mb.name.Substring(0, mb.name.Length - 4);
+                Transform ownVis = root.Find(own);
+                var mso = new SerializedObject(mb);
+                var vp = mso.FindProperty("visual");
+                var cur = vp.objectReferenceValue as Transform;
+                if (ownVis != null && cur != null && cur != ownVis && cur.parent == root)
+                {
+                    sb.AppendLine($"  Mochi görseli düzeltildi: {mb.name}: {cur.name} → {ownVis.name}");
+                    vp.objectReferenceValue = ownVis;
+                    mso.ApplyModifiedProperties();
+                    mFixed++;
+                }
+            }
+        }
+        sb.AppendLine($"  Mochi: {mAdded} kademe bileşeni eklendi, {mFixed} görsel bağlantısı düzeltildi.");
         EditorSceneManager.MarkSceneDirty(rootGo.scene);
         return sb.ToString();
     }

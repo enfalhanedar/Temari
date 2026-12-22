@@ -1,0 +1,1076 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1657ccbe6481f554590d45b5953ff9eb, type: 3}
+  m_Name: ArenaBoundaryDressing
+  m_EditorClassIdentifier: 
+  kits:
+  - name: Cliff
+    sceneSource: TER-CLIFF_A__Falls_01
+    prefab: {fileID: 0}
+    sink: 0.12
+  - name: RockC
+    sceneSource: TER-ROCKGROUP_C
+    prefab: {fileID: 0}
+    sink: 0.25
+  - name: ShelfB
+    sceneSource: TER-SHELF_B
+    prefab: {fileID: 0}
+    sink: 0.2
+  - name: Sakura
+    sceneSource: P3_Sakura_01
+    prefab: {fileID: 0}
+    sink: 0.02
+  - name: Weeping
+    sceneSource: P3_Weeping_01
+    prefab: {fileID: 0}
+    sink: 0.02
+  - name: BambooA
+    sceneSource: 
+    prefab: {fileID: 5543872174337027057, guid: 485c9659f789deb4fa54aa1f30b721c8, type: 3}
+    sink: 0.03
+  - name: BambooB
+    sceneSource: 
+    prefab: {fileID: 6481129382972185898, guid: 6141ff436e0141746a42d86cf95d4a59, type: 3}
+    sink: 0.03
+  - name: BambooC
+    sceneSource: 
+    prefab: {fileID: 3377345241836202778, guid: d4d466d87fb0c85499df99ca3c6b9d60, type: 3}
+    sink: 0.03
+  - name: Ridge
+    sceneSource: TER-SHELF_A__Ridge_04
+    prefab: {fileID: 0}
+    sink: 0.15
+  entries:
+  - kit: BambooB
+    angle: 324.4977
+    radius: 102.4624
+    scale: 0.99581784
+    yaw: 326.65198
+    note: N line
+  - kit: BambooB
+    angle: 324.4819
+    radius: 106.64565
+    scale: 1.0674403
+    yaw: 274.5388
+    note: N line depth
+  - kit: BambooA
+    angle: 326.99454
+    radius: 102.635635
+    scale: 1.0459651
+    yaw: 67.817474
+    note: N line
+  - kit: Ridge
+    angle: 328.17224
+    radius: 97.1058
+    scale: 0.24760884
+    yaw: -30.64061
+    note: N line outcrop
+  - kit: BambooB
+    angle: 329.32162
+    radius: 102.30221
+    scale: 0.9661573
+    yaw: 71.63876
+    note: N line
+  - kit: BambooC
+    angle: 331.65964
+    radius: 100.6862
+    scale: 1.249997
+    yaw: 211.17091
+    note: N line
+  - kit: BambooA
+    angle: 334.35068
+    radius: 103.368126
+    scale: 1.128165
+    yaw: 290.2232
+    note: N line
+  - kit: BambooC
+    angle: 333.3831
+    radius: 107.42706
+    scale: 0.94937736
+    yaw: 169.1401
+    note: N line depth
+  - kit: Ridge
+    angle: 333.85065
+    radius: 96.86314
+    scale: 0.2533927
+    yaw: 3.0310917
+    note: N line outcrop
+  - kit: BambooC
+    angle: 336.6432
+    radius: 102.02041
+    scale: 1.0470849
+    yaw: 149.85245
+    note: N line
+  - kit: RockC
+    angle: 337.46472
+    radius: 96.99993
+    scale: 0.3976417
+    yaw: 88.910416
+    note: N line stones
+  - kit: BambooB
+    angle: 338.8037
+    radius: 101.434814
+    scale: 0.98775023
+    yaw: 256.36786
+    note: N line
+  - kit: BambooA
+    angle: 341.19366
+    radius: 103.56327
+    scale: 0.9856495
+    yaw: 120.82476
+    note: N line
+  - kit: BambooC
+    angle: 339.91956
+    radius: 107.29237
+    scale: 1.0233474
+    yaw: 115.48104
+    note: N line depth
+  - kit: Ridge
+    angle: 341.00842
+    radius: 96.712
+    scale: 0.2860371
+    yaw: 29.086857
+    note: N line outcrop
+  - kit: BambooB
+    angle: 343.6359
+    radius: 100.7127
+    scale: 1.076217
+    yaw: 109.418434
+    note: N line
+  - kit: RockC
+    angle: 343.31363
+    radius: 96.18786
+    scale: 0.43915525
+    yaw: 208.47736
+    note: N line stones
+  - kit: BambooC
+    angle: 345.95233
+    radius: 100.481804
+    scale: 1.1690724
+    yaw: 281.78632
+    note: N line
+  - kit: BambooB
+    angle: 345.94803
+    radius: 104.42371
+    scale: 1.0136849
+    yaw: 336.8309
+    note: N line depth
+  - kit: BambooA
+    angle: 348.616
+    radius: 101.88498
+    scale: 1.1429939
+    yaw: 193.33134
+    note: N line
+  - kit: BambooC
+    angle: 349.59662
+    radius: 105.47293
+    scale: 1.0095959
+    yaw: 310.2787
+    note: N line depth
+  - kit: Ridge
+    angle: 347.2827
+    radius: 95.93544
+    scale: 0.28138065
+    yaw: 13.921552
+    note: N line outcrop
+  - kit: BambooC
+    angle: 350.8797
+    radius: 103.33174
+    scale: 1.0151324
+    yaw: 217.73541
+    note: N line
+  - kit: BambooB
+    angle: 353.35037
+    radius: 102.226685
+    scale: 1.2076634
+    yaw: 135.49545
+    note: N line
+  - kit: BambooA
+    angle: 356.2246
+    radius: 102.74305
+    scale: 1.1764864
+    yaw: 357.51883
+    note: N line
+  - kit: Ridge
+    angle: 357.96823
+    radius: 96.660164
+    scale: 0.30847704
+    yaw: 4.2307663
+    note: N line outcrop
+  - kit: BambooB
+    angle: 359.08038
+    radius: 102.27626
+    scale: 1.2451621
+    yaw: 308.92715
+    note: N line
+  - kit: BambooA
+    angle: 358.7358
+    radius: 106.99182
+    scale: 1.0081995
+    yaw: 13.835601
+    note: N line depth
+  - kit: BambooC
+    angle: 1.4711304
+    radius: 100.50162
+    scale: 1.1281554
+    yaw: 311.6004
+    note: N line
+  - kit: BambooB
+    angle: 0.9471741
+    radius: 104.18123
+    scale: 1.1081593
+    yaw: 91.32562
+    note: N line depth
+  - kit: BambooA
+    angle: 3.9673462
+    radius: 103.297134
+    scale: 1.0585988
+    yaw: 170.44466
+    note: N line
+  - kit: Ridge
+    angle: 4.53833
+    radius: 96.83761
+    scale: 0.2985309
+    yaw: -33.73092
+    note: N line outcrop
+  - kit: BambooB
+    angle: 285.74414
+    radius: 107.941925
+    scale: 1.2165074
+    yaw: 195.8125
+    note: WNW line
+  - kit: BambooA
+    angle: 286.91702
+    radius: 112.44699
+    scale: 1.0456051
+    yaw: 111.24025
+    note: WNW line depth
+  - kit: BambooC
+    angle: 287.85107
+    radius: 107.80263
+    scale: 1.0048406
+    yaw: 237.28587
+    note: WNW line
+  - kit: Ridge
+    angle: 289.17896
+    radius: 102.2133
+    scale: 0.2537618
+    yaw: 24.188866
+    note: WNW line outcrop
+  - kit: BambooA
+    angle: 290.41534
+    radius: 106.1541
+    scale: 1.222099
+    yaw: 172.50717
+    note: WNW line
+  - kit: RockC
+    angle: 290.1338
+    radius: 101.2741
+    scale: 0.3240706
+    yaw: 191.06964
+    note: WNW line stones
+  - kit: BambooC
+    angle: 292.76782
+    radius: 107.10179
+    scale: 1.1221737
+    yaw: 137.70203
+    note: WNW line
+  - kit: BambooB
+    angle: 294.9661
+    radius: 108.573395
+    scale: 1.0523388
+    yaw: 45.537983
+    note: WNW line
+  - kit: Ridge
+    angle: 293.4044
+    radius: 101.69037
+    scale: 0.2936921
+    yaw: -0.43931246
+    note: WNW line outcrop
+  - kit: BambooA
+    angle: 297.45367
+    radius: 107.73039
+    scale: 1.0879794
+    yaw: 148.94542
+    note: WNW line
+  - kit: BambooC
+    angle: 298.41364
+    radius: 111.44421
+    scale: 0.99919677
+    yaw: 62.463577
+    note: WNW line depth
+  - kit: BambooB
+    angle: 299.9103
+    radius: 108.08275
+    scale: 1.1090081
+    yaw: 108.516525
+    note: WNW line
+  - kit: BambooA
+    angle: 300.61755
+    radius: 112.14473
+    scale: 0.9631125
+    yaw: 204.3158
+    note: WNW line depth
+  - kit: BambooC
+    angle: 302.14728
+    radius: 106.85149
+    scale: 1.1733452
+    yaw: 62.9942
+    note: WNW line
+  - kit: Ridge
+    angle: 303.26273
+    radius: 100.87591
+    scale: 0.25134146
+    yaw: -24.006817
+    note: WNW line outcrop
+  - kit: BambooC
+    angle: 265.07333
+    radius: 101.529236
+    scale: 1.2025018
+    yaw: 191.74788
+    note: W line
+  - kit: BambooB
+    angle: 267.64096
+    radius: 99.19512
+    scale: 1.1667196
+    yaw: 180.31364
+    note: W line
+  - kit: BambooB
+    angle: 267.48215
+    radius: 103.53833
+    scale: 0.9163623
+    yaw: 81.96603
+    note: W line depth
+  - kit: Ridge
+    angle: 268.48535
+    radius: 93.26452
+    scale: 0.25519004
+    yaw: 38.95685
+    note: W line outcrop
+  - kit: BambooA
+    angle: 270.60696
+    radius: 98.85799
+    scale: 1.2237309
+    yaw: 261.9049
+    note: W line
+  - kit: BambooC
+    angle: 270.52103
+    radius: 103.26606
+    scale: 1.0405997
+    yaw: 314.65598
+    note: W line depth
+  - kit: RockC
+    angle: 270.06732
+    radius: 94.16308
+    scale: 0.3744251
+    yaw: 39.979973
+    note: W line stones
+  - kit: BambooB
+    angle: 273.40677
+    radius: 100.089005
+    scale: 1.1543207
+    yaw: 97.90886
+    note: W line
+  - kit: BambooA
+    angle: 272.27255
+    radius: 104.040306
+    scale: 1.0527223
+    yaw: 230.7157
+    note: W line depth
+  - kit: BambooB
+    angle: 228.22556
+    radius: 106.58762
+    scale: 1.1922886
+    yaw: 288.20285
+    note: SW line
+  - kit: BambooA
+    angle: 230.75526
+    radius: 107.12505
+    scale: 1.036605
+    yaw: 67.32025
+    note: SW line
+  - kit: BambooC
+    angle: 229.35542
+    radius: 110.88257
+    scale: 1.1462771
+    yaw: 142.7373
+    note: SW line depth
+  - kit: Ridge
+    angle: 232.22096
+    radius: 101.2153
+    scale: 0.27314037
+    yaw: -30.492485
+    note: SW line outcrop
+  - kit: BambooB
+    angle: 233.06206
+    radius: 105.05065
+    scale: 1.0180132
+    yaw: 80.459694
+    note: SW line
+  - kit: RockC
+    angle: 232.4913
+    radius: 100.03926
+    scale: 0.30070558
+    yaw: 70.84683
+    note: SW line stones
+  - kit: BambooC
+    angle: 235.26227
+    radius: 104.8347
+    scale: 1.1797986
+    yaw: 285.6529
+    note: SW line
+  - kit: BambooB
+    angle: 235.5298
+    radius: 109.814
+    scale: 1.0447466
+    yaw: 124.59012
+    note: SW line depth
+  - kit: BambooC
+    angle: 96.75
+    radius: 109
+    scale: 1
+    yaw: 40
+    note: E slit fill (Perimeter_Rocks_079)
+  - kit: BambooC
+    angle: 220
+    radius: 99.5
+    scale: 1
+    yaw: 130
+    note: SW slit fill (Grove/Sakura_08)
+  - kit: Sakura
+    angle: 333
+    radius: 112
+    scale: 0.9
+    yaw: 88.311554
+    note: N trees
+  - kit: Weeping
+    angle: 344
+    radius: 114
+    scale: 0.75
+    yaw: 208.78688
+    note: N trees
+  - kit: Sakura
+    angle: 355
+    radius: 111
+    scale: 1
+    yaw: 143.57964
+    note: N trees
+  - kit: Sakura
+    angle: 326
+    radius: 115
+    scale: 0.85
+    yaw: 240.52731
+    note: N trees
+  - kit: Weeping
+    angle: 293
+    radius: 114
+    scale: 0.7
+    yaw: 101.33787
+    note: WNW trees
+  - kit: Sakura
+    angle: 300.5
+    radius: 113
+    scale: 0.9
+    yaw: 222.84387
+    note: WNW trees
+  - kit: Sakura
+    angle: 232
+    radius: 113
+    scale: 0.85
+    yaw: 81.93648
+    note: SW tree
+  - kit: Sakura
+    angle: 201.97307
+    radius: 114.85898
+    scale: 0.9475245
+    yaw: 349.35666
+    note: Hill transition
+  - kit: Sakura
+    angle: 208.51494
+    radius: 121.396065
+    scale: 0.8179692
+    yaw: 240.31404
+    note: Hill transition
+  - kit: Sakura
+    angle: 217.11667
+    radius: 112.06047
+    scale: 0.94159764
+    yaw: 316.79456
+    note: Hill transition
+  - kit: Weeping
+    angle: 226.5464
+    radius: 118.47391
+    scale: 0.74705905
+    yaw: 46.572388
+    note: Hill transition
+  - kit: Weeping
+    angle: 241.48553
+    radius: 114.216934
+    scale: 0.7864516
+    yaw: 18.49534
+    note: Hill transition
+  - kit: Sakura
+    angle: 249.3752
+    radius: 118.543686
+    scale: 1.003804
+    yaw: 220.97183
+    note: Hill transition
+  - kit: Weeping
+    angle: 259.6178
+    radius: 114.206955
+    scale: 0.78379637
+    yaw: 35.99671
+    note: Hill transition
+  - kit: Sakura
+    angle: 268.71317
+    radius: 121.25317
+    scale: 0.93238467
+    yaw: 222.37813
+    note: Hill transition
+  - kit: Weeping
+    angle: 276.51706
+    radius: 112.325226
+    scale: 0.7974159
+    yaw: 217.45465
+    note: Hill transition
+  - kit: Sakura
+    angle: 284.5934
+    radius: 120.13681
+    scale: 0.96731013
+    yaw: 128.11842
+    note: Hill transition
+  - kit: Sakura
+    angle: 310.1211
+    radius: 112.52482
+    scale: 0.85350376
+    yaw: 236.82243
+    note: Hill transition
+  - kit: Sakura
+    angle: 317.03583
+    radius: 120.98754
+    scale: 0.97827375
+    yaw: 92.39787
+    note: Hill transition
+  - kit: Sakura
+    angle: 9.494415
+    radius: 114.999146
+    scale: 0.8762963
+    yaw: 74.07231
+    note: Hill transition
+  - kit: BambooA
+    angle: 76.5
+    radius: 112.91956
+    scale: 1.1332759
+    yaw: 88.89515
+    note: Jump fill (behind old perimeter)
+  - kit: BambooB
+    angle: 79.6
+    radius: 113.0258
+    scale: 1.0706108
+    yaw: 211.18913
+    note: Jump fill (behind old perimeter)
+  - kit: BambooC
+    angle: 86.2
+    radius: 112.90082
+    scale: 1.1935644
+    yaw: 359.96658
+    note: Jump fill (behind old perimeter)
+  - kit: BambooA
+    angle: 90.6
+    radius: 112.23525
+    scale: 1.0389876
+    yaw: 297.8156
+    note: Jump fill (behind old perimeter)
+  - kit: BambooB
+    angle: 98.6
+    radius: 113.285645
+    scale: 1.090848
+    yaw: 203.32915
+    note: Jump fill (behind old perimeter)
+  - kit: BambooC
+    angle: 172
+    radius: 113.15124
+    scale: 1.0360104
+    yaw: 4.514481
+    note: Jump fill (behind old perimeter)
+  - kit: BambooA
+    angle: 212.8
+    radius: 112.64042
+    scale: 1.0692313
+    yaw: 7.17222
+    note: Jump fill (behind old perimeter)
+  - kit: BambooB
+    angle: 215.6
+    radius: 111.93587
+    scale: 1.1823602
+    yaw: 55.543636
+    note: Jump fill (behind old perimeter)
+  - kit: BambooC
+    angle: 218.3
+    radius: 112.47084
+    scale: 1.0485241
+    yaw: 4.925744
+    note: Jump fill (behind old perimeter)
+  - kit: BambooA
+    angle: 222.8
+    radius: 111.81587
+    scale: 1.1262444
+    yaw: 84.9466
+    note: Jump fill (behind old perimeter)
+  - kit: BambooB
+    angle: 238.2
+    radius: 111.74397
+    scale: 1.0246365
+    yaw: 200.24493
+    note: Jump fill (behind old perimeter)
+  - kit: BambooC
+    angle: 321.4
+    radius: 112.59298
+    scale: 1.0133473
+    yaw: 189.29913
+    note: Jump fill (behind old perimeter)
+  - kit: BambooA
+    angle: 318.6
+    radius: 111.5
+    scale: 1.1
+    yaw: 388.6
+    note: Jump fill (N/WNW seam, play test)
+  - kit: BambooB
+    angle: 323.4
+    radius: 108.5
+    scale: 1.1
+    yaw: 393.4
+    note: Jump fill (N/WNW seam, play test)
+  - kit: BambooA
+    angle: 302.9781
+    radius: 110.69274
+    scale: 1.1181449
+    yaw: 261.16907
+    note: Tsuiji plateau grove (play test)
+  - kit: BambooC
+    angle: 305.56662
+    radius: 109.918015
+    scale: 1.1705405
+    yaw: 347.1634
+    note: Tsuiji plateau grove (play test)
+  - kit: BambooB
+    angle: 308.8297
+    radius: 110.21636
+    scale: 1.1517555
+    yaw: 175.96538
+    note: Tsuiji plateau grove (play test)
+  - kit: BambooA
+    angle: 312.3425
+    radius: 110.62161
+    scale: 1.1960144
+    yaw: 227.46414
+    note: Tsuiji plateau grove (play test)
+  - kit: BambooB
+    angle: 314.8737
+    radius: 109.23785
+    scale: 1.0603501
+    yaw: 125.317924
+    note: Tsuiji plateau grove (play test)
+  - kit: BambooB
+    angle: 52.8
+    radius: 111.5
+    scale: 1.1
+    yaw: 369.6
+    note: Full play test fill (behind old perimeter)
+  - kit: BambooA
+    angle: 60.2
+    radius: 111
+    scale: 1.1
+    yaw: 421.4
+    note: Full play test fill (behind old perimeter)
+  - kit: BambooC
+    angle: 63.4
+    radius: 111.5
+    scale: 1.1
+    yaw: 443.80002
+    note: Full play test fill (behind old perimeter)
+  - kit: BambooB
+    angle: 162.4
+    radius: 112
+    scale: 1.1
+    yaw: 1136.7999
+    note: Full play test fill (behind old perimeter)
+  - kit: BambooA
+    angle: 165.6
+    radius: 112.5
+    scale: 1.1
+    yaw: 1159.2001
+    note: Full play test fill (behind old perimeter)
+  - kit: BambooC
+    angle: 168.7
+    radius: 112
+    scale: 1.1
+    yaw: 1180.9
+    note: Full play test fill (behind old perimeter)
+  - kit: BambooB
+    angle: 114.5
+    radius: 108.5
+    scale: 1.0308701
+    yaw: 89.13742
+    note: "Auto gate (flood path \u2192 wall 114,5\xB0)"
+  - kit: BambooA
+    angle: 245.75
+    radius: 108.5
+    scale: 1.1385217
+    yaw: 231.04854
+    note: "Auto gate (flood path \u2192 wall 245,8\xB0)"
+  - kit: BambooA
+    angle: 84.25
+    radius: 108.5
+    scale: 1.0577544
+    yaw: 57.7466
+    note: "Auto gate (flood path \u2192 wall 84,3\xB0)"
+  - kit: BambooC
+    angle: 118.5
+    radius: 108.5
+    scale: 1.1287493
+    yaw: 200.3849
+    note: "Auto gate (flood path \u2192 wall 118,5\xB0)"
+  - kit: BambooC
+    angle: 9.5
+    radius: 108.5
+    scale: 1.103054
+    yaw: 153.29515
+    note: "Auto gate (flood path \u2192 wall 9,5\xB0)"
+  - kit: BambooA
+    angle: 94.25
+    radius: 108.5
+    scale: 1.1507716
+    yaw: 291.31772
+    note: "Auto gate (flood path \u2192 wall 94,3\xB0)"
+  - kit: BambooA
+    angle: 88.25
+    radius: 108.5
+    scale: 1.0276551
+    yaw: 144.13739
+    note: "Auto gate (flood path \u2192 wall 88,3\xB0)"
+  - kit: BambooA
+    angle: 220.5
+    radius: 108.5
+    scale: 1.1593103
+    yaw: 332.25543
+    note: "Auto gate (flood path \u2192 wall 220,5\xB0)"
+  - kit: BambooC
+    angle: 240.5
+    radius: 108.5
+    scale: 1.1003399
+    yaw: 302.22284
+    note: "Auto gate (flood path \u2192 wall 240,5\xB0)"
+  - kit: BambooC
+    angle: 74
+    radius: 108.5
+    scale: 1.0608988
+    yaw: 227.8742
+    note: "Auto gate (flood path \u2192 wall 74,0\xB0)"
+  - kit: BambooC
+    angle: 101
+    radius: 108.5
+    scale: 1.0604495
+    yaw: 54.050697
+    note: "Auto gate (flood path \u2192 wall 101,0\xB0)"
+  - kit: BambooC
+    angle: 112.25
+    radius: 108.5
+    scale: 1.1075181
+    yaw: 288.8425
+    note: "Auto gate (flood path \u2192 wall 112,3\xB0)"
+  - kit: BambooB
+    angle: 277
+    radius: 108.5
+    scale: 1.1354624
+    yaw: 9.214121
+    note: "Auto gate (flood path \u2192 wall 277,0\xB0)"
+  - kit: BambooA
+    angle: 82.25
+    radius: 108.5
+    scale: 1.0233462
+    yaw: 276.91577
+    note: "Auto gate (flood path \u2192 wall 82,3\xB0)"
+  - kit: BambooB
+    angle: 7.5
+    radius: 108.5
+    scale: 1.0471829
+    yaw: 166.80453
+    note: "Auto gate (flood path \u2192 wall 7,5\xB0)"
+  - kit: BambooA
+    angle: 11.5
+    radius: 108.5
+    scale: 1.0297183
+    yaw: 258.37155
+    note: "Auto gate (flood path \u2192 wall 11,5\xB0)"
+  - kit: BambooB
+    angle: 120.75
+    radius: 108.5
+    scale: 1.1424314
+    yaw: 47.06044
+    note: "Auto gate (flood path \u2192 wall 120,8\xB0)"
+  - kit: BambooC
+    angle: 176.75
+    radius: 108.5
+    scale: 1.0666252
+    yaw: 55.87834
+    note: "Auto gate (flood path \u2192 wall 176,8\xB0)"
+  - kit: BambooC
+    angle: 103
+    radius: 108.5
+    scale: 1.0920277
+    yaw: 95.62386
+    note: "Auto gate (flood path \u2192 wall 103,0\xB0)"
+  - kit: BambooB
+    angle: 275.25
+    radius: 108.5
+    scale: 1.1605132
+    yaw: 346.44138
+    note: "Auto gate (flood path \u2192 wall 275,3\xB0)"
+  - kit: BambooC
+    angle: 263
+    radius: 108.5
+    scale: 1.1937451
+    yaw: 356.14786
+    note: "Auto gate (flood path \u2192 wall 263,0\xB0)"
+  - kit: BambooC
+    angle: 110
+    radius: 108.5
+    scale: 1.0248914
+    yaw: 68.957146
+    note: "Auto gate (flood path \u2192 wall 110,0\xB0)"
+  - kit: BambooB
+    angle: 181.75
+    radius: 108.5
+    scale: 1.0431949
+    yaw: 277.91196
+    note: "Auto gate (flood path \u2192 wall 181,8\xB0)"
+  - kit: BambooB
+    angle: 13.5
+    radius: 108.5
+    scale: 1.1631018
+    yaw: 113.221405
+    note: "Auto gate (flood path \u2192 wall 13,5\xB0)"
+  - kit: BambooA
+    angle: 178.75
+    radius: 108.5
+    scale: 1.0947618
+    yaw: 305.89838
+    note: "Auto gate (flood path \u2192 wall 178,8\xB0)"
+  - kit: BambooB
+    angle: 174.5
+    radius: 108.5
+    scale: 1.1843467
+    yaw: 98.52433
+    note: "Auto gate (flood path \u2192 wall 174,5\xB0)"
+  - kit: BambooA
+    angle: 105.25
+    radius: 108.5
+    scale: 1.1298573
+    yaw: 127.11871
+    note: "Auto gate (flood path \u2192 wall 105,3\xB0)"
+  - kit: BambooA
+    angle: 261
+    radius: 108.5
+    scale: 1.1060404
+    yaw: 213.2415
+    note: "Auto gate (flood path \u2192 wall 261,0\xB0)"
+  - kit: BambooB
+    angle: 108
+    radius: 108.5
+    scale: 1.1684896
+    yaw: 348.8836
+    note: "Auto gate (flood path \u2192 wall 108,0\xB0)"
+  - kit: BambooC
+    angle: 265.25
+    radius: 108.5
+    scale: 1.0392027
+    yaw: 27.882912
+    note: "Auto gate (flood path \u2192 wall 265,3\xB0)"
+  - kit: BambooB
+    angle: 272.75
+    radius: 108.5
+    scale: 1.178261
+    yaw: 314.90872
+    note: "Auto gate (flood path \u2192 wall 272,8\xB0)"
+  - kit: BambooA
+    angle: 15.5
+    radius: 108.5
+    scale: 1.0577406
+    yaw: 53.281937
+    note: "Auto gate (flood path \u2192 wall 15,5\xB0)"
+  - kit: BambooC
+    angle: 24
+    radius: 108.5
+    scale: 1.1556611
+    yaw: 40.124695
+    note: "Auto gate (flood path \u2192 wall 24,0\xB0)"
+  - kit: BambooA
+    angle: 184.25
+    radius: 108.5
+    scale: 1.1097388
+    yaw: 335.74228
+    note: "Auto gate (flood path \u2192 wall 184,3\xB0)"
+  - kit: BambooC
+    angle: 160.5
+    radius: 108.5
+    scale: 1.0127398
+    yaw: 322.79318
+    note: "Auto gate (flood path \u2192 wall 160,5\xB0)"
+  - kit: BambooC
+    angle: 43
+    radius: 108.5
+    scale: 1.175369
+    yaw: 309.35394
+    note: "Auto gate (flood path \u2192 wall 43,0\xB0)"
+  - kit: BambooA
+    angle: 258.75
+    radius: 108.5
+    scale: 1.0125564
+    yaw: 193.8256
+    note: "Auto gate (flood path \u2192 wall 258,8\xB0)"
+  - kit: BambooC
+    angle: 46.25
+    radius: 108.5
+    scale: 1.1036698
+    yaw: 55.18051
+    note: "Auto gate (flood path \u2192 wall 46,3\xB0)"
+  - kit: BambooB
+    angle: 158.5
+    radius: 108.5
+    scale: 1.0608516
+    yaw: 291.29312
+    note: "Auto gate (flood path \u2192 wall 158,5\xB0)"
+  - kit: BambooB
+    angle: 186.75
+    radius: 108.5
+    scale: 1.1698133
+    yaw: 305.97052
+    note: "Auto gate (flood path \u2192 wall 186,8\xB0)"
+  - kit: BambooA
+    angle: 21.5
+    radius: 108.5
+    scale: 1.0705558
+    yaw: 310.19107
+    note: "Auto gate (flood path \u2192 wall 21,8\xB0)"
+  - kit: BambooC
+    angle: 54.5
+    radius: 108.5
+    scale: 1.1279013
+    yaw: 80.55851
+    note: "Auto gate (flood path \u2192 wall 54,5\xB0)"
+  - kit: BambooA
+    angle: 256.75
+    radius: 108.5
+    scale: 1.0569941
+    yaw: 8.910271
+    note: "Auto gate (flood path \u2192 wall 256,8\xB0)"
+  - kit: BambooC
+    angle: 189.25
+    radius: 108.5
+    scale: 1.1455005
+    yaw: 132.90851
+    note: "Auto gate (flood path \u2192 wall 189,3\xB0)"
+  - kit: BambooB
+    angle: 254.25
+    radius: 108.5
+    scale: 1.1704122
+    yaw: 161.80637
+    note: "Auto gate (flood path \u2192 wall 254,3\xB0)"
+  - kit: BambooB
+    angle: 191.5
+    radius: 108.5
+    scale: 1.0437484
+    yaw: 71.30706
+    note: "Auto gate (flood path \u2192 wall 191,3\xB0)"
+  - kit: BambooB
+    angle: 252.25
+    radius: 108.5
+    scale: 1.0015293
+    yaw: 332.52206
+    note: "Auto gate (flood path \u2192 wall 252,3\xB0)"
+  - kit: BambooB
+    angle: 193.75
+    radius: 108.5
+    scale: 1.1239032
+    yaw: 113.761925
+    note: "Auto gate (flood path \u2192 wall 193,8\xB0)"
+  - kit: BambooC
+    angle: 250
+    radius: 108.5
+    scale: 1.0724685
+    yaw: 118.562706
+    note: "Auto gate (flood path \u2192 wall 250,0\xB0)"
+  - kit: BambooB
+    angle: 195.75
+    radius: 108.5
+    scale: 1.0555849
+    yaw: 94.491974
+    note: "Auto gate (flood path \u2192 wall 195,5\xB0)"
+  - kit: BambooB
+    angle: 248.5
+    radius: 108.5
+    scale: 1.082738
+    yaw: 45.668476
+    note: "Auto gate (flood path \u2192 wall 248,5\xB0)"
+  - kit: BambooC
+    angle: 199.25
+    radius: 108.5
+    scale: 1.031067
+    yaw: 189.45459
+    note: "Auto gate (flood path \u2192 wall 199,3\xB0)"
+  - kit: BambooC
+    angle: 201.25
+    radius: 108.5
+    scale: 1.1221788
+    yaw: 212.06052
+    note: "Auto gate (flood path \u2192 wall 201,3\xB0)"
+  - kit: BambooC
+    angle: 242.25
+    radius: 110
+    scale: 0.98477334
+    yaw: 253.9933
+    note: "Auto gate r0.6 (flood path \u2192 wall 242,3\xB0)"
+  - kit: BambooC
+    angle: 210.5
+    radius: 107.5
+    scale: 0.9940951
+    yaw: 197.70374
+    note: "Auto gate r0.6 (flood path \u2192 wall 208,3\xB0)"
+  - kit: BambooC
+    angle: 66.75
+    radius: 105
+    scale: 1.0432029
+    yaw: 345.01868
+    note: "Auto gate r0.6 (flood path \u2192 wall 66,8\xB0)"
+  - kit: BambooC
+    angle: 197.5
+    radius: 110
+    scale: 1.0846405
+    yaw: 316.09628
+    note: "Auto gate r0.6 (flood path \u2192 wall 199,3\xB0)"
+  replaceProceduralBamboo: 1
+  bambooKits:
+  - BambooA
+  - BambooB
+  - BambooC
+  bambooScale: {x: 0.9, y: 1.15}
+  probeRadii:
+  - 0.73
+  - 0.6
+  probeHeights:
+  - 0
+  - 2.3
+  - 3.5
+  scanFrom: 85
+  scanTo: 120
+  scanAngleStep: 0.25

@@ -18,6 +18,38 @@ MonoBehaviour:
   nerikiriWiden: 0.45
   nerikiriStiffness: 120
   nerikiriDamping: 9
+  lotusRestSquash: 0.03
+  lotusLandSquash: 0.09
+  lotusImpactSpeed: 9
+  lotusWiden: 0.3
+  lotusStiffness: 70
+  lotusDamping: 6
+  dokukinokoGroundSpots:
+  - {x: -45.6, y: -71.4, z: 5.04, w: 1}
+  - {x: -31.2, y: -63.6, z: 3.3600001, w: 0.9}
+  - {x: -40.8, y: -64.6, z: 2.64, w: 0.7}
+  - {x: -44.8, y: -66.8, z: 2.64, w: 0.7}
+  - {x: -95.4, y: 26.6, z: 4.56, w: 1}
+  - {x: -92.8, y: 37, z: 3.3600001, w: 0.9}
+  - {x: -88.8, y: 30.4, z: 2.64, w: 0.7}
+  - {x: -90.2, y: 22.9, z: 2.64, w: 0.7}
+  - {x: 9.6, y: -72, z: 3.6000001, w: 0.9}
+  - {x: 16.8, y: -72.8, z: 1.6800001, w: 0.6}
+  dokukinokoSoilLayer: TL_V16_Soil
+  dokukinokoMossLayer: TL_V16_Moss
+  dokukinokoSoilMax: 0.95
+  dokukinokoMossMax: 0.4
+  dokukinokoMossRing: 1.7
+  dokukinokoEdgeNoise: 0.25
+  mochiTierMaxSize:
+  - 3.5
+  - 5.5
+  - 8
+  mochiTierHeightScale:
+  - 1
+  - 1.35
+  - 1.7
+  - 2.1
   mushroomSensePadding: 0.9
   mushroomBendAngle: 24
   mushroomBendSpeed: 5

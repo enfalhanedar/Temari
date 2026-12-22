@@ -1,26 +1,36 @@
 using UnityEngine;
 
 /// <summary>
-/// SE417 arenası: Nerikiri çiçeği top üstüne inince hafifçe basılır, yumuşak bir yayla toparlanır.
+/// SE417 arenası: yumuşak platform. Top üstüne inince görsel hafifçe basılır, yumuşak bir yayla toparlanır.
+/// Profiller: Nerikiri çiçekleri ve lotus platformları/yaprakları (değerler ArenaInteractivePropSettings'te).
 /// Yalnız görseldir: collider, zıplama ve hareket değişmez; MochiBounce gibi fırlatma yoktur.
-/// Çiçeğin collider objesine eklenir (Temari > SE417 > Interactive > Setup); visuals aynı çiçeğin LOD gövdeleridir
+/// Platformun collider objesine eklenir (Temari > SE417 > Interactive > Setup); visuals aynı objenin LOD gövdeleridir
 /// (pivot tabanda). Görseller Batching Static olmamalıdır (kurulum aracı kaldırır).
 /// </summary>
 [RequireComponent(typeof(Collider))]
 public class NerikiriSquash : MonoBehaviour
 {
+    public enum Profile { Nerikiri, Lotus }
+
     [SerializeField] ArenaInteractivePropSettings settings;
-    [Tooltip("Basılan görseller (aynı çiçeğin LOD gövdeleri).")]
+    [SerializeField] Profile profile = Profile.Nerikiri;
+    [Tooltip("Basılan görseller (aynı objenin LOD gövdeleri).")]
     [SerializeField] Transform[] visuals;
 
     Vector3[] baseScales;
     float squash, squashVelocity;
     float contactTimer;
-    Collider col;
+
+    bool Lotus => profile == Profile.Lotus;
+    float RestSquash => Lotus ? settings.lotusRestSquash : settings.nerikiriRestSquash;
+    float LandSquash => Lotus ? settings.lotusLandSquash : settings.nerikiriLandSquash;
+    float ImpactSpeed => Lotus ? settings.lotusImpactSpeed : settings.nerikiriImpactSpeed;
+    float Widen => Lotus ? settings.lotusWiden : settings.nerikiriWiden;
+    float Stiffness => Lotus ? settings.lotusStiffness : settings.nerikiriStiffness;
+    float Damping => Lotus ? settings.lotusDamping : settings.nerikiriDamping;
 
     void Awake()
     {
-        col = GetComponent<Collider>();
         if (visuals == null) visuals = new Transform[0];
         baseScales = new Vector3[visuals.Length];
         for (int i = 0; i < visuals.Length; i++) if (visuals[i] != null) baseScales[i] = visuals[i].localScale;
@@ -30,9 +40,9 @@ public class NerikiriSquash : MonoBehaviour
     void OnCollisionEnter(Collision c)
     {
         if (!OnTop(c, out TemariController temari)) return;
-        float impact = Mathf.Clamp01(-temari.PreStepVelocity.y / settings.nerikiriImpactSpeed);
+        float impact = Mathf.Clamp01(-temari.PreStepVelocity.y / ImpactSpeed);
         // İniş: yay, düşüş hızıyla orantılı bir basılma hızıyla tetiklenir.
-        squashVelocity += settings.nerikiriLandSquash * Mathf.Lerp(0.25f, 1f, impact) * Mathf.Sqrt(settings.nerikiriStiffness);
+        squashVelocity += LandSquash * Mathf.Lerp(0.25f, 1f, impact) * Mathf.Sqrt(Stiffness);
         contactTimer = 0.15f;
         enabled = true;
     }
@@ -62,8 +72,8 @@ public class NerikiriSquash : MonoBehaviour
         float dt = Mathf.Min(Time.deltaTime, 1f / 30f);   // oyun duraklayınca durur
         if (dt <= 0f) return;
         contactTimer -= dt;
-        float target = contactTimer > 0f ? settings.nerikiriRestSquash : 0f;
-        float accel = -settings.nerikiriStiffness * (squash - target) - settings.nerikiriDamping * squashVelocity;
+        float target = contactTimer > 0f ? RestSquash : 0f;
+        float accel = -Stiffness * (squash - target) - Damping * squashVelocity;
         squashVelocity += accel * dt;
         squash = Mathf.Clamp(squash + squashVelocity * dt, -0.12f, 0.35f);
 
@@ -79,7 +89,7 @@ public class NerikiriSquash : MonoBehaviour
 
     void Apply()
     {
-        float widen = 1f + squash * settings.nerikiriWiden;
+        float widen = 1f + squash * Widen;
         var k = new Vector3(widen, 1f - squash, widen);
         for (int i = 0; i < visuals.Length; i++)
             if (visuals[i] != null) visuals[i].localScale = Vector3.Scale(baseScales[i], k);

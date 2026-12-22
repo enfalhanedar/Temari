@@ -20,6 +20,35 @@ public class ArenaInteractivePropSettings : ScriptableObject
     [Min(1f)] public float nerikiriStiffness = 120f;
     [Min(0f)] public float nerikiriDamping = 9f;
 
+    [Header("Lotus platform ve yaprakları (NerikiriSquash, Lotus profili; yalnız görsel)")]
+    [Range(0f, 0.3f)] public float lotusRestSquash = 0.03f;
+    [Range(0f, 0.4f)] public float lotusLandSquash = 0.09f;
+    [Min(0.1f)] public float lotusImpactSpeed = 9f;
+    [Range(0f, 1f)] public float lotusWiden = 0.3f;
+    [Min(1f)] public float lotusStiffness = 70f;
+    [Tooltip("Nerikiri'den biraz daha düşük sönüm: suda yüzen yaprak gibi bir kez hafifçe salınır.")]
+    [Min(0f)] public float lotusDamping = 6f;
+
+    [Header("Dokukinoko zemini (Temari > SE417 > Interactive > Paint Dokukinoko Ground)")]
+    [Tooltip("x, z (dünya), yarıçap (m), güç (0-1). Çekirdek toprak, çevresi ölçülü yosun.")]
+    public Vector4[] dokukinokoGroundSpots = new Vector4[0];
+    public string dokukinokoSoilLayer = "TL_V16_Soil";
+    public string dokukinokoMossLayer = "TL_V16_Moss";
+    [Range(0f, 1f)] public float dokukinokoSoilMax = 0.95f;
+    [Range(0f, 1f)] public float dokukinokoMossMax = 0.4f;
+    [Tooltip("Yosun halkasının dış yarıçapı, çekirdek yarıçapının katı.")]
+    [Min(1f)] public float dokukinokoMossRing = 1.7f;
+    [Tooltip("Kenar düzensizliği (yarıçapın oranı).")]
+    [Range(0f, 0.5f)] public float dokukinokoEdgeNoise = 0.25f;
+
+    [Header("Mochi: boyuta bağlı zıplama (ArenaMochiSizeTier)")]
+    [Tooltip("Görselin yatay en büyük boyutu (m) eşikleri, küçükten büyüğe. Eşiğin altındaki ilk kademe kullanılır; " +
+             "hiçbirinin altında değilse son çarpan. Küçük mochi (≈2.2 m) referanstır, çarpanı 1.")]
+    public float[] mochiTierMaxSize = { 3.5f, 5.5f, 8f };
+    [Tooltip("Kademe çarpanları (PropSettings.mochiBounceHeight ve mochiHeldBounceHeight ile çarpılır). " +
+             "Eleman sayısı eşiklerden bir fazla olmalı.")]
+    public float[] mochiTierHeightScale = { 1f, 1.35f, 1.7f, 2.1f };
+
     [Header("Dokukinoko: algılama (tetikleyici; katı collider yok)")]
     [Tooltip("Mantar kümesinin yarıçapına eklenen algılama payı (m).")]
     [Min(0f)] public float mushroomSensePadding = 0.9f;

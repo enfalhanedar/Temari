@@ -357,6 +357,16 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
       - Şelale Bentendo ayrı obje (`ARC-BENTENDO_A__Waterfall`, ×1.8, kendi LOD/collider'ı). Kale collider'ında çiçek merdiveni açıklığı (`ARC-KEEP_A_COL_FlowerGate`). İkisi de botla geçildi.
       - `NerikiriSquash` (9 çiçek) ve `DokukinokoReactor` (38 küme; tetikleyici, katı collider yok, zehir yok): yalnız görsel. Ayar `Settings/Arena/ArenaInteractiveProps.asset`, kurulum **Temari > SE417 > Interactive > Setup Nerikiri and Dokukinoko**.
       - Top çapı testi (geçici, yalnız editör): **Temari > SE417 > Player Scale Test** A 1.46 / B 1.33 / C 1.20 m (`ArenaPlayerScaleTest.cs`, `ArenaPlayer` SessionState geçersiz kılması). Asset yazmaz. Kullanıcı seçince `ArenaPlayer.asset`'e işlenir ve araç silinir.
+  - **2026-12-22 keşif ve çevre iyileştirmesi (sahne ve TerrainData kaydedildi; elle oyun testi bekliyor, commit edilmedi, değerler geçici).** Rapor: `Temari_SE417_V16_review\kesif_20261222\RAPOR.md`; yedek `../Blender/backups/Unity_SE417_before_exploration_refine_20261222_002723/`.
+    - **Temari > SE417 > Align Colliders And LODs** (`ArenaTransformAlignTool`): elle taşınan objelerin collider/LOD'larını önizlemeyle hizalar. Mağara collider'ı alçaltılmış kopya mesh'te (`Art/Arena/ManualEdits`).
+    - Boyuta bağlı mochi: `ArenaMochiSizeTier` + paylaşılan kanca `MochiBounce.HeightScale` (varsayılan 1; Level01 regresyonu temiz). Kademeler ×1 / 1.35 / 1.7 / 2.1.
+    - Lotus platformları `NerikiriSquash` Lotus profiliyle yalnız görsel esniyor. West quay.003'e eksik collider eklendi. Chabatake .02–.04 kapatıldı.
+    - Dokukinoko zemini **Temari > SE417 > Interactive > Paint Dokukinoko Ground** ile boyandı (Apply V16 Surface'tan sonra yeniden çalıştırılır). Üçüncü küme ve süs taşları senkron dışı `SE417_ManualDressing` kökünde.
+    - Onay bekleyen planlar (uygulanmadı): Skyblock boşlukları, bozulan 7 toplanabilir. LOD'da değişiklik gerekmedi.
+  - **2026-12-22 doğal sınırlar (sahne kaydedildi; görsel onay ve elle oyun testi bekliyor, commit edilmedi).** Rapor: `Temari_SE417_V16_review\sinir_20261222\RAPOR.md`; yedek `../Blender/backups/Unity_SE417_before_boundaries_20261222_010001/`.
+    - `SE417_ManualDressing/Boundary` (195 obje, senkron dışı): Tripo kaya sırtı, sakura ve `P3_Grove_01`'den kesilen bambu kümeleri (`Prefabs/Arena/Boundary`, LOD + dışbükey `_COL`). 27 köşeli `Arena_Perimeter/Boundary/Bamboo_*` kapatıldı, silinmedi.
+    - Liste `Settings/Arena/ArenaBoundaryDressing.asset`. Araçlar **Temari > SE417 > Boundary** (Rebuild, Validate; Validate bağlantı testi de yapar). Sınır değişince Validate çalıştırılır.
+    - Sonuç: 0,73 ve 0,60 m topla bağlantı testinde duvara yol yok; Play Mode botu 99 açıda 0 duvar teması. `Arena_SafetyWall_COL` yedek olarak duruyor. TerrainData değişmedi.
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,

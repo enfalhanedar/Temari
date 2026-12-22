@@ -23,6 +23,15 @@ public class MochiBounce : MonoBehaviour
     /// <summary>Top fırlatıldığında; değer, çıkış hızı (m/s).</summary>
     public event Action<float> Bounced;
 
+    /// <summary>
+    /// İsteğe bağlı kanca (SE417 arenası, ArenaMochiSizeTier): zıplama yüksekliği çarpanı. Varsayılan 1;
+    /// kimse ayarlamazsa davranış değişmez (Level01).
+    /// </summary>
+    public float HeightScale { get; set; } = 1f;
+
+    /// <summary>Ezilen görsel (salt okunur; boyut ölçümü için).</summary>
+    public Transform Visual => visual != null ? visual : transform;
+
     Collider col;
     Vector3 baseScale;
     float squash, squashVelocity;   // 0 = normal, + = basık
@@ -47,7 +56,7 @@ public class MochiBounce : MonoBehaviour
         // Yalnızca üstten: topun merkezi mochi'nin üst yüzeyinin üstünde olmalı (yandan çarpınca sekmez).
         if (temari.transform.position.y < col.bounds.max.y + 0.15f) return;
 
-        float height = TemariInput.JumpHeld ? settings.mochiHeldBounceHeight : settings.mochiBounceHeight;
+        float height = (TemariInput.JumpHeld ? settings.mochiHeldBounceHeight : settings.mochiBounceHeight) * HeightScale;
         // Yükseliş yerçekimi çarpanı varsa (SE417 arenası) hız ona göre artar; tepe yüksekliği aynı kalır.
         float up = temari.LaunchSpeedFor(height);
         Vector3 v = temari.CurrentVelocity;
