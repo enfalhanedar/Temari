@@ -238,6 +238,7 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
     string MissingGoals()
     {
         bool score = ScoreGoalMet, recipe = RecipeGoalMet;
+        if (!Preset.requireRecipe) return score ? "Score goal met, but not served in time" : "Score goal not reached";
         if (score && recipe) return "Goals met, but the order wasn't served";
         if (!score && !recipe) return "Score goal and order not finished";
         return score ? "Order not finished" : "Score goal not reached";
@@ -266,7 +267,8 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
                 title = timeUp ? "Time's Up!" : "Out of Hearts";
                 subtitle = $"{Preset.displayName} · {MissingGoals()}";
                 stats = $"<size=135%>Score  <b>{Score}</b> / {Preset.targetScore}</size>\n" +
-                        $"Order {OrderHave()}/{OrderTotal()}   ·   Treasures {CollectiblesFound}/{CollectiblesTotal}   ·   Rare {RareFound}/{RareTotal}";
+                        (Preset.requireRecipe ? $"Order {OrderHave()}/{OrderTotal()}" : $"Ingredients {OrderHave()}/{OrderTotal()}") +
+                        $"   ·   Treasures {CollectiblesFound}/{CollectiblesTotal}   ·   Rare {RareFound}/{RareTotal}";
                 return true;
         }
         return false;

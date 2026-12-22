@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7839726092671b54d8c64456ea0716fd, type: 3}
   m_Name: ShrimpTemari_Arena
   m_EditorClassIdentifier: 
-  dishName: Shrimp Temari
+  dishName: Bonus Toppings
   timeLimit: 150
   dishPrefab: {fileID: 1859217904252295234, guid: fcb9ce64560bd9849a3e3b0cc3faf6da, type: 3}
   ingredients:

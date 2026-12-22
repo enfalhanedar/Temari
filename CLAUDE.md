@@ -53,7 +53,7 @@ Her level bir sipariş fişiyle başlar. Oyuncu fişteki malzemeleri toplar; tar
 - **Challenge:** bağımsız, tekrar oynanabilir açık arenalar: serbest keşif, malzeme toplama, momentum ve düşmandan kaçış. Easy, Normal, Hard ve Impossible zorluk preset'leri vardır. Zorluk ayarları Adventure'dan yalıtılmıştır.
   - İlk Challenge arenası `SE417_OpenArena`'dır.
   - **Toplanabilir ve topping yönü (2026-12-22 onaylandı; hedeftir, henüz uygulanmadı).** Ayrıntı [`SE417_ARENA.md`](SE417_ARENA.md) "Challenge collectibles and Temari toppings".
-    - Kazanma skora dayanır; zorunlu tarif ya da malzeme yoktur.
+    - Kazanma skora dayanır; zorunlu tarif ya da malzeme yoktur. **Uygulandı (2026-12-22, commit edilmedi):** dört preset'te `requireRecipe` kapalı. Challenge metinleri buna göre değişti (fiş "BONUS", mühür "PLATE OPEN"). Testler `SE417_ARENA.md` "Score-only victory"de.
     - Malzemeler puan verir ve Temari'yi süsler. Görsel kapasite dolsa da puan vermeye devam eder.
     - Yerleşim bölgelidir: üst yüzey, alt yüzey, kuşak, üst kutup ve karşı kutup. Bölge doluysa karşıdaki uyumlu yüzey seçilir.
     - Üç katman vardır: pirinç, yüzey topping'leri ve garnitür. Uyumlu garnitür topping'in üstüne oturabilir.

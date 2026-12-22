@@ -19,7 +19,7 @@ MonoBehaviour:
     timeLimit: 300
     hearts: 6
     targetScore: 150
-    requireRecipe: 1
+    requireRecipe: 0
     maxWasabi: 5
     wasabiSpeed: 0.85
     wasabiSight: 0.8
@@ -39,7 +39,7 @@ MonoBehaviour:
     timeLimit: 240
     hearts: 5
     targetScore: 300
-    requireRecipe: 1
+    requireRecipe: 0
     maxWasabi: 8
     wasabiSpeed: 1
     wasabiSight: 1
@@ -59,7 +59,7 @@ MonoBehaviour:
     timeLimit: 200
     hearts: 4
     targetScore: 500
-    requireRecipe: 1
+    requireRecipe: 0
     maxWasabi: 12
     wasabiSpeed: 1.2
     wasabiSight: 1.2
@@ -79,7 +79,7 @@ MonoBehaviour:
     timeLimit: 160
     hearts: 3
     targetScore: 750
-    requireRecipe: 1
+    requireRecipe: 0
     maxWasabi: 18
     wasabiSpeed: 1.35
     wasabiSight: 1.4

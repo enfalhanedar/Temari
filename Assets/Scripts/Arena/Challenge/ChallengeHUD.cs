@@ -72,6 +72,8 @@ public class ChallengeHUD : MonoBehaviour
         effectsText = Text(root, "Effects", new Vector2(1f, 1f), new Vector2(-36f, below - 36f), 20f, theme.bodyFont, theme.paper);
         effectsText.richText = true;
 
+        if (!challenge.Preset.requireRecipe) RelabelOrderSlip();
+
         challenge.ScoreChanged += OnScoreChanged;
         challenge.GoalsMet += Refresh;
         challenge.GoalsMet += OnGoalsMet;
@@ -102,6 +104,20 @@ public class ChallengeHUD : MonoBehaviour
     {
         bannerText.text = text;
         bannerTimer = bannerSeconds;
+    }
+
+    /// <summary>
+    /// Skor yetince kazanılan oturumda (requireRecipe kapalı) ortak sipariş fişi zorunlu görünmesin:
+    /// başlık "BONUS" olur, tabak açılınca vurulan mühür "PLATE OPEN" der. Fişin kendisi ve OrderSlipView değişmez.
+    /// </summary>
+    void RelabelOrderSlip()
+    {
+        OrderSlipView slip = FindObjectOfType<OrderSlipView>(true);
+        if (slip == null) return;
+        Transform title = slip.transform.Find("Title");
+        if (title != null && title.TryGetComponent(out TMP_Text t)) t.text = "BONUS";
+        Transform seal = slip.transform.Find("Hanko/Text");
+        if (seal != null && seal.TryGetComponent(out TMP_Text s)) s.text = "PLATE\nOPEN";
     }
 
     void OnScoreGoal() { if (!challenge.RecipeGoalMet) Banner("Score goal reached!"); }
@@ -206,7 +222,7 @@ public class ChallengeHUD : MonoBehaviour
         // Sipariş sayısı fişte durur; burada yalnız hazineler ya da teslim çağrısı.
         OrderManager order = OrderManager.Instance;
         bool ready = order != null && order.IsComplete;
-        goalText.text = ready ? "Plate open: serve the order!" : $"Treasures {challenge.CollectiblesFound}/{challenge.CollectiblesTotal}   ·   Rare {challenge.RareFound}/{challenge.RareTotal}";
+        goalText.text = ready ? (p.requireRecipe ? "Plate open: serve the order!" : "Plate open: roll onto it to serve!") : $"Treasures {challenge.CollectiblesFound}/{challenge.CollectiblesTotal}   ·   Rare {challenge.RareFound}/{challenge.RareTotal}";
         goalText.color = ready ? skin.vermilion : new Color(skin.ink.r, skin.ink.g, skin.ink.b, 0.88f);
         goalText.fontStyle = ready ? FontStyles.Bold : FontStyles.Normal;
     }

@@ -39,7 +39,7 @@ Temari Challenge is a **momentum-driven Japanese fantasy playground**.
 
 ## Challenge collectibles and Temari toppings (design direction, approved 2026-12-22)
 
-These are **approved design goals, not implemented features**. The current build still uses the recipe/ingredient + score victory rule (see "Victory rules (tested)"). Implementation starts only on the user's go-ahead.
+These are **approved design goals, not implemented features**, except score-only victory (implemented 2026-12-22, see "Score-only victory"). The topping system starts only on the user's go-ahead.
 
 **Reference aesthetic:** elegant, colourful Japanese temari sushi with carefully arranged toppings. Never random objects stuck to a ball.
 
@@ -1485,6 +1485,34 @@ Each point lists its position (x, z).
 - Impossible hunters chase at 7.0 m/s. The ball's arena max is 9 m/s and boost 13 m/s.
 - NavMesh build is synchronous (up to about 0.6 s hitch, hidden behind the intro). Async building was not added.
 - Not tested: manual keyboard play, a build, the full-game `MainMenu` → Challenge path (it uses the same `ChallengeLaunch.Begin`).
+
+## Score-only victory (2026-12-22, not committed)
+
+- **Rule:** `requireRecipe` is off on all four presets (`Settings/Arena/Challenge.asset`; `ResetToDefaults` and the field default match). The score goal alone opens the castle plate (existing `ChallengeManager.AddScore` → `OrderManager.CompleteForTesting` path); delivery then wins.
+  - Ingredients stay optional score sources (`ingredientScore` 30). Collection, ball toppings, scoring, bonuses, timers, hearts and difficulty values are unchanged.
+- **Text (Challenge only):**
+  - Arena recipe `Data/Arena/ShrimpTemari_Arena.asset` is titled "Bonus Toppings".
+  - `ChallengeHUD.RelabelOrderSlip` changes the shared slip at runtime: header "BONUS", stamp "PLATE OPEN". `OrderSlipView` and the scene are unchanged.
+  - Score card: "Plate open: roll onto it to serve!".
+  - Results on a loss: "Score goal not reached" / "Score goal met, but not served in time", and "Ingredients x/3" instead of "Order".
+  - `Tutorial_Challenge.asset`: intro step and hint "Toppings" (ingredients add bonus points), the score objective, Help goal and serve note. The Help "order" requirement was removed.
+  - With `requireRecipe` on, the code paths show the old texts.
+- **Tests (Unity MCP, Play Mode, Normal, target 300, launched from `SE417_MainMenu`).** Pickups were triggered through their own trigger handlers, and the ball was moved onto the plate trigger:
+
+  | Case | Score | Ingredients | Result |
+  |---|---|---|---|
+  | No points, ball on plate | 0 | 0/3 | Plate closed, no win |
+  | All ingredients, low score | 90 | 3/3 | Plate closed, no win |
+  | All ingredients + treasures | 320 | 3/3 | Plate opened, won |
+  | Zero ingredients | 410 | 0/3 | Plate opened, won |
+  | Partial ingredients | 315 | 1/3 | Plate opened, won |
+  | Time-out below target | 90 | 3/3 | Lost: "Time's Up! · Score goal not reached" |
+
+  - All three toppings appeared on the ball when collected.
+  - Level01 regression: 2/3 ingredients kept the plate closed with the ball on it; 3/3 opened it and won. The slip still reads ORDER / ORDER READY.
+  - Console clean.
+- **Not tested:** real keyboard play, Level02 (it has no Challenge components and its recipe is unchanged), and the builds.
+- **Backup:** `../Blender/backups/Unity_SE417_before_score_only_20261222_105145/`.
 
 ## Status
 

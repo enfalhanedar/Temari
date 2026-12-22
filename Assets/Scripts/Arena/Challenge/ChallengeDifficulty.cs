@@ -35,8 +35,9 @@ public class ChallengeDifficultyPreset
     [Header("Hedefler")]
     [Tooltip("Tabağın açılması için gereken skor (skor hedefi). 0 = yok.")]
     [Min(0)] public int targetScore = 300;
-    [Tooltip("Tabağın açılması için tarifin (sipariş fişi) tamamlanması gerekir mi (toplama hedefi)?")]
-    public bool requireRecipe = true;
+    [Tooltip("Tabağın açılması için tarifin (sipariş fişi) tamamlanması gerekir mi (toplama hedefi)? " +
+             "Kapalı (2026-12-22 tasarım kararı): yalnız skor hedefi tabağı açar; malzemeler isteğe bağlı puan kaynağıdır.")]
+    public bool requireRecipe = false;
 
     [Header("Düşmanlar")]
     [Tooltip("Bu zorlukta en fazla kaç wasabi doğar (spawn noktaları sırasıyla). Noktanın kendi en düşük zorluğu da geçerlidir.")]
