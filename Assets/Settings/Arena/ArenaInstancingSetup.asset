@@ -1,0 +1,124 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 11230719308873f459556541643ff161, type: 3}
+  m_Name: ArenaInstancingSetup
+  m_EditorClassIdentifier: 
+  minInstances: 5
+  groups:
+  - name: G1_ArenaTripo
+    enabled: 1
+    note: 
+    useArenaCopies: 0
+    meshes:
+    - {fileID: 4300000, guid: 30466b8830be03547ab41fd876c86ff3, type: 2}
+    - {fileID: 4300000, guid: 68cec68ce5137cb429cc1452928e3986, type: 2}
+    - {fileID: 4300000, guid: 552168c541ceeaa44be183f7e54c079d, type: 2}
+    - {fileID: 4300000, guid: 7e65934537da4be41bc23b87209e0006, type: 2}
+    - {fileID: 4300000, guid: 1d00d24d724a0c64297aaa408d06822f, type: 2}
+    - {fileID: 4300000, guid: 8bebbecddd025e2419016f4f68aa41fe, type: 2}
+    - {fileID: 4300000, guid: e393b577c6d17a24caea1e9a06e22abf, type: 2}
+    - {fileID: 4300000, guid: 79e4d131f02db094e856ee60b9ec5f7e, type: 2}
+    - {fileID: 4300000, guid: 0bff5eb630c23f24bae6f01ca0212044, type: 2}
+    - {fileID: 4300000, guid: 2200fcd2f618edf49a24db0fe3f83474, type: 2}
+    - {fileID: 4300000, guid: 5bcbf76dcfa7eb740935bd89fad89c85, type: 2}
+    - {fileID: 4300000, guid: b894472fa5ef599498bf6f05072a4ba0, type: 2}
+    - {fileID: 4300000, guid: 62d322b52fbee7644880de2952a1a29c, type: 2}
+    - {fileID: 4300000, guid: af73fa91de0de9e48989e7ad21a3492d, type: 2}
+    - {fileID: 4300000, guid: 491c9f3f254c6f4449f60a4c5cd06fae, type: 2}
+    - {fileID: 4300000, guid: 81893de0b4207a2409af7a4c1d9dd1b9, type: 2}
+    - {fileID: 4300000, guid: 6dadb26a5b191f54d8f2d4d2ddb07b6d, type: 2}
+    - {fileID: 4300000, guid: e192f3a20aef94f49ad226d6f4a0fb07, type: 2}
+    - {fileID: 4300000, guid: ce2ef8973e85941488401d8ab6dbe6eb, type: 2}
+    - {fileID: 4300000, guid: 3bd31e35cfc0dbb4db5d1c434dcbb85b, type: 2}
+    - {fileID: 4300000, guid: 15b68a0af34188e4d872defcf8d12dd4, type: 2}
+    - {fileID: 4300000, guid: cd99bd19624742742aa66d8dae967842, type: 2}
+    - {fileID: 4300000, guid: fb6ba71e9fe0205439572b089f4d8319, type: 2}
+    - {fileID: 4300000, guid: 8314e9ede3b5ace49aab9be0231b8c79, type: 2}
+    - {fileID: 4300000, guid: a2b4bb7af4797a34b9db2678b7487cc4, type: 2}
+    - {fileID: 4300000, guid: ecadcb9c73e6c7d439063b29c1c44110, type: 2}
+    - {fileID: 4300000, guid: 2f83a74311bc03d4985881a6269df703, type: 2}
+    - {fileID: 4300000, guid: e1be6e3e795cb4c4798163e31b3dcb29, type: 2}
+    - {fileID: 4300000, guid: 8d07c6fb81e4f274daf040a188d04676, type: 2}
+    - {fileID: 4300000, guid: a1fe5c75e85c4af4da94149d36255dd8, type: 2}
+    - {fileID: 4300000, guid: e2f09f68e7cff1a478fce5a5fd74c342, type: 2}
+    - {fileID: 4300000, guid: 2bd89872fe3903b439af137acdcf6d35, type: 2}
+    - {fileID: 4300000, guid: 6dc75733ef0e4c447ae97db21c59df57, type: 2}
+  - name: G2_SakuraFoliage
+    enabled: 0
+    note: "Temari/Foliage kart titre\u015Fimini nesne uzay\u0131nda ekler; instancing'de
+      titre\u015Fim a\u011Fa\xE7 \xF6l\xE7e\u011Fiyle (0,21\u20131,37) k\xFC\xE7\xFCl\xFCr.
+      G\xF6r\xFCn\xFCm korunmas\u0131 i\xE7in static batching'de b\u0131rak\u0131ld\u0131
+      (P6, 2026-12-23)."
+    useArenaCopies: 0
+    meshes:
+    - {fileID: 2944634834508903899, guid: 079f14fc29f0ffb418a75f58b57d4039, type: 3}
+    - {fileID: 5133495127690826252, guid: 079f14fc29f0ffb418a75f58b57d4039, type: 3}
+    - {fileID: 8564115060815494986, guid: 079f14fc29f0ffb418a75f58b57d4039, type: 3}
+    - {fileID: -6998647059773175766, guid: 079f14fc29f0ffb418a75f58b57d4039, type: 3}
+    - {fileID: 160490160964505718, guid: 079f14fc29f0ffb418a75f58b57d4039, type: 3}
+    - {fileID: 883797546749225362, guid: 079f14fc29f0ffb418a75f58b57d4039, type: 3}
+    - {fileID: -4869345216630791918, guid: 079f14fc29f0ffb418a75f58b57d4039, type: 3}
+    - {fileID: 4300000, guid: 6892ecc39c5a1664eb09e372eb37ef60, type: 2}
+    - {fileID: 4300000, guid: 630672a84c39a434988479f02ba0919b, type: 2}
+  - name: G3_Level01SharedMaterials
+    enabled: 1
+    note: 
+    useArenaCopies: 1
+    meshes:
+    - {fileID: 8112925455091176845, guid: 07efe4bd927e62a48be180323f81d6e1, type: 3}
+    - {fileID: -6580771284772765699, guid: 07efe4bd927e62a48be180323f81d6e1, type: 3}
+    - {fileID: -1718826137904054921, guid: 07efe4bd927e62a48be180323f81d6e1, type: 3}
+    - {fileID: -6854837674136504851, guid: 07efe4bd927e62a48be180323f81d6e1, type: 3}
+    - {fileID: 3485629746525985348, guid: 07efe4bd927e62a48be180323f81d6e1, type: 3}
+    - {fileID: 4300000, guid: e5f5d1d38d7d73b49befed94d426b4fe, type: 2}
+    - {fileID: 4300000, guid: 3d82a1f695fdc184d922e78a2735dbe6, type: 2}
+    - {fileID: 4300000, guid: 66e951441a14b1c4ebc7918724778dac, type: 2}
+    - {fileID: 4300000, guid: 603f6cb5547d903458a89e66ec9df33a, type: 2}
+    - {fileID: 4300000, guid: 307dd72bc685e9044b37d6d2b4ad9290, type: 2}
+    - {fileID: 4300000, guid: f05e62aec5387ae4f8064431dec6ed07, type: 2}
+    - {fileID: 4300000, guid: 0302ffbc3f57f47428c2f8f6ecc5f02a, type: 2}
+    - {fileID: 4300000, guid: a4b4d9a31f111fc48a7fb19d389e3d87, type: 2}
+    - {fileID: 4300000, guid: 70331759795e9184eb0c59c72e78290b, type: 2}
+    - {fileID: 4300000, guid: 443897923aab4fe468634cb0a6b925bc, type: 2}
+    - {fileID: 4300000, guid: a7f2e968f85daba4e9cc16d1ca6eb4f6, type: 2}
+    - {fileID: 4300000, guid: 645d1c8d75c36df40a6aa788bb7736cb, type: 2}
+    - {fileID: 4300000, guid: cd62c493f83518a4fa02e99fc7444212, type: 2}
+    - {fileID: 4300000, guid: 09df3ded9b937bc4ca59a2ce44626ebc, type: 2}
+    - {fileID: 4300000, guid: f6f8035aef3de4f40891c6889f92f3c1, type: 2}
+    - {fileID: 4300000, guid: f1cecbb8532ba364e829d2b22ee22d60, type: 2}
+    - {fileID: 4300000, guid: a74dae7979fc260488359976405b297d, type: 2}
+    - {fileID: 4300000, guid: a484ee529308cec4c99e34353296c78b, type: 2}
+    - {fileID: 4300000, guid: d254d6048be573a4dbe55d9e907aa085, type: 2}
+    - {fileID: 4300000, guid: 514e8823421c07a4d8a5d13f3b29dbd3, type: 2}
+    - {fileID: 4300000, guid: 31cb5a0e2fb02fc43afe253cc69a25cd, type: 2}
+    - {fileID: 4300000, guid: 72f9fd58e11b41447a3020bef808acb2, type: 2}
+    - {fileID: 4300000, guid: 597e2267958204c43809ee2e16495059, type: 2}
+    - {fileID: 4300000, guid: c2a00db556cf5834fbce59540fc45d66, type: 2}
+    - {fileID: 4300000, guid: bd4eb015602fb714f933fd124d41c7c9, type: 2}
+    - {fileID: 4300000, guid: dbcfec9ad845ef448871e0e65ddba09b, type: 2}
+    - {fileID: 4300000, guid: d1871c6c08171814da25a909e0ea7046, type: 2}
+    - {fileID: 4300000, guid: 8058fd05ace513c4c92930b5416a6c82, type: 2}
+  materialCopies:
+  - source: {fileID: 2100000, guid: 36f4c00fb3ddd8f4fa52256efa50483c, type: 2}
+    arenaCopy: {fileID: 2100000, guid: c21244b955f15c7478fa8f0fd445f860, type: 2}
+  - source: {fileID: 2100000, guid: 48a6665e6563b1649b5bdac736bfab38, type: 2}
+    arenaCopy: {fileID: 2100000, guid: 1b519c540cd23874da91c0f2d8f2741f, type: 2}
+  - source: {fileID: 2100000, guid: 0d1385707e17e2b48877a8fefb4eaefd, type: 2}
+    arenaCopy: {fileID: 2100000, guid: 58513b7924e0b01439d59d4742ad7ac3, type: 2}
+  copyFolder: Assets/Art/Arena/Materials/Instanced
+  instancingFolders:
+  - Assets/Art/Arena/BlenderEdits/Materials
+  - Assets/Art/Arena/Materials/Instanced
+  prefabs:
+  - {fileID: 5543872174337027057, guid: 485c9659f789deb4fa54aa1f30b721c8, type: 3}
+  - {fileID: 6481129382972185898, guid: 6141ff436e0141746a42d86cf95d4a59, type: 3}
+  - {fileID: 3377345241836202778, guid: d4d466d87fb0c85499df99ca3c6b9d60, type: 3}

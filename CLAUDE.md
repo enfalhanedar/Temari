@@ -213,6 +213,11 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
 - **Arena yol ağı bake'i (P5):** arena NavMesh'i `Assets/Data/Arena/Navigation/SE417_OpenArena_NavMesh.asset`'ten yüklenir; arena wasabi ayarları (`Settings/Arena/Wasabi`, `navBake`) ona bağlıdır. Level01 ve Level02'de bake yoktur.
   - Arenanın yürünebilir geometrisi değişince (Apply Blender Edits, collider taşıma/açma/kapama, Boundary değişikliği, terrain, wasabi yol ayarları ya da Unity sürümü) sahne kaydedilip **Temari > SE417 > Navigation > Rebake Arena NavMesh**, ardından **Validate Arena NavMesh Bake** çalıştırılır. Validate "EŞDEĞER" ve 18/18 vermelidir.
   - Bake eskiyse oyun bozulmaz: parmak izi uyuşmaz, Console'a uyarı düşer ve ağ eskisi gibi çalışma anında üretilir (yalnız yükleme yavaşlar).
+- **Arena tekrarlanan mesh instancing'i (P6):** çok kez kullanılan arena mesh'leri static batching yerine GPU instancing ile çizilir. Liste `Settings/Arena/ArenaInstancingSetup.asset`; araç **Temari > SE417 > Rendering > Apply / Validate Repeated Mesh Instancing**.
+  - Yalnız `BatchingStatic` kaldırılır; diğer statik bayraklar, LOD, collider ve transform aynı kalır. Instancing yalnız arena materyallerinde açılır.
+  - Level01 ile paylaşılan `KM_Bamboo`, `AM_BambooLeaf`, `KM_SakuraBark` değiştirilmez; arenada birebir kopyaları (`Art/Arena/Materials/Instanced/*_ArenaInstanced`) kullanılır. Sınır bambu prefab'ları da kopyaları kullanır.
+  - Sakura yaprak kartları (G2) bilerek static batching'de kalır: `Temari/Foliage` kart titreşimini nesne uzayında eklediği için instancing'de titreşim ağaç ölçeğiyle küçülür.
+  - **Apply Blender Edits, Rebuild Boundary Dressing ya da Build Bamboo Clump Prefabs'tan sonra** Apply Repeated Mesh Instancing yeniden çalıştırılır, sahne kaydedilir ve Validate "SONUÇ: tamam" vermelidir (bu araçlar yeni objelere `BatchingStatic` ve Level01 materyalini yazabilir). Validate, listede olmayan yeni tekrarlanan mesh'leri de raporlar.
 
 ## Güncel durum (2026-12-23)
 
@@ -418,7 +423,14 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Fix C (kullanıcı onayladı): arenada yol ağı `ChallengeManager.Start` sonunda bir kez kurulur (`WasabiNavigator.EnsureNavMesh`; sonraki Start'lar yeniden kurmaz). Bütün Awake'ler bitmiş, hiçbir Update çalışmamıştır; doğrudan açılış, menü ve Retry aynı ağı görür. Parmak izi gevşetilmedi. Level01/02'de Start aynı yoldan kurar.
     - Standalone A/B (medyan, Fix C, yükleme başına): bake 48/48 yüklemede kullanıldı (menüden 12/12). NavMesh: menüden açılış 334 → 7 ms, Retry 373–375 → 8 ms, soğuk açılış 174 → 26 ms.
     - Ertelenen teknik borç: TD1 (yol ağında 64 toplanabilir deliği) ve TD2 (`WasabiSpawn_00` zemin ışını, bugün oluşmuyor) `CODE_REVIEW_TRACKER.md`'de.
-    - Açık: boş `Assets/P5Diagnostics_TEMP` klasörü (geçici ölçüm aracından kaldı) Unity'den silinecek.
+    - Açık (P5 kaynaklı, yalnız editör): Play Mode'dan çıkışta "Removed 1 instance of leaked navmesh data" uyarısı. Bake asset'i Play Mode bitişinde kaldırılmıyor, Unity kendisi kaldırıyor; build'i ve oynanışı etkilemiyor. Düzeltme önerildi, uygulanmadı (P6 raporu).
+  - **2026-12-23 P6 arena tekrarlanan mesh instancing'i (kullanıcı G1 + G3 olarak onayladı ve yerelde commit edildi, push yok; elle oyun testi bekliyor).** Rapor: `D:\Temari_Builds\PerfBaseline_20261223\P6_RESULTS.md`; yedek `../Blender/backups/Unity_before_p6_instancing_20261223_221225/`. Kural: "SE417 işbirliği" › "Arena tekrarlanan mesh instancing'i".
+    - G1 (arena Tripo, 873 renderer) ve G3 (Level01 materyalli bambu/sakura gövdesi, 710 renderer; arenaya özel materyal kopyalarıyla) uygulandı. G2 (sakura kartları, 207 renderer) **bilerek hariç tutuldu** (başarısız bir uygulama değil): mevcut yaprak titreşimini ve Adventure ile paylaşılan `Temari/Foliage` shader'ını korumak için static batching'de kalır.
+    - Unity MCP ile doğrulandı: grup bazlı görüntü karşılaştırması (G1 ve G3 aynı), P5 bake geçerli (EŞDEĞER, 18/18, 36 rota aynı), Level01/Level02 dosyaları değişmedi.
+    - Standalone (Development, Medium, 1280×720, 3+3 dönüşümlü): Mesh Memory 351 → 234 MB, Gfx 587 → 484 MB, build 666 → 558 MB, batch −9…−23 %, SetPass −8…−21 %; kare süresi ölçülebilir biçimde değişmedi.
+    - **Doğrulanmadı:** Blender senkron sandbox testi (bu makinenin senkron ayarı eski v04 çıktısını gösteriyor; yalnız kuru çalıştırma yapıldı: 0 materyal, 0 mesh ataması). Bir sonraki gerçek senkrondan sonra Apply + Validate Repeated Mesh Instancing çalıştırılmalı.
+    - **Bekliyor:** elle oyun testi.
+    - Açık: boş `Assets/P6Diagnostics_TEMP` klasörü (geçici ölçüm aracından kaldı, commit'e girmedi) Unity'den silinecek.
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,
