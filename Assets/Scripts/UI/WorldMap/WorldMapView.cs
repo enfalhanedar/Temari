@@ -256,7 +256,9 @@ public class WorldMapView : MonoBehaviour
         cb.normalColor = Color.white; cb.highlightedColor = Color.white; cb.selectedColor = Color.white;
         cb.pressedColor = new Color(0.9f, 0.86f, 0.8f);
         n.button.colors = cb;
-        ReverieUi.SelectOnHover(n.button);
+        // Düğümlerde "üstüne gelince seç" yok: seçim bölüm kartını değiştirir. Fare Play'e giderken başka bir düğümün
+        // üstünden geçince kart o bölüme geçiyordu (açıksa yanlış bölüm yükleniyor, kilitliyse Play "Locked" olup
+        // tıklanmıyordu). Fare tıklayarak, klavye ok tuşlarıyla seçer (Update EventSystem seçimini izler).
         n.button.onClick.AddListener(() =>
         {
             int i = nodes.IndexOf(n);
