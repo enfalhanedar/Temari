@@ -942,7 +942,13 @@ public static class KitchenSetupTool
     {
         var so = new SerializedObject(target);
         SerializedProperty p = so.FindProperty(field);
-        if (p == null) return;
+        if (p == null || p.propertyType != SerializedPropertyType.ObjectReference)
+        {
+            // Sessizce geçme: referans boş kalırsa hata ancak oyunda çıkar.
+            Debug.LogError($"Build Level: {target.GetType().Name} üzerinde '{field}' adlı nesne referansı alanı bulunamadı; " +
+                           $"'{(value != null ? value.name : "null")}' atanamadı ({target.name}). Alan adı değiştiyse KitchenSetupTool güncellenmeli.", target);
+            return;
+        }
         p.objectReferenceValue = value;
         so.ApplyModifiedProperties();
     }
