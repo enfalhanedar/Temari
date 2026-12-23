@@ -66,7 +66,10 @@ public class TemariController : MonoBehaviour, ISlowable
     float jumpBufferTimer;      // tuşa basıldıktan sonra zıplama isteğinin geçerli kaldığı süre
     float coyoteTimer;          // zeminden ayrıldıktan sonra hâlâ zıplanabilen süre
     float groundIgnoreTimer;    // zıpladıktan hemen sonra zemini tekrar algılamamak için
+    const float LaunchGroundIgnoreSeconds = 0.15f;   // zıplama ve mochi fırlatmasında zemin algılanmayan süre
     bool dashQueued;
+    bool inputFrozen;           // oyun donuktu (timeScale 0): devam karesinde girdi okunmaz
+    float mochiJumpGraceTimer;  // mochi fırlatmasından hemen sonra zıplama basışı yok sayılır (AerialAbilitySettings.mochiJumpGrace)
     float slowTimer;
     float slowMultiplier = 1f;
     float speedMultiplier = 1f;         // başka sistemlerin istediği hız sınırı çarpanı (ör. nişan alırken)
@@ -145,6 +148,10 @@ public class TemariController : MonoBehaviour, ISlowable
     void Update()
     {
         if (settings == null) return;
+        // Oyun donukken (pause, Ready, sonuç ekranı, öğretici kartı) basılan zıplama/dash biriktirilmez; FixedUpdate
+        // çalışmadığı için yoksa devamda uygulanırdı. Devam karesinde de okunmaz (script sırasından bağımsız).
+        if (Time.timeScale <= 0f) { ClearBufferedInput(); inputFrozen = true; return; }
+        if (inputFrozen) { inputFrozen = false; ClearBufferedInput(); return; }
         if (TemariInput.JumpPressed) jumpBufferTimer = settings.jumpForgiveness;
         if (TemariInput.DashPressed) dashQueued = true;
     }
@@ -693,6 +700,14 @@ public class TemariController : MonoBehaviour, ISlowable
 
     void UpdateJump(float dt, Vector3 moveDir)
     {
+        // Mochi temasıyla aynı anda basılan tuş çift zıplamaya dönüşmez: fırlatmadan sonra en az mochiJumpGrace süresince
+        // ve top havada zıplama hızından hızlı yükselirken basış yok sayılır (o anda çift zıplama yükseklik katmaz, yalnız
+        // hakkı harcar ve tuş bırakılınca yükselişi kısaltır). Yükseliş yavaşlayınca çift zıplama normal çalışır.
+        if (mochiJumpGraceTimer > 0f) mochiJumpGraceTimer -= dt;
+        AerialAbilitySettings air = Aerial;
+        if (air != null && air.mochiJumpGrace > 0f && launchRise && !ownJump && !IsGrounded
+            && (mochiJumpGraceTimer > 0f || Velocity.y > LaunchSpeedFor(air.airJumpHeight)))
+            jumpBufferTimer = 0f;
         jumpBufferTimer -= dt;
         if (jumpBufferTimer > 0f && coyoteTimer <= 0f && !IsGrounded) TryAirJump(moveDir);
         if (jumpBufferTimer > 0f && coyoteTimer > 0f)
@@ -704,7 +719,7 @@ public class TemariController : MonoBehaviour, ISlowable
 
             jumpBufferTimer = 0f;
             coyoteTimer = 0f;
-            groundIgnoreTimer = 0.15f;
+            groundIgnoreTimer = LaunchGroundIgnoreSeconds;
             IsGrounded = false;
             launchRise = ownJump = true;
             airGravityBlend = 0f;
@@ -864,18 +879,45 @@ public class TemariController : MonoBehaviour, ISlowable
 
     // ------------------------------------------------------------------ dışarıdan kullanılacaklar
 
-    /// <summary>Respawn için: topu durdurup verilen noktaya taşır.</summary>
+    /// <summary>Respawn için: topu durdurup verilen noktaya taşır; hareket durumu sıfırlanır (ResetMotionState).</summary>
     public void Teleport(Vector3 position)
+    {
+        ResetMotionState();
+        rb.position = position;
+        transform.position = position;
+    }
+
+    /// <summary>
+    /// Topu durdurur ve geçici hareket durumunu sıfırlar: dash ve çıkışı, zıplama/dash tamponu, coyote, savrulma,
+    /// yavaşlama (ApplySlow), iniş, havada haklar ve yerçekimi geçişleri, yumuşak yönlendirme.
+    /// Kaynaklara ve başka sistemlerin sahip olduğu çarpanlara dokunmaz: stamina, dash bekleme süresi,
+    /// SetSpeedMultiplier (pirinç nişanı) ve SetEffectScales (GameplayEffectController) aynı kalır.
+    /// </summary>
+    public void ResetMotionState()
     {
         Velocity = Vector3.zero;
         rb.angularVelocity = Vector3.zero;
-        rb.position = position;
-        transform.position = position;
         dashTimer = 0f;
-        dashExiting = jumpAirborne = launchRise = ownJump = airDashActive = false;
+        ClearBufferedInput();
+        coyoteTimer = groundIgnoreTimer = knockbackTimer = landingTimer = 0f;
+        slowTimer = 0f;
+        slowMultiplier = 1f;
+        fallSpeed = fallTime = releaseTime = 0f;
+        IsGrounded = false;
+        groundNormal = Vector3.up;
+        dashExiting = dashExitAir = jumpAirborne = launchRise = ownJump = airDashActive = false;
+        dashExitTime = dashExitStartOver = 0f;
         airJumpsUsed = airDashesUsed = 0;
-        airGravityBlend = 0f;
+        airborneTime = airDashCooldownTimer = 0f;
+        airGravityBlend = airGravityElapsed = 0f;
+        mochiJumpGraceTimer = 0f;
         smoothMove = Vector2.zero;
+    }
+
+    void ClearBufferedInput()
+    {
+        jumpBufferTimer = 0f;
+        dashQueued = false;
     }
 
     /// <summary>
@@ -896,6 +938,17 @@ public class TemariController : MonoBehaviour, ISlowable
         airGravityBlend = 0f;
         launchRise = launch;
         knockbackTimer = settings != null ? settings.knockbackGrace : 0f;
+        if (launch)
+        {
+            // Fırlatma bir zıplama gibi zeminden ayırır: sonraki adımda top hâlâ mochi'ye değiyor sayılıp
+            // yer zıplaması (coyote + tampon) fırlatma hızını ~1 m'lik zıplamayla ezmesin, launchRise silinmesin.
+            groundIgnoreTimer = LaunchGroundIgnoreSeconds;
+            coyoteTimer = 0f;
+            jumpBufferTimer = 0f;
+            fallSpeed = 0f;
+            IsGrounded = false;
+            mochiJumpGraceTimer = Aerial != null ? Aerial.mochiJumpGrace : 0f;
+        }
         // Mochi fırlatması (launch) havada hakları yeniler: mochi zinciri.
         if (launch && Aerial != null && Aerial.resetOnMochiBounce) RestoreAirAbilities();
     }

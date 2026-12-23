@@ -52,6 +52,10 @@ public class AerialAbilitySettings : ScriptableObject
     [Header("Yenilenme")]
     [Tooltip("Mochi'den sekince havada haklar yenilensin (mochi zinciri).")]
     public bool resetOnMochiBounce = true;
+    [Tooltip("Mochi fırlatmasından sonra en az bu süre (s) ve top havada zıplama hızından hızlı yükseldiği sürece basılan " +
+             "zıplama yok sayılır: temasla aynı anda basılan tuş çift zıplamayı harcamaz ve tepe yüksekliğini düşürmez. " +
+             "Yükseliş yavaşlayınca çift zıplama normal çalışır. 0 = önceki davranış (koruma yok).")]
+    [Min(0f)] public float mochiJumpGrace = 0.15f;
 
     [Header("Sınırlar (hız birikmesine karşı)")]
     [Tooltip("Havadayken (dash dışında) yatay hızın üst sınırı (m/s). 0 = sınırsız.")]
