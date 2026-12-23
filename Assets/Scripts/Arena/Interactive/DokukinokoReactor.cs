@@ -75,7 +75,20 @@ public class DokukinokoReactor : MonoBehaviour
             Spores(settings.sporesOnTopple, true);
         }
         else Spores(settings.sporesOnTouch, false);
-        Poison();
+        // Zehir burada değil, Update'te gerçek temasla uygulanır (algılama küresi temastan ~0,8 m geniştir).
+    }
+
+    /// <summary>Top kümeye gerçekten değiyor mu: taban yarıçapı + top yarıçapı içinde ve kümenin yüksekliği boyunca.</summary>
+    bool TouchingCluster()
+    {
+        if (temari == null) return false;
+        float pad = settings.poisonContactPadding;
+        Vector3 p = temari.transform.position;
+        Vector3 d = p - pivot.position;
+        d.y = 0f;
+        if (d.magnitude > footRadius + ballRadius + pad) return false;
+        float baseY = pivot.position.y;
+        return p.y - ballRadius <= baseY + height + pad && p.y + ballRadius >= baseY - pad;
     }
 
     // Zehir: tüm kümeler tek ortak kaydı (source = null) ve tek zamanlayıcıyı paylaşır. Girişte efekt yoksa hemen uygulanır;
@@ -108,6 +121,7 @@ public class DokukinokoReactor : MonoBehaviour
         float dt = Mathf.Min(Time.deltaTime, 1f / 30f);   // oyun duraklayınca durur
         if (dt <= 0f || settings == null) return;
         if (sporeCooldown > 0f) sporeCooldown -= dt;
+        if (TouchingCluster()) Poison();
 
         Vector2 targetBend = Vector2.zero;
         float targetSquash = 0f;
@@ -121,7 +135,6 @@ public class DokukinokoReactor : MonoBehaviour
         }
         else if (temari != null)
         {
-            Poison();
             Vector3 d = pivot.position - temari.transform.position;
             d.y = 0f;
             float dist = d.magnitude;

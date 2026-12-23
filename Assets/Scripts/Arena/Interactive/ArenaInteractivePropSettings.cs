@@ -94,4 +94,7 @@ public class ArenaInteractivePropSettings : ScriptableObject
     public float poisonMagnitude = -1f;
     [Tooltip("Top küme içindeyken efektin en sık yenilenme aralığı (s). Tüm kümeler tek kaydı ve tek zamanlayıcıyı paylaşır.")]
     [Min(0.1f)] public float poisonRefreshInterval = 1f;
+    [Tooltip("Zehir yalnız gerçek temasta uygulanır: top, kümenin taban yarıçapı ve yüksekliğiyle tanımlı silindire bu pay " +
+             "(m) içinde değince. Algılama küresi (mushroomSensePadding) yalnız eğilme ve spor içindir.")]
+    [Min(0f)] public float poisonContactPadding = 0.05f;
 }
