@@ -140,6 +140,7 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
   2. `temari_kitchen_export.py`, FBX'leri `Assets/Art/Blender/Level01_Kitchen` altına yazar.
   3. Unity'de refresh → **Temari > Kitchen > Build Level** → sahneyi kaydet.
   - Obje adları sabittir; Unity FBX parçalarını adla eşler. `_COL` objeleri collider'dır.
+  - **Eski Momentum haritası build'de ayıklanır (P9):** Build Level'ın kapattığı `Level01_Map`, `Level01_Hazards` ve `Terrain_Ground` kayıtlı sahnede ve editörde kalır; yalnız player build'inde `LegacyBuildStrip` onları build kopyasından çıkarır (`Settings/Level01LegacyBuildStrip.asset`). Bu köklere dokunan bir değişiklikten sonra **Temari > Build > Validate Level01 Legacy Build Strip** "SONUÇ: tamam" vermelidir; koşul tutmazsa build eski davranışla sürer ve Console'a uyarı düşer. Clean olmayan bir build önbellekteki eski veriyi kullanabilir; ölçüm için Clean Build alınır.
 - **Manuel Unity düzenlemeleri:** Build Level bunları korur (`LevelBuildLedger`). Blender değişmeden önce **Temari > Kitchen > Export Scene Edits** çalıştırılır (`../Blender/sync/Level01_Kitchen_unity_edits.json`), ardından `temari_apply_unity_edits.py` `run(save=False)`. Son senkron: 2026-12-09, 0 fark.
 - **Bot testi (execute_code, C# 6):**
   - Döngü `EditorApplication.update` ile kurulur; top `rb.AddForce` ile sürülür.
@@ -435,6 +436,13 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Yalnız `TutorialDirector.cs`, yalnız Challenge. Tamamlanan ipuçları ve açık/kapalı tercihi önbellekte; `MarkDone` ve `TutorialProgress.Changed` (Enabled, ResetAll) önbelleği günceller. Bitmemiş yakınlık ipucu kalmayınca sahne taramaları atlanır.
     - Unity MCP (yansıma ile çağrılan `Update`/`Notify`, elle değil): `Update` 0,193 → 0,005 ms/kare, kare başına PlayerPrefs okuması 18 → 0. Hedef kartı, F1 Yardım, ipucu sırası, yakınlık ipucu, Off/On, deliver ve sıfırlama/Retry davranışı aynı.
     - **Bekliyor:** elle klavye testi (yeni profilde öğretici, F1 Yardım, deliver ipucu, tam oyun menüsünden Reset Tutorial).
+  - **2026-12-23 P9 eski harita ayıklama (kullanıcı onayladı ve yerelde commit edildi, push yok; elle klavye testi bekliyor).** Rapor: `D:\Temari_Builds\PerfBaseline_20261223\P8_P9_RESULTS.md`; ayrıntı `CODE_REVIEW_TRACKER.md` P9. Kural: "Araçlar ve MCP" › "Level01 hattı". Yedek `../Blender/backups/Unity_before_p9_legacy_strip_*`.
+    - Yeni `LegacyBuildStrip` (yalnız player build'i) + `Settings/Level01LegacyBuildStrip.asset`: Level01 build kopyasından 595 kapalı eski obje çıkarılır. Kayıtlı sahne bayt bayt aynı; editör, Play Mode ve Build Level değişmedi.
+    - Clean Development build, 2+2 dönüşümlü: Level01 Total 452 → 370 MB, Gfx 273 → 222 MB, yüklü mesh 1080 → 570, obje 1466 → 871. Build boyutu 304,2 → 303,9 MB (asset'ler MainMenu ve Level02 ile paylaşılıyor). Level01 → Level02 geçişi biraz yavaşlayabilir.
+    - Clean olmayan build önbellekteki eski sahne verisini kullanıp ayıklamayı atlayabilir ("script only build"); ölçüm ve teslim build'leri Clean Build ile alınır.
+    - Bot (elle değil): menü → Level01 → Retry → Level02 → menü 0 hata; top zeminde, kalp 5, Nori toplandı, tabak ve tarif var.
+    - **Bekliyor:** elle klavye testi (build'de tam Level01 rotası, Level01 → Level02 geçişi).
+    - Açık: boş `Assets/P9Diagnostics_TEMP` klasörü (geçici ölçüm aracı) Unity'den silinecek.
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,
