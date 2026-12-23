@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Ayarlar (GDD: yalnızca ses ve kamera hassasiyeti). Değerler GameSettings'e anında uygulanır,
+/// Ayarlar (GDD: ses, kamera hassasiyeti ve grafik kalitesi; grafik seçeneği ilk açılışta eklenir). Değerler GameSettings'e anında uygulanır,
 /// Back ile kapanınca diske yazılır. Pause menüsünden (ileride ana menüden de) açılır.
 /// </summary>
 public class SettingsView : MonoBehaviour
@@ -33,8 +33,26 @@ public class SettingsView : MonoBehaviour
         this.onClosed = onClosed;
         volume.SetValueWithoutNotify(GameSettings.Volume);
         sensitivity.SetValueWithoutNotify(GameSettings.CameraSensitivity);
+        InstallGraphicsOption(aboveOtherOptions: true);   // Adventure'da da (SE417 menüsü kendi sırasında zaten ekledi)
         Refresh();
         panel.Show();
+    }
+
+    InkButton graphicsOption;
+
+    /// <summary>
+    /// Grafik kalitesi seçeneği (GameSettings.QualityLevel; Adventure ve Challenge aynı kalıcı tercihi paylaşır). Bir kez
+    /// eklenir. aboveOtherOptions: diğer ek seçeneklerin üstüne konur (ilk açılışta otomatik eklenince).
+    /// </summary>
+    public InkButton InstallGraphicsOption(bool aboveOtherOptions = false)
+    {
+        if (graphicsOption != null) return graphicsOption;
+        int firstIndex = aboveOtherOptions && options.Count > 0 && options[0].button != null
+            ? options[0].button.transform.GetSiblingIndex() : -1;
+        graphicsOption = AddOption(() => "Graphics: " + QualitySettings.names[GameSettings.QualityLevel],
+                                   () => GameSettings.QualityLevel = (GameSettings.QualityLevel + 1) % QualitySettings.names.Length);
+        if (firstIndex >= 0) graphicsOption.transform.SetSiblingIndex(firstIndex);
+        return graphicsOption;
     }
 
     // ---- Ek seçenekler (SE417 menüsü: Invert Y, grafik, çözünürlük, tam ekran). Eklenmezse ekran orijinaldir. ----

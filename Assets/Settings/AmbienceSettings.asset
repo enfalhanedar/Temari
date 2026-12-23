@@ -25,3 +25,4 @@ MonoBehaviour:
   contactFade: 2.5
   shadowDistance: 60
   shadowCascades: 2
+  minQualityLevel: 3

@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// Oyuncu ayarları (GDD: yalnızca ses ve kamera hassasiyeti). PlayerPrefs'e kaydedilir, oyun açılınca uygulanır.
+/// Oyuncu ayarları (GDD: ses, kamera hassasiyeti ve grafik kalitesi). PlayerPrefs'e kaydedilir, oyun açılınca uygulanır.
 /// - Volume: bütün seslerin ana düzeyi (AudioListener.volume).
 /// - CameraSensitivity: TemariCamera'daki hassasiyetin çarpanı (1 = varsayılan).
 /// </summary>
@@ -43,7 +43,7 @@ public static class GameSettings
         set { PlayerPrefs.SetFloat(SensitivityKey, Mathf.Clamp(value, MinSensitivity, MaxSensitivity)); Changed?.Invoke(); }
     }
 
-    // ---- SE417 ayarları (yalnız SE417 menüsü gösterir; okuyan sistemler isteğe bağlıdır, Adventure'da kullanılmaz) ----
+    // ---- SE417 ayarları (Invert Y, çözünürlük, tam ekran yalnız SE417 menüsünde; grafik kalitesi Adventure ve Challenge'da ortak) ----
     const string InvertYKey = "temari.invertY";
     const string QualityKey = "temari.quality";
     const string ResolutionKey = "temari.resolution";      // "1920x1080"
@@ -56,7 +56,7 @@ public static class GameSettings
         set { PlayerPrefs.SetInt(InvertYKey, value ? 1 : 0); Changed?.Invoke(); }
     }
 
-    /// <summary>Grafik kalitesi (QualitySettings seviyesi). Kayıt yoksa projenin varsayılanı.</summary>
+    /// <summary>Grafik kalitesi (QualitySettings seviyesi). Adventure ve Challenge aynı kaydı paylaşır. Kayıt yoksa projenin varsayılanı.</summary>
     public static int QualityLevel
     {
         get => Mathf.Clamp(PlayerPrefs.GetInt(QualityKey, QualitySettings.GetQualityLevel()), 0, QualitySettings.names.Length - 1);
@@ -102,7 +102,7 @@ public static class GameSettings
         return list.ToArray();
     }
 
-    /// <summary>Kayıtlı grafik ve ekran ayarlarını uygular. Yalnız SE417 menüsü ve arenası çağırır (Adventure'da otomatik değil).</summary>
+    /// <summary>Kayıtlı grafik ve ekran ayarlarını uygular. Yalnız SE417 menüsü ve arenası çağırır (grafik kalitesi açılışta ApplySavedQuality ile de uygulanır).</summary>
     public static void ApplyDisplay()
     {
         if (PlayerPrefs.HasKey(QualityKey)) SetQuality(QualityLevel);
@@ -122,4 +122,17 @@ public static class GameSettings
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Apply() => AudioListener.volume = Volume;
+
+    /// <summary>
+    /// Oyun açılırken kayıtlı grafik kalitesini (temari.quality) ilk sahne yüklenmeden uygular; böylece Adventure da
+    /// aynı kaydı kullanır. Kayıt yoksa hiçbir şey yapılmaz ve yazılmaz (otomatik seçim yok). Editörde çalışmaz:
+    /// editörün Quality seçimi proje ayarıdır, Play Mode onu değiştirmemelidir.
+    /// </summary>
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void ApplySavedQuality()
+    {
+#if !UNITY_EDITOR
+        if (PlayerPrefs.HasKey(QualityKey) && QualityLevel != QualitySettings.GetQualityLevel()) SetQuality(QualityLevel);
+#endif
+    }
 }

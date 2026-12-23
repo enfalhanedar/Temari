@@ -42,7 +42,7 @@ IDs, descriptions, recommended fixes and evidence levels are copied from the rep
 
 | ID | Order | Sorun, etkisi ve yeri | Düzeltme | Kanıt | Status | Session | Notes |
 |---|---|---|---|---|---|---|---|
-| P1 | 6 | Oyun herkeste Ultra'da açılıyor: Level02'de 150 m / 4 kademeli gölge, 2x MSAA. Adventure ayarlarında grafik seçeneği yok. `QualitySettings.asset:314` | İlk açılışta GPU'ya göre kademe seç, Adventure ayarlarına grafik seçeneği ekle. | Koddan doğrulandı | open | | |
+| P1 | 6 | Oyun herkeste Ultra'da açılıyor: Level02'de 150 m / 4 kademeli gölge, 2x MSAA. Adventure ayarlarında grafik seçeneği yok. `QualitySettings.asset:314` | İlk açılışta GPU'ya göre kademe seç, Adventure ayarlarına grafik seçeneği ekle. | Koddan doğrulandı | in progress | 2026-12-23 | Approved subset implemented and accepted; manual playtest pending: shadow override High+ only, shared Graphics option in Adventure, saved quality applied at launch. Validated via Unity MCP (not manual play). Arena Medium GPU busy 17–18 → 13 ms. GPU auto-selection deferred. See below. |
 | P2 | 8 | Level01, Level02 ve ana menüde çizimler birleştirilmiyor. Mutfakta yaklaşık 791 submesh ayrı çiziliyor. `Level01_Kitchen.unity:6869` | Hareketsiz objeleri static yap; hareketli prop'ları, yaprakları, kumaşları ve soya kâsesini hariç tut. | Unity'de doğrulanmalı | open | | |
 | P3 | 8 | Arenada occlusion culling verisi yok; engellerin arkasındaki objeler de çiziliyor. Doğuş noktasında yaklaşık 646 renderer ve 1,87 M üçgen görünür sayılıyor. `SE417_OpenArena.unity:12` | Occlusion Culling bake al, önce ve sonra ölç. | Unity'de doğrulanmalı | open | | |
 | P4 | 8 | Pirinç topunun yaklaşık 15 bin vertex'i her karede ana thread'de hesaplanıyor. Editör ölçümü: çağrı başına 2,87 ms. `TemariSoftBodyLattice.cs:692` | Önce `ProfilerMarker` ekle, sonra hesabı `NativeArray` ve `IJobParallelFor` ile taşı. | Koddan doğrulandı | open | | |
@@ -170,3 +170,25 @@ Changed files: `Assets/Scripts/Game/GameSettings.cs`, `Assets/Scripts/Atmosphere
 - **World Map Play (Phase C, fixed).** Raycasts reach Play and nothing covers it. Cause found in code and reproduced with simulated pointer events: map nodes had select-on-hover, and selecting a node switches the chapter card. After clicking Level01 and passing the mouse over Level02, Play loaded **Level02**. With fresh progress (as in a new build) Level02 is locked, so the same hover made Play "Locked" and unclickable. Fix: removed select-on-hover from the nodes only; clicking and keyboard navigation still select. Verified: hover no longer changes the card, keyboard selection does, and Play loaded Level01. Not reproduced with a real mouse in the original build.
 
 Committed by the user on 2026-12-23 (local, not pushed): `a974e8a` O4, `760cb58` O5, `0f865ec` O6, `a82d7d9` O7, `d266f10` O9, `b54b95b` World Map, `20feb44` docs. All of these fixes are bot-tested in Unity Play Mode; none is manually verified yet. Status corrections made after that commit: O5 is partially resolved (the pools and the lake still use the bounds test) and O8 is deferred to the teammate.
+
+## P1 design decisions
+
+- **2026-12-23, approved by the user:** the GDD settings scope expands to include a **Graphics Quality** option in Adventure mode.
+  - Adventure and Challenge share **one persistent graphics quality preference** (today `GameSettings.QualityLevel`, PlayerPrefs `temari.quality`).
+  - It reuses the existing settings system (`SettingsView`, `GameSettings`) and keeps the Sakura Reverie UI style.
+  - The GDD text in `CLAUDE.md` ("Ayarlar menüsü yalnızca ses ve kamera hassasiyetini içerir") is updated during the approved P1 implementation phase, not during baseline measurement.
+- All other P1 implementation decisions (first-launch GPU detection, tier mapping, shadow override per tier, preset changes) stay **pending** until the performance baseline is reviewed. Investigation: `D:\Temari_Builds\PerfBaseline_20261223\P1_INVESTIGATION.md`.
+- **2026-12-23, approved subset implemented:**
+  - `SceneShadowRange` applies only from `AmbienceSettings.minQualityLevel` (asset: 3 = High). Medium keeps its native 20 m / 1 cascade shadows; High, Very High and Ultra are unchanged.
+  - `SettingsView.InstallGraphicsOption` provides one shared Graphics option. Adventure screens add it on first open; `SE417SettingsOptions` uses it in its original position.
+  - `GameSettings.ApplySavedQuality` applies the saved `temari.quality` before the first scene, in builds only. It writes nothing if there is no saved value.
+  - GDD rule in `CLAUDE.md` updated.
+  - Deferred by the user: automatic GPU-based selection (and no classification of dedicated GPUs by VRAM alone). Unchanged: vSync, resolution, O8 reflections, NavMesh, physics.
+  - Results: pre-optimization baseline `BASELINE_REPORT.md`; before/after `P1_RESULTS.md` (same folder).
+    - Arena Medium: GPU busy −25 %, 56–60 FPS.
+    - Level01 Medium: unchanged and CPU-side limited (hypothesis; profile under P4/P7).
+  - Accepted by the user. Standalone startup verified (`verify_startup\verify.log`):
+    - Saved Medium with build default Ultra: the P1 build runs at Medium (Unity's own quality pref becomes 2, shared GPU memory 330 MB). The pre-P1 build stays at Ultra (386 MB).
+    - With nothing saved, no preference is created.
+    - Player prefs were restored identically.
+  - **Pending:** manual playtesting. **Deferred:** automatic GPU-based quality selection.

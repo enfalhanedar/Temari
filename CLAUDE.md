@@ -103,7 +103,7 @@ Her level bir sipariş fişiyle başlar. Oyuncu fişteki malzemeleri toplar; tar
 - Düşme: -1 kalp ve level başlangıcına dönüş. Toplanan malzemeler korunur, süre akmaya devam eder.
 - Wasabi teması: -1 kalp, savrulma, 2 s boyunca %50 yavaşlama ve kısa süreli hasar koruması.
 - Dönen çubuklar: yalnızca savurur, hasar vermez.
-- Ayarlar menüsü yalnızca ses ve kamera hassasiyetini içerir.
+- Ayarlar menüsü ses, kamera hassasiyeti ve grafik kalitesini içerir (grafik kalitesi 2026-12-23 kararı). Grafik kalitesi Adventure ve Challenge'da tek ve kalıcı bir tercihtir. SE417 menüsünde ayrıca Advanced Camera (Invert Y), çözünürlük ve tam ekran vardır.
 
 ## Yol haritası
 
@@ -396,10 +396,19 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Yol ağı Terrain'i atlıyordu; arenada artık dahil (yalnız arena kopyalarında açık). Level01 ve Level02'de de terrain var; onlar eski yolda kalır, regresyon temiz.
     - Editörde menüden açılınca `overrideDifficultyInEditor` yok sayılır.
     - Açık: wasabi nehir yatağına girebiliyor; NavMesh üretimi eşzamanlı (editörde 0,2–0,64 s).
-  - **2026-12-23 merge öncesi temizlik (commit edilmedi).** Yedek: `../Blender/backups/Unity_SE417_before_merge_cleanup_20261223_125631/`.
+  - **2026-12-23 merge öncesi temizlik (commit `d28e124`, `e02764a`, `0b45551`, `c3b753b`).** Yedek: `../Blender/backups/Unity_SE417_before_merge_cleanup_20261223_125631/`.
     - `BND_088_BambooC` (LOD0 görseli silinmiş, yalnız collider kalmıştı) tamamen kapatıldı; sınır yeniden kurulmadı. Validate: ~85–87° yönünde `Arena_SafetyWall_COL`'a yeni bir açık var.
     - Standart Build Settings'e `SE417_OpenArena` en sona eklendi.
     - Toon Shader karşılaştırma sahnesi ve 16 materyali proje dışına arşivlendi (`../Archive/SE417_ToonShaderComparison_20261223/`); `com.unity.toonshader` paketi kaldırıldı.
+  - **2026-12-23 main birleşimi (elle doğrulama bekliyor).** `se417/arena` push edildi ve `main` fast-forward ile `c3b753b`'ye alındı (merge commit yok, force-push yok); yerel ve uzak `main` = `se417/arena` = `c3b753b`. `feature/se417-smart-toppings` (`6428c0a`) yalnız yerelde, birleşime girmedi. Git LFS fsck temiz.
+    - Önceki Release build (`D:\Temari_Builds\PreMerge_20261223\Temari_Full_Windows_Release\Temari.exe`, 0 hata, 7 bilinen uyarı) yalnız açılış testinden geçti. Elle oyun testi bir PC performans sorunu yüzünden yarıda kaldı; tam elle doğrulama yapılmadı.
+  - **2026-12-23 performans temel değeri ve P1 (kısmi; sonuçlar kabul edildi, elle oyun testi bekliyor).** Optimizasyon öncesi temel değer: `D:\Temari_Builds\PerfBaseline_20261223\BASELINE_REPORT.md`; önce/sonra: `P1_RESULTS.md`. Yedek: `../Blender/backups/Unity_before_p1_quality_20261223_154652/`.
+    - `SceneShadowRange` yalnız High ve üstünde uygulanır (`AmbienceSettings.minQualityLevel` = 3; 0 eski davranış). Medium kendi 20 m / 1 kademe sert gölgesini kullanır; High, Very High ve Ultra aynı.
+    - Grafik seçeneği Adventure ayarlarında da var (`SettingsView.InstallGraphicsOption`); Adventure ve Challenge tek `temari.quality` tercihini paylaşır. Build'de kayıtlı kalite açılışta uygulanır; kayıt yoksa hiçbir şey yazılmaz. Otomatik GPU seçimi ertelendi.
+    - Unity MCP ile doğrulandı: derleme, altı kademede gölge değerleri (Level01 ve arena), dört ayar ekranı, kalıcılık.
+    - Build açılışı doğrulandı (`verify_startup\verify.log`): kayıt Medium, build varsayılanı Ultra iken P1 build'i Medium'da açılıyor; eski build Ultra'da kalıyor. Kayıt yokken tercih oluşturulmuyor. PlayerPrefs geri yüklendi.
+    - **Bekliyor:** elle oyun testi. **Ertelendi:** otomatik GPU'ya göre kalite seçimi (yalnız VRAM'e göre sınıflandırma yapılmaz).
+    - Ölçüm (Intel UHD, pilde, 1280×720, Development build): arena Medium GPU 17–18 → 12,9–13,6 ms, 48–51 → 56–60 FPS. Level01 Medium değişmedi (~52 FPS); GPU'ya değil CPU tarafına bağlı görünüyor (P4/P7'de profillenecek).
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,

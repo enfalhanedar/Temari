@@ -39,4 +39,7 @@ public class AmbienceSettings : ScriptableObject
     [Min(1f)] public float shadowDistance = 60f;
     [Tooltip("Gölge kademesi: 1, 2 veya 4. Az kademe GPU'yu rahatlatır; mutfak kompakt olduğu için 2 yeterli.")]
     [Range(1, 4)] public int shadowCascades = 2;
+    [Tooltip("Sahne gölge menzili yalnız bu Quality seviyesinden (index; Project Settings > Quality sırası) itibaren uygulanır. " +
+             "Altındaki kademeler kendi gölge ayarlarını kullanır. 0 = her kademede uygulanır (eski davranış).")]
+    [Min(0)] public int minQualityLevel = 0;
 }

@@ -6,7 +6,7 @@ using UnityEngine;
 /// - Install: Advanced Camera (açılır; içinde Invert Y), grafik kalitesi, çözünürlük, tam ekran + öğretici seçenekleri (SE417 menüsü ve arena).
 /// - InstallTutorial: yalnız Tutorial On/Off. İlerleme sıfırlama yerine oyunda Yardım vardır (HUD ? ve F1);
 ///   TutorialProgress.ResetAll kodda kalır (tam oyunun ana menüsü, ChallengeMenuEntry).
-/// Adventure'ın kendi ekranları değişmez.
+/// Grafik seçeneği ortaktır (SettingsView.InstallGraphicsOption); Adventure ayarlarında da aynısı vardır.
 /// </summary>
 public static class SE417SettingsOptions
 {
@@ -22,8 +22,7 @@ public static class SE417SettingsOptions
         invert = view.AddOption(() => "Invert Y: " + (GameSettings.InvertY ? "On" : "Off"),
                                 () => GameSettings.InvertY = !GameSettings.InvertY);
         invert.gameObject.SetActive(false);
-        view.AddOption(() => "Graphics: " + QualitySettings.names[GameSettings.QualityLevel],
-                       () => GameSettings.QualityLevel = (GameSettings.QualityLevel + 1) % QualitySettings.names.Length);
+        view.InstallGraphicsOption();   // ortak seçenek (Adventure ile aynı), aynı sırada
         view.AddOption(() => { Vector2Int r = GameSettings.Resolution; return $"Resolution: {r.x} x {r.y}"; }, NextResolution);
         view.AddOption(() => "Fullscreen: " + (GameSettings.Fullscreen ? "On" : "Off"),
                        () => GameSettings.Fullscreen = !GameSettings.Fullscreen);

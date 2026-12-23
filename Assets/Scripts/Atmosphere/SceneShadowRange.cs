@@ -6,6 +6,7 @@ using UnityEngine;
 /// bitince) geri yükler. Böylece Momentum Arena ve menü kendi değerleriyle çalışır.
 /// Grafik kademesi oyun sırasında değişirse (GameSettings.QualityLevel) önce eski kademenin değerleri geri yüklenir,
 /// sonra yeni kademenin değerleri saklanıp sahne değerleri yeniden uygulanır; bir kademenin değeri diğerine yazılmaz.
+/// AmbienceSettings.minQualityLevel altındaki kademelerde uygulanmaz (P1: yalnız High ve üstü); 0 iken her kademede uygulanır.
 /// Kitchen'da güneş objesine eklenir (Temari > Kitchen > Build Level). Değerler AmbienceSettings'tedir.
 /// </summary>
 public class SceneShadowRange : MonoBehaviour
@@ -32,7 +33,8 @@ public class SceneShadowRange : MonoBehaviour
 
     void Apply()
     {
-        if (settings == null || applied) return;
+        // Düşük kademeler (minQualityLevel altı) kendi Quality gölge ayarlarıyla kalır; bu kademede hiçbir şey yazılmaz.
+        if (settings == null || applied || QualitySettings.GetQualityLevel() < settings.minQualityLevel) return;
         previousDistance = QualitySettings.shadowDistance;
         previousCascades = QualitySettings.shadowCascades;
         QualitySettings.shadowDistance = settings.shadowDistance;
