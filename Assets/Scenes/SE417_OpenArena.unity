@@ -377430,6 +377430,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: BND_088_BambooC
       objectReference: {fileID: 0}
+    - target: {fileID: 3377345241836202778, guid: d4d466d87fb0c85499df99ca3c6b9d60, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects:
     - {fileID: 5590672192255721945, guid: d4d466d87fb0c85499df99ca3c6b9d60, type: 3}
