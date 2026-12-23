@@ -628,27 +628,23 @@ public partial class TemariSoftBody
             Matrix4x4 r = Matrix4x4.Rotate(q);
 
             // S = I - a·nnᵀ + b·(I - nnᵀ): normal boyunca yassılma, yüzey boyunca yayılma.
+            // Açık skaler hal (P4, sonuç aynı): S = (1+b)·I - (a+b)·nnᵀ, S⁻¹ = (1+ib)·I - (ib-ia)·nnᵀ;
+            // A = S·R = pa·R - qa·n·(nᵀR), B = S⁻¹·R aynı biçimde. Vector3/Matrix4x4 indeksleyicileri kullanılmaz.
             float a = st * gSq, b = st * gSp;
             float ia = 1f / (1f - a) - 1f, ib = 1f / (1f + b) - 1f;
+            float pa = 1f + b, qa = a + b, pb = 1f + ib, qb = ib - ia;
+            float nx = dl.x, ny = dl.y, nz = dl.z;
+            float r00 = r.m00, r01 = r.m01, r02 = r.m02, r10 = r.m10, r11 = r.m11, r12 = r.m12, r20 = r.m20, r21 = r.m21, r22 = r.m22;
+            float t0 = nx * r00 + ny * r10 + nz * r20, t1 = nx * r01 + ny * r11 + nz * r21, t2 = nx * r02 + ny * r12 + nz * r22;
+            float ax = qa * nx, ay = qa * ny, az = qa * nz, bx = qb * nx, by = qb * ny, bz = qb * nz;
             int m = g * 9;
-            for (int row = 0; row < 3; row++)
-            {
-                for (int col = 0; col < 3; col++)
-                {
-                    float sa = 0f, sb = 0f;
-                    for (int x = 0; x < 3; x++)
-                    {
-                        float nn = dl[row] * dl[x];
-                        float id = row == x ? 1f : 0f;
-                        float sRow = id - a * nn + b * (id - nn);
-                        float siRow = id + ia * nn + ib * (id - nn);
-                        sa += sRow * r[x, col];
-                        sb += siRow * r[x, col];
-                    }
-                    grainA[m + row * 3 + col] = sa;
-                    grainB[m + row * 3 + col] = sb;
-                }
-            }
+            float[] GA = grainA, GB = grainB;
+            GA[m] = pa * r00 - ax * t0; GA[m + 1] = pa * r01 - ax * t1; GA[m + 2] = pa * r02 - ax * t2;
+            GA[m + 3] = pa * r10 - ay * t0; GA[m + 4] = pa * r11 - ay * t1; GA[m + 5] = pa * r12 - ay * t2;
+            GA[m + 6] = pa * r20 - az * t0; GA[m + 7] = pa * r21 - az * t1; GA[m + 8] = pa * r22 - az * t2;
+            GB[m] = pb * r00 - bx * t0; GB[m + 1] = pb * r01 - bx * t1; GB[m + 2] = pb * r02 - bx * t2;
+            GB[m + 3] = pb * r10 - by * t0; GB[m + 4] = pb * r11 - by * t1; GB[m + 5] = pb * r12 - by * t2;
+            GB[m + 6] = pb * r20 - bz * t0; GB[m + 7] = pb * r21 - bz * t1; GB[m + 8] = pb * r22 - bz * t2;
         }
     }
 
