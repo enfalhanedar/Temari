@@ -44,4 +44,7 @@ public class RiverStainSettings : ScriptableObject
     [Min(0f)] public float contactDepth = 0.02f;
     [Tooltip("Renkler saniyede en fazla bu kadar güncellenir.")]
     [Min(1f)] public float updateHz = 20f;
+    [Tooltip("Su yüzeyi doluluk ızgarasının hücre boyu (m). Nehir testi suyun sınır kutusuna değil, su mesh'inin kapladığı " +
+             "hücrelere ve hücredeki yüzey yüksekliğine bakar. Mesh okunamıyorsa sınır kutusu kullanılır.")]
+    [Min(0.25f)] public float waterGridCell = 1f;
 }

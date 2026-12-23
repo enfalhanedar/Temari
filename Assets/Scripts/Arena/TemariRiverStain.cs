@@ -55,8 +55,90 @@ public class TemariRiverStain : MonoBehaviour
     {
         settings = s;
         water.Clear();
+        grids.Clear();
         foreach (LiquidSurface l in FindObjectsOfType<LiquidSurface>())
-            if (l.TryGetComponent(out Renderer r)) water.Add(r);
+            if (l.TryGetComponent(out Renderer r))
+            {
+                water.Add(r);
+                grids.Add(WaterGrid.Build(r, settings != null ? settings.waterGridCell : 1f));
+            }
+    }
+
+    // Her su yüzeyi için XZ doluluk ızgarası (water ile aynı sırada; null = mesh okunamadı, sınır kutusu kullanılır).
+    readonly List<WaterGrid> grids = new List<WaterGrid>();
+
+    /// <summary>
+    /// Su mesh'inin dünya XZ düzleminde kapladığı hücreler ve hücredeki en yüksek yüzey. Bind'da bir kez kurulur
+    /// (su yüzeyleri hareket etmez). Bir hücre, merkezi bir üçgenin içindeyse ya da bir köşe o hücreye düşüyorsa doludur.
+    /// </summary>
+    sealed class WaterGrid
+    {
+        const int MaxCells = 512;
+        float minX, minZ, cell;
+        int nx, nz;
+        float[] height;   // NaN = su yok
+
+        public static WaterGrid Build(Renderer r, float cellSize)
+        {
+            if (!r.TryGetComponent(out MeshFilter mf) || mf.sharedMesh == null || !mf.sharedMesh.isReadable) return null;
+            Mesh m = mf.sharedMesh;
+            Vector3[] v = m.vertices;
+            int[] t = m.triangles;
+            if (v.Length == 0 || t.Length < 3) return null;
+            Bounds b = r.bounds;
+            var g = new WaterGrid
+            {
+                cell = Mathf.Max(cellSize, Mathf.Max(b.size.x, b.size.z) / MaxCells, 0.05f),
+                minX = b.min.x,
+                minZ = b.min.z,
+            };
+            g.nx = Mathf.Max(1, Mathf.CeilToInt(b.size.x / g.cell));
+            g.nz = Mathf.Max(1, Mathf.CeilToInt(b.size.z / g.cell));
+            g.height = new float[g.nx * g.nz];
+            for (int i = 0; i < g.height.Length; i++) g.height[i] = float.NaN;
+
+            Matrix4x4 l2w = r.transform.localToWorldMatrix;
+            var w = new Vector3[v.Length];
+            for (int i = 0; i < v.Length; i++) w[i] = l2w.MultiplyPoint3x4(v[i]);
+            for (int k = 0; k + 2 < t.Length; k += 3)
+            {
+                Vector3 a = w[t[k]], c = w[t[k + 1]], d = w[t[k + 2]];
+                g.Mark(a.x, a.z, a.y); g.Mark(c.x, c.z, c.y); g.Mark(d.x, d.z, d.y);
+                float det = (c.z - d.z) * (a.x - d.x) + (d.x - c.x) * (a.z - d.z);
+                if (Mathf.Abs(det) < 1e-8f) continue;
+                int x0 = g.Cell(Mathf.Min(a.x, Mathf.Min(c.x, d.x)), g.minX, g.nx), x1 = g.Cell(Mathf.Max(a.x, Mathf.Max(c.x, d.x)), g.minX, g.nx);
+                int z0 = g.Cell(Mathf.Min(a.z, Mathf.Min(c.z, d.z)), g.minZ, g.nz), z1 = g.Cell(Mathf.Max(a.z, Mathf.Max(c.z, d.z)), g.minZ, g.nz);
+                for (int iz = z0; iz <= z1; iz++)
+                    for (int ix = x0; ix <= x1; ix++)
+                    {
+                        float px = g.minX + (ix + 0.5f) * g.cell, pz = g.minZ + (iz + 0.5f) * g.cell;
+                        float u = ((c.z - d.z) * (px - d.x) + (d.x - c.x) * (pz - d.z)) / det;
+                        float s = ((d.z - a.z) * (px - d.x) + (a.x - d.x) * (pz - d.z)) / det;
+                        if (u < 0f || s < 0f || u + s > 1f) continue;
+                        g.Set(ix, iz, u * a.y + s * c.y + (1f - u - s) * d.y);
+                    }
+            }
+            return g;
+        }
+
+        int Cell(float p, float min, int n) => Mathf.Clamp(Mathf.FloorToInt((p - min) / cell), 0, n - 1);
+        void Mark(float x, float z, float y) => Set(Cell(x, minX, nx), Cell(z, minZ, nz), y);
+
+        void Set(int ix, int iz, float y)
+        {
+            int i = iz * nx + ix;
+            if (float.IsNaN(height[i]) || y > height[i]) height[i] = y;
+        }
+
+        /// <summary>Noktanın altındaki su yüzeyi yüksekliği; su yoksa false.</summary>
+        public bool SurfaceAt(Vector3 p, out float y)
+        {
+            y = 0f;
+            float fx = (p.x - minX) / cell, fz = (p.z - minZ) / cell;
+            if (fx < 0f || fz < 0f || fx >= nx || fz >= nz) return false;
+            y = height[(int)fz * nx + (int)fx];
+            return !float.IsNaN(y);
+        }
     }
 
     void Awake() => softBody = GetComponent<TemariSoftBody>();
@@ -94,18 +176,21 @@ public class TemariRiverStain : MonoBehaviour
         }
     }
 
-    /// <summary>Topun alt kısmı bir su yüzeyinin sınırları içinde ve yüzeyin altında mı.</summary>
+    /// <summary>Topun merkezi bir su yüzeyinin üstünde (doluluk ızgarası) ve alt kısmı yüzeyin altında mı.</summary>
     bool NearWater(out float waterY)
     {
         waterY = 0f;
         Vector3 p = transform.position;
         float r = softBody != null && softBody.VisualRadius > 0f ? softBody.VisualRadius : 1f;
-        foreach (Renderer w in water)
+        for (int i = 0; i < water.Count; i++)
         {
+            Renderer w = water[i];
             if (w == null || !w.enabled || !w.gameObject.activeInHierarchy) continue;
             Bounds b = w.bounds;
             if (p.x < b.min.x || p.x > b.max.x || p.z < b.min.z || p.z > b.max.z) continue;
             float y = b.max.y;
+            WaterGrid grid = i < grids.Count ? grids[i] : null;
+            if (grid != null && !grid.SurfaceAt(p, out y)) continue;   // kutunun içinde ama su mesh'inin dışında: kuru zemin
             if (p.y - r * 1.2f < y - settings.contactDepth && p.y + r > y - 3f) { waterY = y; return true; }
         }
         return false;
