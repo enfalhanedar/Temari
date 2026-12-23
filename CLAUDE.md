@@ -141,6 +141,12 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
   3. Unity'de refresh → **Temari > Kitchen > Build Level** → sahneyi kaydet.
   - Obje adları sabittir; Unity FBX parçalarını adla eşler. `_COL` objeleri collider'dır.
   - **Eski Momentum haritası build'de ayıklanır (P9):** Build Level'ın kapattığı `Level01_Map`, `Level01_Hazards` ve `Terrain_Ground` kayıtlı sahnede ve editörde kalır; yalnız player build'inde `LegacyBuildStrip` onları build kopyasından çıkarır (`Settings/Level01LegacyBuildStrip.asset`). Bu köklere dokunan bir değişiklikten sonra **Temari > Build > Validate Level01 Legacy Build Strip** "SONUÇ: tamam" vermelidir; koşul tutmazsa build eski davranışla sürer ve Console'a uyarı düşer. Clean olmayan bir build önbellekteki eski veriyi kullanabilir; ölçüm için Clean Build alınır.
+- **Adventure static batching build adımı (P2):** MainMenu ve Level02'deki hareketsiz `Level01_Map` geometrisi yalnız player build'inde, sahnenin build kopyasında birleştirilir (`StaticBatchBuildStep`, `Settings/AdventureStaticBatching.asset`). Kayıtlı sahnelerde statik bayrak yoktur ve yazılmaz; editör ve Play Mode eskisi gibi.
+  - Hareketli, animasyonlu, etkileşimli, transparan, `Temari/*` shader'lı ve çalışma anında mesh'i okunan objeler dışlanır.
+  - **Aday sayısı birebir doğrulanır:** her sahnede kurallardan geçen renderer sayısı tam olarak ayardaki `expectedRendererCount` (şu an 492) olmalıdır. Bir eksik ya da fazla olursa o sahnede hiçbir şey birleştirilmez, build eski davranışla sürer ve Console'a uyarı düşer. Bu sahnelerde haritaya obje, script ya da referans eklenince **Temari > Build > Validate Static Batching Build Step** "SONUÇ: tamam" vermelidir; sayı bilerek değiştiyse önce görüntü ve oynanış kontrol edilir, sonra ayar güncellenir.
+  - **Clean Build gerekir:** clean olmayan build önbellekteki sahne verisini kullanıp adımı atlayabilir; ölçüm ve teslim build'leri Clean Build ile alınır.
+  - **Unity sürümü sınırlaması:** 2022.3.49f1, build sırasında (`IProcessSceneWithReport`) yazılan `BatchingStatic` bayrağını uygulamıyor (clean build'de 0 renderer batch'lendi); bu yüzden adım `StaticBatchingUtility.Combine` kullanır. Unity sürümü değişirse (ör. CVE için 62f2+) bir clean build'de birleştirmenin hâlâ çalıştığı (Console'da "491 renderer … static batch'e alındı" ve oyunda `isPartOfStaticBatch`) yeniden doğrulanır.
+  - Level01 ve SE417_MainMenu bilerek listede değildir; eklenmeleri kullanıcı onayı ister.
 - **Manuel Unity düzenlemeleri:** Build Level bunları korur (`LevelBuildLedger`). Blender değişmeden önce **Temari > Kitchen > Export Scene Edits** çalıştırılır (`../Blender/sync/Level01_Kitchen_unity_edits.json`), ardından `temari_apply_unity_edits.py` `run(save=False)`. Son senkron: 2026-12-09, 0 fark.
 - **Bot testi (execute_code, C# 6):**
   - Döngü `EditorApplication.update` ile kurulur; top `rb.AddForce` ile sürülür.
@@ -443,6 +449,12 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Bot (elle değil): menü → Level01 → Retry → Level02 → menü 0 hata; top zeminde, kalp 5, Nori toplandı, tabak ve tarif var.
     - **Bekliyor:** elle klavye testi (build'de tam Level01 rotası, Level01 → Level02 geçişi).
     - Açık: boş `Assets/P9Diagnostics_TEMP` klasörü (geçici ölçüm aracı) Unity'den silinecek.
+  - **2026-12-24 P2 Adventure static batching (MainMenu ve Level02; kullanıcı onayladı ve yerelde commit edildi, push yok; elle klavye testi bekliyor).** Rapor: `D:\Temari_Builds\PerfBaseline_20261223\P2_RESULTS.md`; ayrıntı `CODE_REVIEW_TRACKER.md` P2. Kural: "Araçlar ve MCP" › "Adventure static batching build adımı". Yedek `../Blender/backups/Unity_before_p2_static_batching_20261224_000225/`.
+    - Clean Development build, Medium 1280×720: MainMenu batch ~619 → 126, ~6,2 → ~5,2 ms; Level02 batch ~883 → 330, kare süresi gürültü içinde (gerileme yok). Bellek MainMenu −9 MB, Level02 −9 MB (mesh ~−8 MB). Build +2,8 MB. SetPass +2…+11.
+    - Görüntü editörde 18 bakışta (Medium, Ultra) aynı; build'de yalnız tekil piksel farkları. Editördeki üçgen düşüşü gölge caster ayıklamasındandır; build'de üçgen sayısı aynı.
+    - Bot (elle değil): menü etkileşimleri, Level02 çarpışma/toplama/Retry, sahne geçişleri ve P9 aynı build'de temiz. Kayıtlı sahneler değişmedi.
+    - **Bekliyor:** elle klavye testi (ana menü görünümü, Settings, Play → dünya haritası; Level02 rotası: çarpışma, toplama, Wasabi, Retry; menü ↔ level geçişleri). SE417_MainMenu, Level01 ve arena değişmedi.
+    - Açık: boş `Assets/P2Diagnostics_TEMP` klasörü (geçici ölçüm aracı) Unity'den silinecek.
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,
