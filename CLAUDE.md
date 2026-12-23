@@ -53,7 +53,7 @@ Her level bir sipariş fişiyle başlar. Oyuncu fişteki malzemeleri toplar; tar
 - **Challenge:** bağımsız, tekrar oynanabilir açık arenalar: serbest keşif, malzeme toplama, momentum ve düşmandan kaçış. Easy, Normal, Hard ve Impossible zorluk preset'leri vardır. Zorluk ayarları Adventure'dan yalıtılmıştır.
   - İlk Challenge arenası `SE417_OpenArena`'dır.
   - **Toplanabilir ve topping yönü (2026-12-22 onaylandı; hedeftir, henüz uygulanmadı).** Ayrıntı [`SE417_ARENA.md`](SE417_ARENA.md) "Challenge collectibles and Temari toppings".
-    - Kazanma skora dayanır; zorunlu tarif ya da malzeme yoktur. **Uygulandı (2026-12-22, commit edilmedi):** dört preset'te `requireRecipe` kapalı. Challenge metinleri buna göre değişti (fiş "BONUS", mühür "PLATE OPEN"). Testler `SE417_ARENA.md` "Score-only victory"de.
+    - Kazanma skora dayanır; zorunlu tarif ya da malzeme yoktur. **Uygulandı (2026-12-22, commit `5cd2cb2`):** dört preset'te `requireRecipe` kapalı. Challenge metinleri buna göre değişti (fiş "BONUS", mühür "PLATE OPEN"). Testler `SE417_ARENA.md` "Score-only victory"de.
     - Malzemeler puan verir ve Temari'yi süsler. Görsel kapasite dolsa da puan vermeye devam eder.
     - Yerleşim bölgelidir: üst yüzey, alt yüzey, kuşak, üst kutup ve karşı kutup. Bölge doluysa karşıdaki uyumlu yüzey seçilir.
     - Üç katman vardır: pirinç, yüzey topping'leri ve garnitür. Uyumlu garnitür topping'in üstüne oturabilir.
@@ -207,11 +207,11 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
 - **Challenge Mode yalıtımı:**
   - Arenaya özel her şey `Assets/{Scripts,Settings,Data,Art,Prefabs}/Arena` altındadır.
   - Paylaşılan bileşenlere yalnız geriye uyumlu kancalar eklenir (`Configure`, isteğe bağlı alan ya da özellik). Boş bırakılınca davranış aynıdır. Her eklemeden sonra Level01 regresyonu yapılır.
-  - Paylaşılan `LevelList` ve Build Settings değişmez.
+  - Paylaşılan `LevelList` değişmez. Build Settings yalnız sona `SE417_OpenArena` eklenerek değişti (2026-12-23, kullanıcı kararı); mevcut sahne sırası ve SE417 build listesi aynı.
 - **Kurulum araçları** bir kez çalışır ve var olanın üzerine yazmaz: **Setup Art Kit**, **Setup Challenge Content**.
   - **Generate Arena Greybox** ve **Temari > Setup Terrain** arenada çalıştırılmaz.
 
-## Güncel durum (2026-12-17)
+## Güncel durum (2026-12-23)
 
 - **Geçici öncelik: SE417 (2026-12-14).** Level01 roadmap'i duraklatıldı. Ekip (2 kişi, 10 gün) SE417 üniversite projesi için Temari içinde yeni, bağımsız bir açık arena leveli yapıyor.
   - Faz 1–4 tamamlandı ve korunur. Mevcut leveller (MainMenu, Level01, Level02) değiştirilmez.
@@ -263,14 +263,14 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Yalnız arena asset'lerinde açık; Level01 ve Level02 değişmedi.
     - Dönüş artık hıza bağlı kavisle, girdi geçişleri kademeli. Hava dash'i hızı tek adımda düşmüyor, ~0.6 s'de sönüyor.
     - Değerler geçicidir. Ayrıntı `SE417_ARENA.md` "Smooth steering and air dash exit".
-  - **2026-12-17 otonom oturum: menü, kamera, efektler, build (commit edilmedi; değerler geçici).** Ayrıntı, testler ve dosya listesi `SE417_ARENA.md` "Menus, camera, effects and build".
+  - **2026-12-17 otonom oturum: menü, kamera, efektler, build (commit `412f626`; değerler geçici).** Ayrıntı, testler ve dosya listesi `SE417_ARENA.md` "Menus, camera, effects and build".
     - Kamera yörüngesi −40…82°, çarpışma ve zemin payı (`ArenaPlayer.asset`; Level01 orijinal yolda).
     - `SE417_MainMenu` sahnesi (Play, Difficulty, Settings, Quit). Ayarlar kalıcı: ses, hassasiyet, invert Y, grafik, çözünürlük, tam ekran.
     - Challenge olayları, HUD banner'ı, ses/VFX cue'ları (`ArtKit/Feedback`, boş) ve minimal oynanış efekti altyapısı. Aktif güçlendirme ya da ceza yok.
     - Ayrı Windows build menüsü (yalnız iki SE417 sahnesi). Development build alındı: `../Builds/SE417_Windows_Dev/`. Adventure build ayarları değişmedi.
     - Kalan: elle oyun testi (kamera hissi, ayarların kalıcılığı, build'de çözünürlük), cue'ların doldurulması (takım arkadaşı), `freeRoam` hâlâ açık.
     - Yedek: `../Blender/backups/Unity_SE417_before_menus_effects_20261217_045706/`.
-  - **2026-12-17 öğretici ve hedef HUD'u (Faz 1; görsel onay bekliyor, commit edilmedi, metinler geçici).** Ayrıntı ve testler `SE417_ARENA.md` "Tutorial and objective HUD".
+  - **2026-12-17 öğretici ve hedef HUD'u (Faz 1; görsel onay bekliyor, commit `b08dfad`, metinler geçici).** Ayrıntı ve testler `SE417_ARENA.md` "Tutorial and objective HUD".
     - Ortak, veri odaklı modül `Assets/Scripts/Tutorial/`. Yalnız Challenge kurar (`Challenge.asset › tutorial` = `Tutorial_Challenge.asset`); Adventure değişmedi.
     - Giriş kartı yalnız ilk girişte çıkar; açıkken zaman durur, Enter ile kapanır.
     - Yetenek dersleri sırayla gelir; bağlamsal ve teslim ipuçları var. Ekranda tek ipucu olur, eylemle kapanır.
@@ -278,18 +278,18 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Paylaşılan kanca: `PauseMenuView.Panel` / `AddButton`. Level01 regresyonu temiz.
     - Gelecek dünya tasarımı yalnız belgelendi: [`SE417_WORLD_DESIGN_V2.md`](SE417_WORLD_DESIGN_V2.md).
     - Yedek: `../Blender/backups/Unity_SE417_before_tutorial_20261217_145636/`.
-  - **2026-12-17 menü navigasyonu (commit edilmedi; görsel yenileme ayrıca yapılacak).** Ayrıntı ve testler `SE417_ARENA.md` "Menu navigation".
+  - **2026-12-17 menü navigasyonu (commit `7d3af4e`; görsel yenileme ayrıca yapılacak).** Ayrıntı ve testler `SE417_ARENA.md` "Menu navigation".
     - `MainMenu`'ye Challenge Arena butonu ve zorluk ekranı eklendi (`ChallengeMenuEntry`; sahnede yalnız bu bileşen eklendi).
     - `ChallengeLaunch`: menüden açılınca free roam kapanır ve pause/sonuç açan menüye döner. Editörde doğrudan açılan arenada free roam korunur.
     - Tam oyun build menüsü: **Temari > Build > Full Game**. SE417 build'i, Build Settings ve LevelList'ler değişmedi.
     - Paylaşılan kancalar: `MainMenuView.AddButtonAfterPlay` ve `GameManager.SetMainMenuScene`. Level01 regresyonu temiz.
     - Yedek: `../Blender/backups/Unity_before_menu_navigation_20261217_155811/`.
-  - **2026-12-17 UI yenilemesi "Sakura Reverie", temel (görsel onay bekliyor, commit edilmedi).** Ayrıntı, testler ve istenen illüstrasyon listesi `SE417_ARENA.md` "UI redesign: Sakura Reverie".
+  - **2026-12-17 UI yenilemesi "Sakura Reverie", temel (görsel onay bekliyor, commit `82dabf5`).** Ayrıntı, testler ve istenen illüstrasyon listesi `SE417_ARENA.md` "UI redesign: Sakura Reverie".
     - Yalnız iki ana menü ve ortak zorluk ekranı yenilendi (`DifficultyScreen.prefab`, gerçek preset istatistikleri). Giriş, HUD, pause/kontroller/ayarlar ve sonuç ekranları onaydan sonra yapılacak.
     - Yeniden kullanılabilir tema: `UiSkin` (`Settings/Ui/Reverie/SakuraReverie.asset`) ve `UiButtonStyle`; araç **Temari > UI > Sakura Reverie > Build Menu Foundation**.
     - Paylaşılan kanca: `InkButton` isteğe bağlı stil alanları (boşken eski görünüm). Level01 regresyonu temiz. Menü arka planı geçici olarak aynı.
     - Yedek: `../Blender/backups/Unity_before_ui_reverie_20261217_172051/`.
-  - **2026-12-17 Yardım, dünya haritası ve Reverie ekranları (görsel onay bekliyor, commit edilmedi).** Ayrıntı ve testler `SE417_ARENA.md` "Help, world map, settings and Reverie screens".
+  - **2026-12-17 Yardım, dünya haritası ve Reverie ekranları (görsel onay bekliyor, commit `82dabf5`).** Ayrıntı ve testler `SE417_ARENA.md` "Help, world map, settings and Reverie screens".
     - Giriş kartında pirinç topu uzaması düzeldi: `TemariSoftBody.SettleToRest` (giriş açılınca dinlenme şekli). Oyun içi yumuşak gövde değerleri değişmedi.
     - Challenge'da modal olmayan Yardım var: HUD'da "?" ve F1. Oyunu ya da süreyi durdurmaz, ilerlemeyi sıfırlamaz. Tıklamak için Alt basılı tutulur.
       - Bu kanca isteğe bağlıdır: `TemariCamera.AllowCursorHold`, `TemariInput.HelpPressed`/`CursorHeld`/`UiCursor`.
@@ -300,16 +300,16 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Challenge'da giriş adımları ve washi kartları eklendi (`ReverieRestyle`). Adventure ekranları değişmedi.
     - Level01, SE417 ve tam oyun menüsü regresyonu temiz.
     - Yedek: `../Blender/backups/Unity_before_help_worldmap_20261217_175438/`.
-  - **2026-12-17 ışık regresyonu ve sonuç/HUD düzeltmeleri (görsel onay bekliyor, commit edilmedi).** Ayrıntı `SE417_ARENA.md` "Lighting regression, results and HUD refinements".
+  - **2026-12-17 ışık regresyonu ve sonuç/HUD düzeltmeleri (görsel onay bekliyor, commit `82dabf5`).** Ayrıntı `SE417_ARENA.md` "Lighting regression, results and HUD refinements".
     - Arena hiç bake edilmediği için menüden açılınca ortam ışığı ve yansıma siyahtı. `ArenaEnvironment` oyun başında ortamı yeniden hesaplıyor; ışık değerleri değişmedi.
     - Sonuç ekranında mühür köşede ve animasyonlu, HUD gizleniyor. Skor kartı, kontrast ve kompakt Yardım ("To serve") eklendi.
     - Spawn sivrilmesi: yumuşak gövde kare başına en fazla 1/20 s işliyor; ayarlar değişmedi.
     - Yedek: `../Blender/backups/Unity_before_lighting_ui_fix_20261217_183507/`.
-  - **2026-12-17 Blender → Unity senkron hattı v2 (Faz 2; 2026-12-18 onaylandı, canlı arenaya uygulanmadı, commit edilmedi).** Ayrıntı ve testler [`SE417_SYNC_PIPELINE.md`](SE417_SYNC_PIPELINE.md).
+  - **2026-12-17 Blender → Unity senkron hattı v2 (Faz 2; 2026-12-18 onaylandı, canlı arenaya uygulanmadı, repo kısmı commit `5a5f96c`).** Ayrıntı ve testler [`SE417_SYNC_PIPELINE.md`](SE417_SYNC_PIPELINE.md).
     - Exporter ve `ArenaBlenderBridge` değişti. Policy, durumlar, açık emeklilik, kısmi export, çift kayıt koruması, no-op senkron ve sandbox testi eklendi.
     - V05 çıktısı eski exporter'la birebir aynı. V09 varsayılan policy ile hiçbir şey export etmez.
     - Yedek: `../Blender/backups/Unity_SE417_before_sync_v2_20261217_234402/`.
-  - **2026-12-18 temel değer uzlaştırması (onay bekliyor, commit edilmedi).** Ayrıntı `SE417_SYNC_PIPELINE.md` "Baseline reconciliation".
+  - **2026-12-18 temel değer uzlaştırması (onay bekliyor; repo kısmı commit `5a5f96c`, Blender dosyaları git dışında).** Ayrıntı `SE417_SYNC_PIPELINE.md` "Baseline reconciliation".
     - Arena çalışma kopyası artık `C:\Users\enfal_3mm7nhb\Downloads\Temari_SE417_Arena_v09_reconciled.blend`. V09 değişmedi; yedek `../Blender/backups/SE417_before_baseline_reconcile_20261218_025130/`.
     - 666 eski kayıt unity_id ile uzlaştırıldı. V09'dan farkı yalnız temel değer metaverisi (fingerprint ile doğrulandı).
     - Açık kalanlar etiketli (`temari_baseline_state`): 4 mağara objesi ve terrain `unresolved_pending`. Unity'de sonradan taşınan 23 obje (Mochi, chopsticks, Nori) `unity_newer`; export bunları geri almaz.
@@ -317,21 +317,21 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Exporter sürümlü: `EXPORTER_VERSION` ve sha256 her `edits.json`'da; kopyalar `../Blender/scripts/versions/`.
     - Tripo akışı sandbox'ta doğrulandı (ortak mesh, bağımsız `_COL`, görsel değişiminde collider korunur). LOD desteği yok.
     - Faz 3 bitki planı: [`SE417_PHASE3_VEGETATION_PLAN.md`](SE417_PHASE3_VEGETATION_PLAN.md).
-  - **2026-12-18 Faz 3 bitki örtüsü (onay bekliyor; canlı arenaya uygulanmadı, commit edilmedi).** Ayrıntı, istatistik ve kapsam `SE417_PHASE3_VEGETATION_PLAN.md` § 7.
+  - **2026-12-18 Faz 3 bitki örtüsü (onay bekliyor; canlı arenaya uygulanmadı; repo kısmı commit `5a5f96c` ve `6845978`, Blender dosyaları git dışında).** Ayrıntı, istatistik ve kapsam `SE417_PHASE3_VEGETATION_PLAN.md` § 7.
     - Çalışma kopyası `C:\Users\enfal_3mm7nhb\Downloads\Temari_SE417_Arena_v10_vegetation.blend` (reconciled'dan; reconciled değişmedi).
     - Yalnız V05 sakura, bambu ve çalılar, orijinal materyalleriyle kullanıldı. 49 katalog çerçevesinden 47'si kaplandı: 19 V05 objesi taşındı, 21 yeni LOD grubu eklendi, 7 çerçeveye klümp kondu.
     - Ayrıca 24 kuşak ağacı zemine oturtuldu, 52 çalı korundu, 6 çalı emekliye ayrıldı.
     - Gövde proxy'leri ayrı `_COL`. Yaprakta ve LOD üyelerinde collider yok; V05 ağaç ve çalı MeshCollider'ları kapatılır, silinmez.
     - Exporter 2.2.0, senkron formatı 3: LODGroup, FBX mesh referansı, dokulu placeholder, collider kapatma (`SE417_SYNC_PIPELINE.md`). Sandbox: 723 → 0 değişiklik.
     - V09 terrain'ine göre yerleştirildi; canlı terrain hâlâ V05. Bu yüzden V09 terrain'iyle birlikte ya da ondan sonra uygulanmalı.
-  - **2026-12-18 Faz 4 Tripo altyapısı (onay bekliyor; entegrasyon ilk gerçek Tripo asset'ini bekler, commit edilmedi).** Ayrıntı [`SE417_TRIPO_PIPELINE.md`](SE417_TRIPO_PIPELINE.md).
+  - **2026-12-18 Faz 4 Tripo altyapısı (onay bekliyor; entegrasyon ilk gerçek Tripo asset'ini bekler; dokümanlar commit `6845978`, içe aktarıcı git dışında).** Ayrıntı [`SE417_TRIPO_PIPELINE.md`](SE417_TRIPO_PIPELINE.md).
     - Toplu içe aktarıcı `../Blender/scripts/temari_se417_tripo_import.py` 1.0.0; kullanıcı komutu `../Blender/SE417_Arena/tripo/tripo_import.ps1`.
     - Dosya adı katalog ID'sine eşlenir. Ölçü, yön ve pivot normalize edilir. Parça, UV, materyal ve dokular korunur; orijinaller `source/` altında saklanır.
     - LOD profilleri ve bağımsız `_COL` proxy'leri yapılandırılabilir. Kopya tespiti ve tris/doku/materyal raporu var.
     - Sonuç ayrı review kütüphanesine yazılır; arena .blend'i, terrain ve Unity değişmez.
     - Yalnız sentetik test dosyalarıyla doğrulandı (scratchpad); gerçek Tripo dosyası henüz yok.
     - V05 bitkilerine LOD: unity_id değiştirmeden mümkün (anchor'a LODGroup). Yalnız analiz edildi, uygulanmadı.
-  - **2026-12-18 V05 bitki LOD'u ve Tripo PBR (onay bekliyor; canlı arenaya uygulanmadı, commit edilmedi).** Ayrıntı `SE417_TRIPO_PIPELINE.md` ve `SE417_SYNC_PIPELINE.md` "Sync format 4".
+  - **2026-12-18 V05 bitki LOD'u ve Tripo PBR (onay bekliyor; canlı arenaya uygulanmadı; repo kısmı commit `6845978`).** Ayrıntı `SE417_TRIPO_PIPELINE.md` ve `SE417_SYNC_PIPELINE.md` "Sync format 4".
     - Exporter 2.3.0, senkron formatı 4: LODGroup mevcut anchor'a eklenir. LOD0 mevcut renderer'lardır; kimlik, transform, materyal ve collider değişmez. Yeni seviyeler paylaşılan mesh'lerle çocuk olarak eklenir.
     - Yardımcı script `../Blender/scripts/temari_se417_v05_lod.py` 1.0.0, v10'un kaydedilmeyen kopyasında çalışır. 115 anchor, 381 üye, 227 paylaşılan mesh; policy'de emekli 6 çalı atlanır.
     - Sandbox: üçgenler 490.322 → LOD1 251.022 / LOD2 81.128. Geçiş 2 ve 3: 0. 293 mesafe bandından 291'i tam beklenen LOD'u gösterdi (kalan 2'si görsel olarak aynı). Çift çizim yok.
@@ -339,7 +339,7 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Tripo içe aktarıcı 1.1.0: metallic/roughness → `_MetallicGlossMap` (R metallic, A smoothness), AO → `_OcclusionMap`, emission → `_EmissionMap` + HDR renk. Yalnız sentetik dosyayla test edildi.
     - **Altyapı donduruldu (2026-12-18, kullanıcı onayladı):** exporter 2.3.0, senkron formatı 4, Tripo içe aktarıcı 1.1.0. Yedekler, sürümlü script'ler ve dokümanlar korunur. Altyapı yalnız gerçek bir asset bir hata gösterirse değişir.
     - Sıradaki iş: Tripo'dan inen ilk gerçek dokulu FBX ile içe aktarma, materyal, parçalama, LOD ve collider akışının tamamı doğrulanır (canlı arenaya uygulanmaz).
-  - **2026-12-21 V16 canlı entegrasyonu (sahne kaydedildi; Play Mode testi bekliyor, commit edilmedi).** Rapor: `Downloads\Temari_SE417_V16_review\entegrasyon_20261221\RAPOR.md`.
+  - **2026-12-21 V16 canlı entegrasyonu (sahne kaydedildi; Play Mode testi bekliyor, commit `e602e26`).** Rapor: `Downloads\Temari_SE417_V16_review\entegrasyon_20261221\RAPOR.md`.
     - Kaynak `Temari_SE417_Arena_V16_WORKING.blend`, policy `V16_Live_20261221.json`. Terrain + 2587 yeni obje + 445 LOD grubu Apply Blender Edits ile uygulandı; dry run 0.
     - Su: V16 nehir kanalı mevcut `Arena_River_Surface` mesh'i; göl/havuzlar `M_Arena_SakuraRiver` + `LiquidSurface`, şelaleler yalnız materyal.
     - Korunan objeler Blender konumlarında; zemine bağlı toplanabilir ve Wasabi spawn'ları yeni zemine taşındı. Chopsticks_07.001 Unity kopyası, kimliği Blender'a yazıldı.
@@ -367,35 +367,39 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
       - Şelale Bentendo ayrı obje (`ARC-BENTENDO_A__Waterfall`, ×1.8, kendi LOD/collider'ı). Kale collider'ında çiçek merdiveni açıklığı (`ARC-KEEP_A_COL_FlowerGate`). İkisi de botla geçildi.
       - `NerikiriSquash` (9 çiçek) ve `DokukinokoReactor` (38 küme; tetikleyici, katı collider yok, zehir yok): yalnız görsel. Ayar `Settings/Arena/ArenaInteractiveProps.asset`, kurulum **Temari > SE417 > Interactive > Setup Nerikiri and Dokukinoko**.
       - Top çapı testi (geçici, yalnız editör): **Temari > SE417 > Player Scale Test** A 1.46 / B 1.33 / C 1.20 m (`ArenaPlayerScaleTest.cs`, `ArenaPlayer` SessionState geçersiz kılması). Asset yazmaz. Kullanıcı seçince `ArenaPlayer.asset`'e işlenir ve araç silinir.
-  - **2026-12-22 keşif ve çevre iyileştirmesi (sahne ve TerrainData kaydedildi; elle oyun testi bekliyor, commit edilmedi, değerler geçici).** Rapor: `Temari_SE417_V16_review\kesif_20261222\RAPOR.md`; yedek `../Blender/backups/Unity_SE417_before_exploration_refine_20261222_002723/`.
+  - **2026-12-22 keşif ve çevre iyileştirmesi (sahne ve TerrainData kaydedildi; elle oyun testi bekliyor, commit `ae57bb2`, değerler geçici).** Rapor: `Temari_SE417_V16_review\kesif_20261222\RAPOR.md`; yedek `../Blender/backups/Unity_SE417_before_exploration_refine_20261222_002723/`.
     - **Temari > SE417 > Align Colliders And LODs** (`ArenaTransformAlignTool`): elle taşınan objelerin collider/LOD'larını önizlemeyle hizalar. Mağara collider'ı alçaltılmış kopya mesh'te (`Art/Arena/ManualEdits`).
     - Boyuta bağlı mochi: `ArenaMochiSizeTier` + paylaşılan kanca `MochiBounce.HeightScale` (varsayılan 1; Level01 regresyonu temiz). Kademeler ×1 / 1.35 / 1.7 / 2.1.
     - Lotus platformları `NerikiriSquash` Lotus profiliyle yalnız görsel esniyor. West quay.003'e eksik collider eklendi. Chabatake .02–.04 kapatıldı.
     - Dokukinoko zemini **Temari > SE417 > Interactive > Paint Dokukinoko Ground** ile boyandı (Apply V16 Surface'tan sonra yeniden çalıştırılır). Üçüncü küme ve süs taşları senkron dışı `SE417_ManualDressing` kökünde.
     - Skyblock boşlukları ve bozulan 7 toplanabilir 2026-12-22'de uygulandı (aşağıda). LOD'da değişiklik gerekmedi.
-  - **2026-12-22 doğal sınırlar (sahne kaydedildi; görsel onay ve elle oyun testi bekliyor, commit edilmedi).** Rapor: `Temari_SE417_V16_review\sinir_20261222\RAPOR.md`; yedek `../Blender/backups/Unity_SE417_before_boundaries_20261222_010001/`.
+  - **2026-12-22 doğal sınırlar (sahne kaydedildi; görsel onay ve elle oyun testi bekliyor, commit `ae57bb2`).** Rapor: `Temari_SE417_V16_review\sinir_20261222\RAPOR.md`; yedek `../Blender/backups/Unity_SE417_before_boundaries_20261222_010001/`.
     - `SE417_ManualDressing/Boundary` (195 obje, senkron dışı): Tripo kaya sırtı, sakura ve `P3_Grove_01`'den kesilen bambu kümeleri (`Prefabs/Arena/Boundary`, LOD + dışbükey `_COL`). 27 köşeli `Arena_Perimeter/Boundary/Bamboo_*` kapatıldı, silinmedi.
     - Liste `Settings/Arena/ArenaBoundaryDressing.asset`. Araçlar **Temari > SE417 > Boundary** (Rebuild, Validate; Validate bağlantı testi de yapar). Sınır değişince Validate çalıştırılır.
     - Sonuç: 0,73 ve 0,60 m topla bağlantı testinde duvara yol yok; Play Mode botu 99 açıda 0 duvar teması. `Arena_SafetyWall_COL` yedek olarak duruyor. TerrainData değişmedi.
     - Kullanıcı aynı gün bambuyu elle 123 objeye azalttı; bu hali geçerlidir. Sınır otomatik yeniden kurulmaz, Validate yalnız raporlar (doğal görünüm, her yolu kapatmaktan önceliklidir).
-  - **2026-12-22 Skyblock ilerlemesi ve toplanabilir düzeltmesi (sahne kaydedildi; elle oyun testi bekliyor, commit edilmedi).** Rapor: `Temari_SE417_V16_review\skyblock_20261222\RAPOR.md`; yedek `../Blender/backups/Unity_SE417_before_skyblock_progression_20261222_032110/`.
+  - **2026-12-22 Skyblock ilerlemesi ve toplanabilir düzeltmesi (sahne kaydedildi; elle oyun testi bekliyor, commit `e34a2b1`).** Rapor: `Temari_SE417_V16_review\skyblock_20261222\RAPOR.md`; yedek `../Blender/backups/Unity_SE417_before_skyblock_progression_20261222_032110/`.
     - A sabit; B, C, D, E, Cloud, Ceramic ve Wagasa üstlerindekiyle (Chopsticks, bonsai, mochi, WingDais, fenerler) yalnız XZ'de taşındı. Ana rota 4,5–8,6 m, normal zıplamayla geçilir. Kısayollar B → C 11,5 m (boost) ve D → C 18,5 m (boost, tek yön).
     - Taşınan objeler `V16_Live_20261221b.json` exclude listesinde; Blender'a çekilince kaldırılır.
     - Bot testi kısmi (0,73 m tam, 1,33 m kısmi, 1,20 m yok); kullanıcı elle test edecek.
     - Bozulan 7 toplanabilir erişilebilir yere taşındı.
-  - **2026-12-22 keşif oynanışı (sahne kaydedildi; elle oyun testi bekliyor, commit edilmedi, değerler geçici).** Rapor: `Temari_SE417_V16_review\gameplay_20261222\RAPOR.md`; yedek `../Blender/backups/Unity_SE417_before_exploration_gameplay_20261222_035211/`.
+  - **2026-12-22 keşif oynanışı (sahne kaydedildi; elle oyun testi bekliyor, commit `f97d75a`, değerler geçici).** Rapor: `Temari_SE417_V16_review\gameplay_20261222\RAPOR.md`; yedek `../Blender/backups/Unity_SE417_before_exploration_gameplay_20261222_035211/`.
     - +18 toplanabilir (10 yaprak, 6 senbei, 2 Star Mochi; toplam 64). Yeni grup `Collectibles/Skyblock`. Hedefler ve puanlar değişmedi.
     - Buhar: Level01 `SteamVent` + arenaya özel `Settings/Arena/PropSettings_Arena.asset` (kopya). Kök `SE417_ManualDressing/SteamVents`.
       - Çay bahçesi zinciri TeaBridge → HashiStand2 → Kagami: akış yok, oyuncu yön verir.
       - Skyblock A asansörü: Pilgrim road'da seiro kopyası, otomatik akış.
     - Dokukinoko zehri: `ArenaInteractiveProps.poisonEffect` = `Settings/Arena/Effects/Effect_DokukinokoPoison.asset` (4 s, hız −%30, zıplama −%25, can kaybı yok). Ortak kayıt, en fazla 1 s'de bir yenilenir. Çift zıplama ve mochi sekmesi etkilenmez.
-  - **2026-12-22 zorluk ilerlemesi (sahne ve Challenge.asset kaydedildi; elle oyun testi bekliyor, commit edilmedi, denge değerleri geçici).** Ayrıntı, değer tablosu, spawn listesi ve ölçümler `SE417_ARENA.md` "Difficulty progression"; yedek `../Blender/backups/Unity_SE417_before_difficulty_20261222_095757/`.
+  - **2026-12-22 zorluk ilerlemesi (sahne ve Challenge.asset kaydedildi; elle oyun testi bekliyor, commit `1d51656`, denge değerleri geçici).** Ayrıntı, değer tablosu, spawn listesi ve ölçümler `SE417_ARENA.md` "Difficulty progression"; yedek `../Blender/backups/Unity_SE417_before_difficulty_20261222_095757/`.
     - Wasabi: Easy 5 / Normal 8 / Hard 12 / Impossible 18; hız ×0.85 / 1 / 1.2 / 1.35; ölçek her zorlukta 1.5 (prefab'a göre). Hasar her zaman 1 kalp. Süre, kalp, hedef, tarif ve toplanabilirler değişmedi.
     - 18 spawn noktası (10 yeni). Hunter'lar Hard'da başlar ve oyuncu spawn'ından ≥ 57 m uzaktadır (spawn kampı testi temiz).
     - Yeni preset alanları (nötr varsayılan): ölçek, fark etme gecikmesi, savrulma, yavaşlama süresi, koruma süresi, Dokukinoko zehir şiddeti. Paylaşılan kancalar: `WasabiHazard.Configure`, `TemariHealth.ConfigureInvulnerability`, `WasabiSettings.navIncludeTerrain` → `LevelNavMesh.AgentProfile.includeTerrain`.
     - Yol ağı Terrain'i atlıyordu; arenada artık dahil (yalnız arena kopyalarında açık). Level01 ve Level02'de de terrain var; onlar eski yolda kalır, regresyon temiz.
     - Editörde menüden açılınca `overrideDifficultyInEditor` yok sayılır.
     - Açık: wasabi nehir yatağına girebiliyor; NavMesh üretimi eşzamanlı (editörde 0,2–0,64 s).
+  - **2026-12-23 merge öncesi temizlik (commit edilmedi).** Yedek: `../Blender/backups/Unity_SE417_before_merge_cleanup_20261223_125631/`.
+    - `BND_088_BambooC` (LOD0 görseli silinmiş, yalnız collider kalmıştı) tamamen kapatıldı; sınır yeniden kurulmadı. Validate: ~85–87° yönünde `Arena_SafetyWall_COL`'a yeni bir açık var.
+    - Standart Build Settings'e `SE417_OpenArena` en sona eklendi.
+    - Toon Shader karşılaştırma sahnesi ve 16 materyali proje dışına arşivlendi (`../Archive/SE417_ToonShaderComparison_20261223/`); `com.unity.toonshader` paketi kaldırıldı.
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,
