@@ -4,6 +4,8 @@ using UnityEngine;
 /// Güneş gölgesinin menzilini (mesafe ve kademe) yalnızca bu sahne açıkken değiştirir. Gölge menzili proje
 /// genelindeki Quality ayarıdır; bileşen açılırken eski değerleri saklar, kapanırken (sahne değişince, Play Mode
 /// bitince) geri yükler. Böylece Momentum Arena ve menü kendi değerleriyle çalışır.
+/// Grafik kademesi oyun sırasında değişirse (GameSettings.QualityLevel) önce eski kademenin değerleri geri yüklenir,
+/// sonra yeni kademenin değerleri saklanıp sahne değerleri yeniden uygulanır; bir kademenin değeri diğerine yazılmaz.
 /// Kitchen'da güneş objesine eklenir (Temari > Kitchen > Build Level). Değerler AmbienceSettings'tedir.
 /// </summary>
 public class SceneShadowRange : MonoBehaviour
@@ -16,7 +18,21 @@ public class SceneShadowRange : MonoBehaviour
 
     void OnEnable()
     {
-        if (settings == null) return;
+        GameSettings.QualityLevelChanging += Restore;
+        GameSettings.QualityLevelChanged += Apply;
+        Apply();
+    }
+
+    void OnDisable()
+    {
+        GameSettings.QualityLevelChanging -= Restore;
+        GameSettings.QualityLevelChanged -= Apply;
+        Restore();
+    }
+
+    void Apply()
+    {
+        if (settings == null || applied) return;
         previousDistance = QualitySettings.shadowDistance;
         previousCascades = QualitySettings.shadowCascades;
         QualitySettings.shadowDistance = settings.shadowDistance;
@@ -25,7 +41,7 @@ public class SceneShadowRange : MonoBehaviour
         applied = true;
     }
 
-    void OnDisable()
+    void Restore()
     {
         if (!applied) return;
         QualitySettings.shadowDistance = previousDistance;

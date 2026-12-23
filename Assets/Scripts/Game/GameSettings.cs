@@ -17,6 +17,20 @@ public static class GameSettings
     /// <summary>Bir ayar değişince çağrılır.</summary>
     public static event Action Changed;
 
+    /// <summary>
+    /// Grafik kademesi değişmeden hemen önce ve hemen sonra (QualitySettings.SetQualityLevel'in iki yanında) çağrılır.
+    /// Kademe ayarını sahne için geçici değiştiren bileşenler (SceneShadowRange) önce eski kademenin değerlerini geri
+    /// yükler, sonra yeni kademede yeniden uygular. Dinleyen yoksa davranış aynıdır.
+    /// </summary>
+    public static event Action QualityLevelChanging, QualityLevelChanged;
+
+    static void SetQuality(int level)
+    {
+        QualityLevelChanging?.Invoke();
+        QualitySettings.SetQualityLevel(level, true);
+        QualityLevelChanged?.Invoke();
+    }
+
     public static float Volume
     {
         get => PlayerPrefs.GetFloat(VolumeKey, 1f);
@@ -50,7 +64,7 @@ public static class GameSettings
         {
             value = Mathf.Clamp(value, 0, QualitySettings.names.Length - 1);
             PlayerPrefs.SetInt(QualityKey, value);
-            QualitySettings.SetQualityLevel(value, true);
+            SetQuality(value);
             Changed?.Invoke();
         }
     }
@@ -91,7 +105,7 @@ public static class GameSettings
     /// <summary>Kayıtlı grafik ve ekran ayarlarını uygular. Yalnız SE417 menüsü ve arenası çağırır (Adventure'da otomatik değil).</summary>
     public static void ApplyDisplay()
     {
-        if (PlayerPrefs.HasKey(QualityKey)) QualitySettings.SetQualityLevel(QualityLevel, true);
+        if (PlayerPrefs.HasKey(QualityKey)) SetQuality(QualityLevel);
         if (PlayerPrefs.HasKey(ResolutionKey) || PlayerPrefs.HasKey(FullscreenKey)) ApplyScreen();
     }
 
