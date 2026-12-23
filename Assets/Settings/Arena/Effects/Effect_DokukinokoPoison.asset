@@ -20,6 +20,7 @@ MonoBehaviour:
   stacking: 0
   maxStacks: 3
   maxDuration: 15
+  clearOnRespawn: 1
   magnitude: 1
   modifiers:
   - stat: 0

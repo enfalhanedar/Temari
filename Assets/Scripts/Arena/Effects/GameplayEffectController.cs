@@ -42,6 +42,7 @@ public class GameplayEffectController : MonoBehaviour
         context.Movement = GetComponent<TemariController>();
         context.Health = GetComponent<TemariHealth>();
         context.Body = GetComponent<Rigidbody>();
+        if (context.Health != null) { context.Health.Respawned -= OnRespawned; context.Health.Respawned += OnRespawned; }
         Player = this;
         Recalculate();
     }
@@ -67,6 +68,7 @@ public class GameplayEffectController : MonoBehaviour
     void OnDestroy()
     {
         if (game != null) game.StateChanged -= OnStateChanged;
+        if (context.Health != null) context.Health.Respawned -= OnRespawned;
         if (context.RiverStain != null)
         {
             context.RiverStain.RiverEntered -= OnRiverEntered;
@@ -79,6 +81,13 @@ public class GameplayEffectController : MonoBehaviour
     void OnStateChanged(GameState state)
     {
         if (settings != null && settings.clearOnSessionEnd && (state == GameState.Won || state == GameState.Lost)) ClearAll();
+    }
+
+    /// <summary>Respawn: tanımında clearOnRespawn açık olan efektler kalkar (ör. Dokukinoko zehri); diğerleri aynı kalır.</summary>
+    void OnRespawned()
+    {
+        for (int i = active.Count - 1; i >= 0; i--)
+            if (active[i].Definition != null && active[i].Definition.clearOnRespawn) RemoveAt(i, true);
     }
 
     void OnRiverEntered() { if (settings != null && settings.riverEffect != null) Apply(settings.riverEffect, riverSource); }

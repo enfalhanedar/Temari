@@ -54,6 +54,9 @@ public class GameplayEffectDefinition : ScriptableObject
     [Min(1)] public int maxStacks = 3;
     [Tooltip("Extend: en uzun toplam kalan süre (s).")]
     [Min(0f)] public float maxDuration = 15f;
+    [Tooltip("Oyuncu respawn olunca (TemariHealth.Respawned: düşme sonrası) bu efekt kalkar. Teleport tek başına kaldırmaz. " +
+             "Kapalı = önceki davranış.")]
+    public bool clearOnRespawn;
 
     [Header("Etki")]
     [Tooltip("Değiştiricilerin ve davranışların temel büyüklüğü. Kaynak Apply'da başka bir değer verebilir.")]
