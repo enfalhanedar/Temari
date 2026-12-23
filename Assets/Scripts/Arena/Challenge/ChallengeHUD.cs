@@ -33,9 +33,15 @@ public class ChallengeHUD : MonoBehaviour
         challenge = ChallengeManager.Instance;
         temari = FindObjectOfType<TemariController>();
         if (challenge == null || theme == null) { enabled = false; return; }
+        // Canvas atanmamışsa en alttaki ekran canvas'ı (en düşük sortingOrder: oyun HUD'u) seçilir. FindObjectsOfType sırası
+        // garanti değildir; ilk bulunanı almak HUD'u menü canvas'ına (pause/sonuç panellerinin üstüne) kurabiliyordu.
+        // Sahne geçiş perdesi (SceneFader, DontDestroyOnLoad) saydamlaştığı için hiç seçilmez (ChallengeResults ve
+        // ChallengeTutorial da perdeyi dışlar).
         if (canvas == null)
             foreach (Canvas c in FindObjectsOfType<Canvas>())
-                if (c.isRootCanvas && c.renderMode != RenderMode.WorldSpace) { canvas = c; break; }
+                if (c.isRootCanvas && c.renderMode != RenderMode.WorldSpace && c.GetComponent<SceneFader>() == null
+                    && (canvas == null || c.sortingOrder < canvas.sortingOrder))
+                    canvas = c;
         if (canvas == null) { enabled = false; return; }
 
         var root = new GameObject("ChallengeHUD", typeof(RectTransform)).GetComponent<RectTransform>();
