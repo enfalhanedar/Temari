@@ -169,6 +169,23 @@ public static class LevelNavMesh
         if (scene.handle == builtSceneHandle) Clear();
     }
 
+#if UNITY_EDITOR
+    // Editör Play Mode bitişinde sceneUnloaded göndermez; kalıcı bake asset'i kayıtlı kalır ve Unity
+    // "leaked navmesh data" uyarısıyla kendisi kaldırır. Burada çıkışta kaldırılır. Build'e girmez.
+    // Önce -= sonra += : domain reload kapalıyken de abonelik birikmez. Clear() tekrar çağrılabilir.
+    [UnityEditor.InitializeOnLoadMethod]
+    static void HookPlayModeExit()
+    {
+        UnityEditor.EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
+        UnityEditor.EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
+    }
+
+    static void OnPlayModeStateChanged(UnityEditor.PlayModeStateChange state)
+    {
+        if (state == UnityEditor.PlayModeStateChange.ExitingPlayMode) Clear();
+    }
+#endif
+
     /// <summary>Ajan ölçüsünden üretim ayarları (çalışma anı üretimi ve bake aynı ayarı kullanır).</summary>
     static NavMeshBuildSettings BuildSettings(AgentProfile agent)
     {
