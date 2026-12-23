@@ -215,7 +215,13 @@ public class WasabiBrain : MonoBehaviour
 
     // ------------------------------------------------------------------ yardımcılar
 
-    void OnTemariHit() => Enter(WasabiState.Recover, settings != null ? settings.recoverSeconds : 1f);
+    void OnTemariHit()
+    {
+        // Çarpışma yeri bilinen son konumdur: Temari o an görülmüyorsa (bölge sınırı, görüş engeli) arama, hiç görülmemişse
+        // dünya merkezine (0,0,0), görülmüşse eski bir konuma yönelmez.
+        if (target != null) lastKnownPosition = target.position;
+        Enter(WasabiState.Recover, settings != null ? settings.recoverSeconds : 1f);
+    }
 
     void Enter(WasabiState state, float seconds)
     {
