@@ -36,16 +36,61 @@ public static class MainMenuSetupTool
         var levelList = AssetDatabase.LoadAssetAtPath<LevelList>(LevelListPath);
         if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
-        GameObject prefab = BuildMenuPrefab(theme, levelList);
+        // Var olan prefab sessizce yeniden yazılmaz (özelleştirmeler ve dünya haritası referansları kaybolurdu).
+        PrefabChoice choice = Application.isBatchMode ? PrefabChoice.Keep : AskExistingPrefab(PrefabPath);
+        if (choice == PrefabChoice.Cancel) { Debug.Log("Setup Main Menu iptal edildi; hiçbir şey değişmedi."); return; }
+        GameObject prefab = PrepareMenuPrefab(theme, levelList, PrefabPath, choice);
+        if (prefab == null) return;
         bool created = !System.IO.File.Exists(ScenePath);
         if (created) CreateScene(theme, prefab);
         AddToBuildSettings(levelList);
         Debug.Log(created ? $"Ana menü sahnesi oluşturuldu: {ScenePath}" : "Ana menü prefab'ı yenilendi (sahne zaten vardı).");
     }
 
+    // ------------------------------------------------------------------ var olan prefab
+
+    enum PrefabChoice { Keep, Rebuild, Cancel }
+
+    /// <summary>Prefab varsa ne yapılacağını sorar. Varsayılan (Enter): var olanı koru.</summary>
+    static PrefabChoice AskExistingPrefab(string path)
+    {
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null) return PrefabChoice.Rebuild;
+        int answer = EditorUtility.DisplayDialogComplex("Setup Main Menu",
+            $"{path} zaten var ve özelleştirilmiş olabilir (Sakura Reverie görünümü, ek butonlar, dünya haritası).\n\n" +
+            "Yeniden kurmak bu düzenlemeleri siler; yalnız worldMap ve worldMapSkin referansları korunur. " +
+            "Sahnedeki prefab override'ları da bozulabilir.\n\nVar olan prefab korunsun mu?",
+            "Keep existing prefab", "Cancel", "Rebuild (discard edits)");
+        return answer == 0 ? PrefabChoice.Keep : answer == 2 ? PrefabChoice.Rebuild : PrefabChoice.Cancel;
+    }
+
+    /// <summary>
+    /// Keep: var olan prefab'ı olduğu gibi döndürür (yoksa kurar). Rebuild: yeniden kurar; var olanın worldMap ve
+    /// worldMapSkin referanslarını yenisine taşır.
+    /// </summary>
+    static GameObject PrepareMenuPrefab(UiTheme theme, LevelList levelList, string path, PrefabChoice choice)
+    {
+        GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (existing != null && choice == PrefabChoice.Keep)
+        {
+            Debug.Log($"Ana menü prefab'ı korundu: {path}");
+            return existing;
+        }
+        if (choice == PrefabChoice.Cancel) return null;
+
+        Object worldMap = null, worldMapSkin = null;
+        MainMenuView oldView = existing != null ? existing.GetComponent<MainMenuView>() : null;
+        if (oldView != null)
+        {
+            var so = new SerializedObject(oldView);
+            worldMap = so.FindProperty("worldMap")?.objectReferenceValue;
+            worldMapSkin = so.FindProperty("worldMapSkin")?.objectReferenceValue;
+        }
+        return BuildMenuPrefab(theme, levelList, path, worldMap, worldMapSkin);
+    }
+
     // ------------------------------------------------------------------ menü
 
-    static GameObject BuildMenuPrefab(UiTheme t, LevelList levelList)
+    static GameObject BuildMenuPrefab(UiTheme t, LevelList levelList, string path, Object worldMap, Object worldMapSkin)
     {
         theme = t;
         var root = new GameObject("MainMenu", typeof(RectTransform));
@@ -103,8 +148,9 @@ public static class MainMenuSetupTool
             var panel = holder.gameObject.AddComponent<MenuPanel>();
             Assign(panel, ("content", card), ("firstSelected", play.gameObject));
             Assign(root.AddComponent<MainMenuView>(), ("panel", panel), ("play", play), ("settings", settingsButton),
-                   ("quit", quit), ("settingsView", settings), ("levelList", levelList));
-            return PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+                   ("quit", quit), ("settingsView", settings), ("levelList", levelList),
+                   ("worldMap", worldMap), ("worldMapSkin", worldMapSkin));
+            return PrefabUtility.SaveAsPrefabAsset(root, path);
         }
         finally
         {
