@@ -64,6 +64,9 @@ public class WasabiSettings : ScriptableObject
     public float navStepHeight = 0.35f;
     [Tooltip("Yol ağına Unity Terrain'i de katar (açık arena). Kapalıyken eski davranış: yalnız collider'lar.")]
     public bool navIncludeTerrain;
+    [Tooltip("İsteğe bağlı çevrimdışı yol ağı (NavMeshBake). Geçerliyse yüklemede ağ üretilmez; boşsa, eksikse ya da " +
+             "sahne değiştiyse eski davranış: çalışma anında üretilir. Yalnız arena ayarlarında atanır.")]
+    public NavMeshBake navBake;
     [Tooltip("Rotayı yeniden hesaplama aralığı (s).")]
     public float repathInterval = 0.4f;
     [Tooltip("Rotadaki bir dönüş noktasına bu kadar yaklaşınca sonrakine geçer (m).")]

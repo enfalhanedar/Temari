@@ -210,6 +210,9 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
   - Paylaşılan `LevelList` değişmez. Build Settings yalnız sona `SE417_OpenArena` eklenerek değişti (2026-12-23, kullanıcı kararı); mevcut sahne sırası ve SE417 build listesi aynı.
 - **Kurulum araçları** bir kez çalışır ve var olanın üzerine yazmaz: **Setup Art Kit**, **Setup Challenge Content**.
   - **Generate Arena Greybox** ve **Temari > Setup Terrain** arenada çalıştırılmaz.
+- **Arena yol ağı bake'i (P5):** arena NavMesh'i `Assets/Data/Arena/Navigation/SE417_OpenArena_NavMesh.asset`'ten yüklenir; arena wasabi ayarları (`Settings/Arena/Wasabi`, `navBake`) ona bağlıdır. Level01 ve Level02'de bake yoktur.
+  - Arenanın yürünebilir geometrisi değişince (Apply Blender Edits, collider taşıma/açma/kapama, Boundary değişikliği, terrain, wasabi yol ayarları ya da Unity sürümü) sahne kaydedilip **Temari > SE417 > Navigation > Rebake Arena NavMesh**, ardından **Validate Arena NavMesh Bake** çalıştırılır. Validate "EŞDEĞER" ve 18/18 vermelidir.
+  - Bake eskiyse oyun bozulmaz: parmak izi uyuşmaz, Console'a uyarı düşer ve ağ eskisi gibi çalışma anında üretilir (yalnız yükleme yavaşlar).
 
 ## Güncel durum (2026-12-23)
 
@@ -409,6 +412,13 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Build açılışı doğrulandı (`verify_startup\verify.log`): kayıt Medium, build varsayılanı Ultra iken P1 build'i Medium'da açılıyor; eski build Ultra'da kalıyor. Kayıt yokken tercih oluşturulmuyor. PlayerPrefs geri yüklendi.
     - **Bekliyor:** elle oyun testi. **Ertelendi:** otomatik GPU'ya göre kalite seçimi (yalnız VRAM'e göre sınıflandırma yapılmaz).
     - Ölçüm (Intel UHD, pilde, 1280×720, Development build): arena Medium GPU 17–18 → 12,9–13,6 ms, 48–51 → 56–60 FPS. Level01 Medium değişmedi (~52 FPS); GPU'ya değil CPU tarafına bağlı görünüyor (P4/P7'de profillenecek).
+  - **2026-12-23 P5 arena NavMesh bake'i (kullanıcı test edildiği haliyle onayladı ve yerelde commit edildi, push yok; elle oyun testi bekliyor).** Rapor: `D:\Temari_Builds\PerfBaseline_20261223\P5_RESULTS.md`; yedek `../Blender/backups/Unity_before_p5_navmesh_bake_20261223_174107/`. Kural: "SE417 işbirliği" › "Arena yol ağı bake'i".
+    - `NavMeshBake` + `LevelNavMesh` parmak izi (collider'lar, mesh'ler, etkinlik, terrain yükseklik/delik, ajan ölçüsü, Unity sürümü) ve çalışma anı yedeği. `WasabiSettings.navBake` yalnız arena ayarlarında dolu.
+    - Unity MCP ile doğrulandı: bake = çalışma anı ağı (6391 üçgen, aynı geometri), dört zorluk tek bake, 18/18 spawn bağlı, 36 rota aynı, eski bake'te geri dönüş (taşıma, kapatma, mesh, terrain, ajan, sahne, sürüm), Level01/02 ağları aynı.
+    - Fix C (kullanıcı onayladı): arenada yol ağı `ChallengeManager.Start` sonunda bir kez kurulur (`WasabiNavigator.EnsureNavMesh`; sonraki Start'lar yeniden kurmaz). Bütün Awake'ler bitmiş, hiçbir Update çalışmamıştır; doğrudan açılış, menü ve Retry aynı ağı görür. Parmak izi gevşetilmedi. Level01/02'de Start aynı yoldan kurar.
+    - Standalone A/B (medyan, Fix C, yükleme başına): bake 48/48 yüklemede kullanıldı (menüden 12/12). NavMesh: menüden açılış 334 → 7 ms, Retry 373–375 → 8 ms, soğuk açılış 174 → 26 ms.
+    - Ertelenen teknik borç: TD1 (yol ağında 64 toplanabilir deliği) ve TD2 (`WasabiSpawn_00` zemin ışını, bugün oluşmuyor) `CODE_REVIEW_TRACKER.md`'de.
+    - Açık: boş `Assets/P5Diagnostics_TEMP` klasörü (geçici ölçüm aracından kaldı) Unity'den silinecek.
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,

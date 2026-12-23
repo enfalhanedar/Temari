@@ -35,6 +35,8 @@ MonoBehaviour:
   respawnDepth: 15
   navAgentHeight: 1.3
   navStepHeight: 0.35
+  navIncludeTerrain: 0
+  navBake: {fileID: 11400000, guid: 3beac7cd9ec5f164fabdc45bc29e18e4, type: 2}
   repathInterval: 0.4
   waypointReachDistance: 0.6
   groundAlign: 0.85

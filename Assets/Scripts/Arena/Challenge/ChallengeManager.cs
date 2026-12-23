@@ -123,6 +123,14 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
             if (s.Spawn(Preset) != null) count++;
         }
         WasabiSpawned = count;
+        // Yol ağı burada, sabit bir anda kurulur: bütün Awake'ler bitmiş, hiçbir Update çalışmamıştır. Böylece doğrudan
+        // açılış, menüden açılış ve Retry aynı ağı (ve aynı bake parmak izini) görür. Sonraki WasabiNavigator.Start
+        // çağrıları ağı hazır bulur ve yeniden kurmaz.
+        foreach (ChallengeWasabiSpawn s in spawns)
+        {
+            WasabiNavigator nav = s.Spawned != null ? s.Spawned.GetComponentInChildren<WasabiNavigator>() : null;
+            if (nav != null) { nav.EnsureNavMesh(); break; }
+        }
         Debug.Log($"Challenge: {Preset.displayName} — {Preset.timeLimit:0} s, {Preset.hearts} hearts, target {Preset.targetScore}, " +
                   $"{CollectiblesTotal} collectibles ({RareTotal} rare), {count} wasabi.");
     }

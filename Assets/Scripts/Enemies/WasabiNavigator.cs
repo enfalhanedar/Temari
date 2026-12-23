@@ -32,20 +32,28 @@ public class WasabiNavigator : MonoBehaviour
         if (settings == null) Debug.LogError("WasabiNavigator: Settings alanı boş.", this);
     }
 
-    void Start()
+    void Start() => EnsureNavMesh();
+
+    /// <summary>
+    /// Sahnenin yol ağını bu wasabi'nin ölçüleriyle kurar (ya da bake'i yükler). Sahne başına bir kez çalışır:
+    /// ağ bu sahnede zaten hazırsa hiçbir şey yapmaz. Normalde Start çağırır; Challenge, ağın her açılışta aynı
+    /// anda kurulması için bunu wasabi'leri doğurduktan hemen sonra kendisi çağırır.
+    /// </summary>
+    public bool EnsureNavMesh()
     {
-        if (settings == null) return;
+        if (settings == null) return false;
         Collider col = GetComponent<Collider>();
         float radius = col != null ? col.bounds.extents.x : 0.45f;
-        if (!LevelNavMesh.EnsureBuilt(Profile(settings, radius)))
-            Debug.LogWarning("WasabiNavigator: yol ağı kurulamadı; wasabi doğrudan hedefe yürüyecek.", this);
+        if (LevelNavMesh.EnsureBuilt(Profile(settings, radius))) return true;
+        Debug.LogWarning("WasabiNavigator: yol ağı kurulamadı; wasabi doğrudan hedefe yürüyecek.", this);
+        return false;
     }
 
     /// <summary>Bu ayarlarla bir düşmanın yol ağı ölçüleri.</summary>
     public static LevelNavMesh.AgentProfile Profile(WasabiSettings s, float radius) => new LevelNavMesh.AgentProfile
     {
         radius = radius, height = s.navAgentHeight, maxSlope = s.maxSlope, stepHeight = s.navStepHeight,
-        includeTerrain = s.navIncludeTerrain,
+        includeTerrain = s.navIncludeTerrain, bake = s.navBake,
     };
 
     /// <summary>Hedefe giderken şu an yönelinmesi gereken nokta (rotanın sıradaki dönüşü).</summary>
