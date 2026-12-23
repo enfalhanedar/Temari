@@ -41,6 +41,9 @@ Team Sushi tarafından geliştirilen, Unity tabanlı 3D platform oyunu. Oyuncu b
 - **Toplanabilir malzemeler:** Topun üzerindeki parçalardan ayrı modellerdir (origin kendi merkezlerinde). Kökte `IngredientPickup` ve trigger collider, model alt objede bulunur.
 - **Yer tutucular:** Nihai modeller eklenene kadar objeler temel şekiller ve renklerle temsil edilir. Prefab ve model alanları isteğe bağlı bırakılır; boş bırakıldıklarında yer tutucular çalışmaya devam eder.
 - **Klasör yapısı:** Script'ler `Assets/Scripts/<Modül>`, veri asset'leri `Assets/Data`, ayarlar `Assets/Settings`, sahneler `Assets/Scenes`.
+- **Derlemeler (T5, 2026-12-24):** `Assets/Scripts` altındaki runtime kod `Temari.Runtime`, editör kodu `Temari.Editor` derlemesindedir (`Level/Editor/Temari.Editor.asmdef`; diğer `Editor` klasörlerinde `Temari.Editor.asmref`).
+  - `Assets/Scripts` altında **yeni bir `Editor` klasörü açılırsa içine `Temari.Editor.asmref` konur**; konmazsa editör kodu runtime derlemesine girer ve player build'i bozulur.
+  - Runtime kod yeni bir paket ya da derleme kullanırsa referans `Temari.Runtime.asmdef`'e eklenir. Modül başına derleme yoktur (modüller birbirine döngüsel bağlı).
 - **Geçici kod:** Adında `Debug` geçen ya da açıklamasında "geçici" olarak işaretlenen script'ler, M3'te nihai HUD ve menüler eklendiğinde kaldırılır.
 
 ## Oyun tasarımı (GDD özeti)
@@ -455,6 +458,10 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Bot (elle değil): menü etkileşimleri, Level02 çarpışma/toplama/Retry, sahne geçişleri ve P9 aynı build'de temiz. Kayıtlı sahneler değişmedi.
     - **Bekliyor:** elle klavye testi (ana menü görünümü, Settings, Play → dünya haritası; Level02 rotası: çarpışma, toplama, Wasabi, Retry; menü ↔ level geçişleri). SE417_MainMenu, Level01 ve arena değişmedi.
     - Açık: boş `Assets/P2Diagnostics_TEMP` klasörü (geçici ölçüm aracı) Unity'den silinecek.
+  - **2026-12-24 T5 adım 1: derleme ayrımı (onay bekliyor, commit edilmedi; testler henüz yok).** Ayrıntı `CODE_REVIEW_TRACKER.md` T5, plan `D:\Temari_Builds\PerfBaseline_20261223\T5_INVESTIGATION.md`. Kural: "Teknik esaslar" › "Derlemeler". Yedek `../Blender/backups/Unity_before_t5_asmdef_20261224_021553/`.
+    - Yalnız yeni `.asmdef`/`.asmref` dosyaları; kod, sahne ve paket değişmedi.
+    - Unity MCP: derleme temiz, 117 script GUID'i çözülüyor, dört Validate tamam, dört sahnede Play Mode botu 0 hata ve 0 eksik script. Clean Development build'ler (Full, SE417) 0 hata, P2 ve P9 build adımları çalıştı, açılış testi temiz.
+    - **Bekliyor:** elle oyun testi. Sıradaki adımlar (test derlemesi, bölüm kilidi, skor) ayrı onayla.
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,
