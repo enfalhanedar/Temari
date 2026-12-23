@@ -12,6 +12,7 @@ using UnityEngine.SceneManagement;
 /// pirinç atışları ve isabetleri, pause, zeminde (güverte dışında) geçen süre, en yüksek hız, konum izi ve sonuç.
 /// Dosya: Application.persistentDataPath/Playtests/playtest_tarih.txt (oyun açık kaldıkça bütün denemeler
 /// aynı dosyaya eklenir). Konsola da yolu yazılır. Yalnızca olayları dinler; oyuna dokunmaz.
+/// Yalnız editörde ve development build'de başlar (release build'de kapalı).
 /// </summary>
 public class PlaytestDebugLogger : MonoBehaviour
 {
@@ -35,11 +36,14 @@ public class PlaytestDebugLogger : MonoBehaviour
 
     // ------------------------------------------------------------------ kendiliğinden başlama
 
+    // Yalnız editörde ve development build'de çalışır; release build'de hiç başlamaz, dosya yazmaz.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Init()
     {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         SceneManager.sceneLoaded += (scene, mode) => Spawn();
         Spawn();
+#endif
     }
 
     static void Spawn()
