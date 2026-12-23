@@ -431,6 +431,10 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - **Doğrulanmadı:** Blender senkron sandbox testi (bu makinenin senkron ayarı eski v04 çıktısını gösteriyor; yalnız kuru çalıştırma yapıldı: 0 materyal, 0 mesh ataması). Bir sonraki gerçek senkrondan sonra Apply + Validate Repeated Mesh Instancing çalıştırılmalı.
     - **Bekliyor:** elle oyun testi.
     - Açık: boş `Assets/P6Diagnostics_TEMP` klasörü (geçici ölçüm aracından kaldı, commit'e girmedi) Unity'den silinecek.
+  - **2026-12-23 P8 öğretici önbelleği (kullanıcı onayladı ve yerelde commit edildi, push yok; elle klavye testi bekliyor).** Rapor: `D:\Temari_Builds\PerfBaseline_20261223\P8_P9_RESULTS.md`; ayrıntı `CODE_REVIEW_TRACKER.md` P8. Yedek `../Blender/backups/Unity_before_p8_tutorial_cache_*`.
+    - Yalnız `TutorialDirector.cs`, yalnız Challenge. Tamamlanan ipuçları ve açık/kapalı tercihi önbellekte; `MarkDone` ve `TutorialProgress.Changed` (Enabled, ResetAll) önbelleği günceller. Bitmemiş yakınlık ipucu kalmayınca sahne taramaları atlanır.
+    - Unity MCP (yansıma ile çağrılan `Update`/`Notify`, elle değil): `Update` 0,193 → 0,005 ms/kare, kare başına PlayerPrefs okuması 18 → 0. Hedef kartı, F1 Yardım, ipucu sırası, yakınlık ipucu, Off/On, deliver ve sıfırlama/Retry davranışı aynı.
+    - **Bekliyor:** elle klavye testi (yeni profilde öğretici, F1 Yardım, deliver ipucu, tam oyun menüsünden Reset Tutorial).
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,

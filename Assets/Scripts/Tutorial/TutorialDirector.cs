@@ -45,6 +45,11 @@ public class TutorialDirector : MonoBehaviour
     readonly Dictionary<string, Func<IEnumerable<Component>>> providers = new Dictionary<string, Func<IEnumerable<Component>>>();
     readonly Dictionary<string, List<Transform>> targets = new Dictionary<string, List<Transform>>();
     readonly HashSet<string> nearKeys = new HashSet<string>();
+    // Kalıcı kayıt önbelleği (P8): tamamlanmış ipuçları ve açık/kapalı tercihi her karede PlayerPrefs'ten okunmaz.
+    // Kayıtlar yalnız TutorialProgress üzerinden değişir; Changed (Enabled, ResetAll) gelince önbellek boşalır.
+    readonly Dictionary<string, bool> persistedState = new Dictionary<string, bool>();
+    bool? enabledCache;
+    bool? proximityPending;
 
     TutorialHint active;
     float activeTime;
@@ -109,7 +114,40 @@ public class TutorialDirector : MonoBehaviour
 
     void OnProgressChanged()
     {
-        if (!TutorialProgress.Enabled) { CloseIntro(false); HideActive(false); }
+        InvalidateProgress();
+        if (!TutorialEnabled) { CloseIntro(false); HideActive(false); }
+    }
+
+    void InvalidateProgress()
+    {
+        persistedState.Clear();
+        enabledCache = null;
+        proximityPending = null;
+    }
+
+    bool TutorialEnabled
+    {
+        get
+        {
+            if (enabledCache == null) enabledCache = TutorialProgress.Enabled;
+            return enabledCache.Value;
+        }
+    }
+
+    /// <summary>Henüz bitmemiş bir yakınlık ipucu var mı? Yoksa sahne taramaları ve mesafe kontrolü atlanır.</summary>
+    bool ProximityPending
+    {
+        get
+        {
+            if (proximityPending == null)
+            {
+                bool pending = false;
+                foreach (TutorialHint h in content.hints)
+                    if (h != null && h.trigger == TutorialTrigger.Proximity && !IsDone(h)) { pending = true; break; }
+                proximityPending = pending;
+            }
+            return proximityPending.Value;
+        }
     }
 
     void OnNotify(string key)
@@ -140,7 +178,7 @@ public class TutorialDirector : MonoBehaviour
         if (!introChecked && game != null && game.State == GameState.Playing)
         {
             introChecked = true;
-            if (content.showIntro && TutorialProgress.Enabled && !TutorialProgress.IsDone(content.profileId, "intro")) OpenIntro();
+            if (content.showIntro && TutorialEnabled && !TutorialProgress.IsDone(content.profileId, "intro")) OpenIntro();
         }
         if (IntroOpen)
         {
@@ -150,7 +188,7 @@ public class TutorialDirector : MonoBehaviour
         if (!Playing) return;
 
         TrackActions();
-        if (!TutorialProgress.Enabled) return;
+        if (!TutorialEnabled) return;
         UpdateTargets();
 
         if (startTimer > 0f) { startTimer -= Time.deltaTime; return; }
@@ -203,6 +241,8 @@ public class TutorialDirector : MonoBehaviour
 
     void UpdateTargets()
     {
+        // Bütün yakınlık ipuçları bittiyse hedef taraması (FindObjectsOfType) ve mesafe kontrolü gereksiz.
+        if (!ProximityPending) { nearKeys.Clear(); return; }
         refreshTimer -= Time.deltaTime;
         if (refreshTimer <= 0f)
         {
@@ -254,8 +294,16 @@ public class TutorialDirector : MonoBehaviour
         return best;
     }
 
-    bool IsDone(TutorialHint h) =>
-        sessionDone.Contains(h.id) || (h.persistent && TutorialProgress.IsDone(content.profileId, h.id));
+    bool IsDone(TutorialHint h)
+    {
+        if (sessionDone.Contains(h.id)) return true;
+        if (!h.persistent) return false;
+        if (persistedState.TryGetValue(h.id, out bool done)) return done;
+        // Kayıt yalnız MarkDone ve TutorialProgress (Changed) ile değişir; ikisi de önbelleği günceller.
+        done = TutorialProgress.IsDone(content.profileId, h.id);
+        persistedState[h.id] = done;
+        return done;
+    }
 
     bool RequirementsMet(TutorialHint h)
     {
@@ -328,7 +376,12 @@ public class TutorialDirector : MonoBehaviour
     void MarkDone(TutorialHint h)
     {
         sessionDone.Add(h.id);
-        if (h.persistent) TutorialProgress.MarkDone(content.profileId, h.id);
+        if (h.persistent)
+        {
+            TutorialProgress.MarkDone(content.profileId, h.id);
+            persistedState[h.id] = true;
+        }
+        if (h.trigger == TutorialTrigger.Proximity) proximityPending = null;
     }
 
     void OpenIntro()
