@@ -547,51 +547,15 @@ public partial class TemariSoftBody : MonoBehaviour
 
     void BuildGrains(Target t)
     {
-        Mesh m = t.original;
-        Vector3[] v = t.rest;
-        int count = v.Length;
-        var parent = new int[count];
-        for (int i = 0; i < count; i++) parent[i] = i;
-        int Find(int a) { while (parent[a] != a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; }
-        void Union(int a, int b) { a = Find(a); b = Find(b); if (a != b) parent[a] = b; }
-
         // Alt mesh 0 pirincin çekirdeğidir (tane değil); diğer alt mesh'lerdeki bağlı adalar tanedir.
-        var core = new bool[count];
-        for (int s = 0; s < m.subMeshCount; s++)
-        {
-            int[] tris = m.GetTriangles(s);
-            if (s == 0) { foreach (int i in tris) core[i] = true; continue; }
-            for (int i = 0; i < tris.Length; i += 3) { Union(tris[i], tris[i + 1]); Union(tris[i + 1], tris[i + 2]); }
-        }
-        var weld = new Dictionary<Vector3Int, int>();
-        for (int i = 0; i < count; i++)
-        {
-            if (core[i]) continue;
-            Vector3Int key = Vector3Int.RoundToInt(v[i] * 10000f);
-            if (weld.TryGetValue(key, out int j)) Union(i, j); else weld[key] = i;
-        }
-
-        grainOf = new int[count];
-        var map = new Dictionary<int, int>();
-        var sums = new List<Vector3>();
-        var counts = new List<int>();
-        for (int i = 0; i < count; i++)
-        {
-            if (core[i]) { grainOf[i] = -1; continue; }
-            int root = Find(i);
-            if (!map.TryGetValue(root, out int g)) { g = sums.Count; map[root] = g; sums.Add(Vector3.zero); counts.Add(0); }
-            grainOf[i] = g;
-            sums[g] += v[i]; counts[g]++;
-        }
-        int n = sums.Count;
-        grainRest = new Vector3[n];
+        grainOf = RiceGrainGroups.Build(t.original, t.rest, RiceGrainGroups.CoreMode.ExcludeSubmesh0, out grainRest);
+        int n = grainRest.Length;
         grainNormal = new Vector3[n];
         grainState = new float[n];
         grainLag = new float[n];
         var random = new System.Random(5113);
         for (int g = 0; g < n; g++)
         {
-            grainRest[g] = sums[g] / counts[g];
             grainNormal[g] = grainRest[g].sqrMagnitude > 1e-8f ? grainRest[g].normalized : Vector3.up;
             grainLag[g] = (float)random.NextDouble();
         }

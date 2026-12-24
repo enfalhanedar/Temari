@@ -471,7 +471,11 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
   - **2026-12-24 T4 kafes adımlarının ayrılması (commit onayı bekliyor; elle oyun testi bekliyor).** Ayrıntı `CODE_REVIEW_TRACKER.md` T4, rapor `D:\Temari_Builds\PerfBaseline_20261223\T2_T4_INVESTIGATION.md` "T4 results". Yedek `../Blender/backups/Unity_before_t4_lattice_split_20261224_032708/`.
     - Yalnız `TemariSoftBodyLattice.cs`: `ApplyLattice` adlandırılmış özel adımlara bölündü (`LatticeFrame`); gövdeler birebir, ayarlar ve P4 tane kodu değişmedi.
     - Unity MCP: eski ve yeni kod 3.282 betikli karede bit düzeyinde aynı (0 fark); süre gürültü içinde. 53/53 test, arena/Level01/Level02 botları (elle değil) 0 hata, NavMesh EŞDEĞER, clean Development build 0 hata.
-    - **Bekliyor:** arenada pirinç topunun elle görünüm/his testi. T2 başlamadı.
+    - **Bekliyor:** arenada pirinç topunun elle görünüm/his testi.
+  - **2026-12-24 T2a ortak tane gruplaması (commit onayı bekliyor; elle oyun testi bekliyor).** Ayrıntı `CODE_REVIEW_TRACKER.md` T2, rapor `T2_T4_INVESTIGATION.md` "T2a results". Yedek `../Blender/backups/Unity_before_t2a_grain_groups_20261224_035701/`.
+    - Yeni `Player/RiceGrainGroups.cs`; soya, nehir ve yumuşak gövde aynı gruplamayı kullanıyor. Tohumlar ve grup başına değerler bileşenlerde kaldı.
+    - Unity MCP: gruplama 10 girdide önce/sonra bit düzeyinde aynı. 60/60 test (7 yeni), botlar (elle değil) 0 hata, dört Validate tamam, clean Development build 0 hata.
+    - **Bekliyor:** Level01 kâsesi ve arena nehrinde elle görünüm testi. T2b başlamadı.
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,

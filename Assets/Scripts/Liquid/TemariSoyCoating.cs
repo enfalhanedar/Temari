@@ -148,50 +148,13 @@ public class TemariSoyCoating : MonoBehaviour
     {
         Vector3[] verts = m.vertices;
         int count = verts.Length;
-        var parent = new int[count];
-        for (int i = 0; i < count; i++) parent[i] = i;
-        int Find(int a) { while (parent[a] != a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; }
-        void Union(int a, int b) { a = Find(a); b = Find(b); if (a != b) parent[a] = b; }
+        vertexGroup = RiceGrainGroups.Build(m, verts, RiceGrainGroups.CoreMode.SeparateIfMultiSubmesh, out groupCenter);
 
-        var perVertex = new bool[count];
-        for (int s = 0; s < m.subMeshCount; s++)
-        {
-            int[] tris = m.GetTriangles(s);
-            if (s == 0 && m.subMeshCount > 1) { foreach (int t in tris) perVertex[t] = true; continue; }
-            for (int i = 0; i < tris.Length; i += 3) { Union(tris[i], tris[i + 1]); Union(tris[i + 1], tris[i + 2]); }
-        }
-        // Dikiş köşeleri (aynı konum, farklı normal/UV) birleştirilir.
-        var weld = new Dictionary<Vector3Int, int>();
-        for (int i = 0; i < count; i++)
-        {
-            if (perVertex[i]) continue;
-            Vector3Int key = Vector3Int.RoundToInt(verts[i] * 10000f);
-            if (weld.TryGetValue(key, out int j)) Union(i, j); else weld[key] = i;
-        }
-
-        vertexGroup = new int[count];
-        var rootToGroup = new Dictionary<int, int>();
-        var sums = new List<Vector3>();
-        var counts = new List<int>();
-        for (int i = 0; i < count; i++)
-        {
-            int root = perVertex[i] ? -1 - i : Find(i);
-            if (!rootToGroup.TryGetValue(root, out int g))
-            {
-                g = sums.Count; rootToGroup[root] = g;
-                sums.Add(Vector3.zero); counts.Add(0);
-            }
-            vertexGroup[i] = g;
-            sums[g] += verts[i]; counts[g]++;
-        }
-
-        int groups = sums.Count;
-        groupCenter = new Vector3[groups];
+        int groups = groupCenter.Length;
         groupReach = new float[groups];
         stain = new float[groups]; wet = new float[groups]; absorb = new float[groups];
         submerged = new bool[groups]; noise = new byte[groups];
         peak = new float[groups]; dryTime = new float[groups]; delay = new float[groups];
-        for (int g = 0; g < groups; g++) groupCenter[g] = sums[g] / counts[g];
         for (int i = 0; i < count; i++)
         {
             int g = vertexGroup[i];
