@@ -225,8 +225,14 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
     void OnIngredient(Ingredient ingredient)
     {
         int points = ChallengeScoring.Ingredient(IngredientBaseScore(ingredient), Preset.scoreMultiplier, EffectScoreMultiplier);
-        if (AddScore(points, ingredient != null ? ingredient.displayName : "Ingredient")) IngredientPoints += points;
+        // ScoreChanged dinleyicileri (HUD bildirimi) puanın hangi malzemeden geldiğini buradan okur.
+        ScoringIngredient = ingredient;
+        try { if (AddScore(points, ingredient != null ? ingredient.displayName : "Ingredient")) IngredientPoints += points; }
+        finally { ScoringIngredient = null; }
     }
+
+    /// <summary>Yalnız malzeme puanı eklenirken (ScoreChanged sırasında) dolu: puanı getiren malzeme. Diğer puanlarda null.</summary>
+    public Ingredient ScoringIngredient { get; private set; }
 
     /// <summary>Malzemenin temel puanı: puan tablosunda varsa nadirliğinden, yoksa ingredientScore (eski kural).</summary>
     public int IngredientBaseScore(Ingredient ingredient) =>

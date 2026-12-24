@@ -104,7 +104,8 @@ public class ChallengeResultsPanel : MonoBehaviour
         }
 
         Clear(counterRow);
-        if (!won) Counter(skin.iconBowl, skin.vermilion, "Ingredients", challenge.IngredientsCollected, challenge.IngredientsTotal);
+        // Tarif sayacı yalnız tarif isteyen preset'te (skorla kazanılan Challenge'da malzemeler tariften bağımsızdır).
+        if (!won && challenge.Preset.requireRecipe) Counter(skin.iconBowl, skin.vermilion, "Ingredients", challenge.IngredientsCollected, challenge.IngredientsTotal);
         Counter(skin.iconCoin, skin.gold, "Treasures", challenge.CollectiblesFound, challenge.CollectiblesTotal);
         Counter(skin.iconCoin, skin.vermilion, "Rare", challenge.RareFound, challenge.RareTotal);
         if (won) Counter(skin.iconFan, skin.matcha, "Types", challenge.TypesFound, challenge.TypesTotal);   // tam set (yelpaze) ile aynı ikon; kalp sakurası yalnız Hearts

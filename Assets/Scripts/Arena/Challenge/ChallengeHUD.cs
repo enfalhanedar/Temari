@@ -24,7 +24,10 @@ public class ChallengeHUD : MonoBehaviour
     UiSkin skin;
     RectTransform progressFill;
     CanvasGroup popupGroup;
-    float popupTimer;
+    float popupTimer, popupDuration;
+    Image popupIcon;
+    LayoutElement popupIconLayout;
+    RectTransform popupRow;
     readonly List<Image> jumpPips = new List<Image>();
     readonly List<Image> dashPips = new List<Image>();
 
@@ -60,9 +63,7 @@ public class ChallengeHUD : MonoBehaviour
             difficultyText = Text(root, "Difficulty", new Vector2(1f, 1f), new Vector2(-36f, -96f), 16f, theme.bodyFont, theme.sakura);
             below = -212f;
         }
-        popupText = Text(root, "Popup", new Vector2(1f, 1f), new Vector2(-36f, below), 24f, theme.headingFont, theme.sakura);
-        popupGroup = popupText.gameObject.AddComponent<CanvasGroup>();
-        popupGroup.alpha = 0f;
+        BuildPopup(root, below);
         difficultyText.text = challenge.Preset.displayName.ToUpperInvariant();
 
         if (temari != null && temari.HasAerialAbilities)
@@ -87,8 +88,9 @@ public class ChallengeHUD : MonoBehaviour
         effectsText = Text(root, "Effects", new Vector2(1f, 1f), new Vector2(-36f, below - 36f), 20f, theme.bodyFont, theme.paper);
         effectsText.richText = true;
 
-        if (!challenge.Preset.requireRecipe) RelabelOrderSlip();
-        HideSlipSeal();
+        // Skorla kazanılan Challenge'da tarif fişi eskidir (malzemeler tariften bağımsız): fiş gizlenir. Tarif isteyen preset'te kalır.
+        if (!challenge.Preset.requireRecipe) HideOrderSlip();
+        else HideSlipSeal();
         BuildPlateLabel(root);
         gameObject.AddComponent<ChallengePlateMarker>().Build(root, skin, theme, challenge);
 
@@ -136,16 +138,64 @@ public class ChallengeHUD : MonoBehaviour
         bannerTimer = bannerShownSeconds;
     }
 
-    /// <summary>
-    /// Skor yetince kazanılan oturumda (requireRecipe kapalı) ortak sipariş fişi zorunlu görünmesin:
-    /// başlık "BONUS" olur. Fişin kendisi ve OrderSlipView değişmez.
-    /// </summary>
-    void RelabelOrderSlip()
+    /// <summary>Skorla kazanılan oturumda (requireRecipe kapalı) ortak sipariş fişi gizlenir (yalnız bu oturumda).</summary>
+    void HideOrderSlip()
     {
         OrderSlipView slip = FindObjectOfType<OrderSlipView>(true);
         if (slip == null) return;
-        Transform title = slip.transform.Find("Title");
-        if (title != null && title.TryGetComponent(out TMP_Text t)) t.text = "BONUS";
+        GameObject go = slip.gameObject;
+        // Önce bileşen kaldırılır (OnDestroy olay aboneliklerini bırakır; kapalı objede coroutine başlatılmaz), sonra fiş kapanır.
+        // Hedef kartı fiş kapalıyken sol üste geçer (TutorialView). Sahne ve prefab değişmez; yalnız bu oturumda.
+        Destroy(slip);
+        go.SetActive(false);
+    }
+
+    /// <summary>
+    /// Puan bildirimi: tek satır, sağ üstte skor kartının altında. Malzeme puanında solda küçük R1 ikonu, ad ve puan nadirlik
+    /// renginde; diğer puanlarda (hazine, bonus) eskisi gibi yalnız yazı. Arka plan ya da panel yok.
+    /// </summary>
+    void BuildPopup(RectTransform root, float below)
+    {
+        popupRow = new GameObject("Popup", typeof(RectTransform)).GetComponent<RectTransform>();
+        popupRow.SetParent(root, false);
+        popupRow.anchorMin = popupRow.anchorMax = popupRow.pivot = new Vector2(1f, 1f);
+        popupRow.anchoredPosition = new Vector2(-36f, below);
+        popupRow.sizeDelta = new Vector2(0f, 24f * 1.6f);
+        var row = popupRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+        row.childAlignment = TextAnchor.MiddleRight;
+        row.spacing = 6f;
+        row.childControlWidth = row.childControlHeight = true;
+        row.childForceExpandWidth = row.childForceExpandHeight = false;
+        popupRow.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        popupGroup = popupRow.gameObject.AddComponent<CanvasGroup>();
+        popupGroup.alpha = 0f;
+        popupGroup.blocksRaycasts = false;
+
+        popupIcon = new GameObject("Icon", typeof(RectTransform)).AddComponent<Image>();
+        popupIcon.rectTransform.SetParent(popupRow, false);
+        popupIcon.preserveAspect = true;
+        popupIcon.raycastTarget = false;
+        popupIconLayout = popupIcon.gameObject.AddComponent<LayoutElement>();
+        popupIcon.gameObject.SetActive(false);
+
+        popupText = Text(popupRow, "Text", new Vector2(1f, 1f), Vector2.zero, 24f, theme.headingFont, theme.sakura);
+    }
+
+    void ShowPopup(string text, Color color, Sprite icon, float iconSize, float seconds)
+    {
+        popupText.text = text;
+        popupText.color = color;
+        bool hasIcon = icon != null;
+        popupIcon.gameObject.SetActive(hasIcon);
+        if (hasIcon)
+        {
+            popupIcon.sprite = icon;
+            popupIconLayout.preferredWidth = popupIconLayout.preferredHeight = iconSize;
+            popupIconLayout.minWidth = popupIconLayout.minHeight = iconSize;
+        }
+        popupDuration = popupTimer = seconds;
+        popupGroup.alpha = 1f;
+        LayoutRebuilder.ForceRebuildLayoutImmediate(popupRow);
     }
 
     /// <summary>
@@ -278,8 +328,12 @@ public class ChallengeHUD : MonoBehaviour
 
     void OnScoreChanged(int score, int added, string label)
     {
-        popupText.text = $"+{added}  {label}";
-        popupTimer = popupSeconds;
+        ChallengeIngredientScores table = challenge.Settings != null ? challenge.Settings.ingredientScores : null;
+        Ingredient ingredient = challenge.ScoringIngredient;
+        if (ingredient != null && table != null && table.TryGetDisplay(ingredient, out Sprite icon, out Color color))
+            ShowPopup($"{ingredient.displayName}  +{added}", color, icon, table.iconSize, table.popupSeconds);
+        else
+            ShowPopup($"+{added}  {label}", theme.sakura, null, 0f, popupSeconds);
         Refresh();
     }
 
@@ -364,7 +418,7 @@ public class ChallengeHUD : MonoBehaviour
         if (popupTimer > 0f)
         {
             popupTimer -= Time.unscaledDeltaTime;
-            popupGroup.alpha = Mathf.Clamp01(popupTimer / (popupSeconds * 0.35f));
+            popupGroup.alpha = Mathf.Clamp01(popupTimer / (popupDuration * 0.35f));
         }
         if (bannerTimer > 0f)
         {
