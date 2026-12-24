@@ -25,11 +25,12 @@ public static class ToppingDeformBench
         public readonly List<float> err = new List<float>(), tang = new List<float>();
         public float minRadial = float.MaxValue, maxRadial = float.MinValue, minGround = float.MaxValue, minLayerGap = float.MaxValue;
         public int layerPairs, inversions, frames;
+        public float maxDepth;   // dinlenmeye göre pirince geometrik giriş artışı (m)
         public void Add(float e, float t, float radial) { err.Add(e); tang.Add(t); minRadial = Mathf.Min(minRadial, radial); maxRadial = Mathf.Max(maxRadial, radial); }
         static float P(List<float> l, float q) { if (l.Count == 0) return 0f; var a = l.ToArray(); System.Array.Sort(a); return a[Mathf.Clamp(Mathf.RoundToInt(q * (a.Length - 1)), 0, a.Length - 1)]; }
         public string Row(float mm) =>
             $"{P(err, 0.5f) * mm:0.00} | {P(err, 0.95f) * mm:0.00} | {P(err, 1f) * mm:0.00} | {P(tang, 0.95f) * mm:0.00} | {-Mathf.Min(0f, minRadial) * mm:0.00} | {Mathf.Max(0f, maxRadial) * mm:0.00} | " +
-            $"{inversions}/{layerPairs} | {(minLayerGap == float.MaxValue ? 0f : minLayerGap * mm):0.00} | {(minGround == float.MaxValue ? 0f : minGround * 1000f):0.0}";
+            $"{maxDepth * mm:0.00} | {inversions}/{layerPairs} | {(minLayerGap == float.MaxValue ? 0f : minLayerGap * mm):0.00} | {(minGround == float.MaxValue ? 0f : minGround * 1000f):0.0}";
     }
 
     sealed class Run
@@ -40,10 +41,11 @@ public static class ToppingDeformBench
         public double stepMs, stepBaseMs, rigidMs, showMs, showMaxMs;
         public long stepBytes, showBytes, itemMaxBytes;
         public double itemMaxMs;
-        public int perVertexVerts, rigidPieces, perVertexPieces, samples;
+        public int perVertexVerts, rigidPieces, perVertexPieces, samples, sparsePieces, sparseVerts, controls;
+        public double coldMs, coldItemMs, sparseMs, sparseCpuForcedMs, frameSparseMs;
     }
 
-    static readonly List<(string name, string[] set, ToppingDeformMode? mode, bool scenario)> plan = new List<(string, string[], ToppingDeformMode?, bool)>();
+    static readonly List<(string name, string[] set, ToppingDeformMode? mode, bool scenario, bool compress)> plan = new List<(string, string[], ToppingDeformMode?, bool, bool)>();
     static readonly List<Run> runs = new List<Run>();
     static string outDir;
     static int planIndex, frame, lastFrameCount;
@@ -66,16 +68,20 @@ public static class ToppingDeformBench
         outDir = folder;
         Directory.CreateDirectory(outDir);
         plan.Clear(); runs.Clear();
-        plan.Add(("Baseline (no toppings)", new string[0], ToppingDeformMode.PerVertex, true));
-        plan.Add(("A per-vertex", Trio, ToppingDeformMode.PerVertex, true));
-        plan.Add(("B per-piece rigid", Trio, ToppingDeformMode.PerPiece, true));
-        plan.Add(("C hybrid", Trio, ToppingDeformMode.Hybrid, true));
+        plan.Add(("Baseline (no toppings)", new string[0], ToppingDeformMode.PerVertex, true, true));
+        plan.Add(("A per-vertex", Trio, ToppingDeformMode.PerVertex, true, true));
+        plan.Add(("C hybrid", Trio, ToppingDeformMode.Hybrid, true, true));
+        plan.Add(("D1 sparse CPU", Trio, ToppingDeformMode.SparseCpu, true, true));
+        plan.Add(("D2 sparse GPU", Trio, ToppingDeformMode.SparseGpu, true, true));
+        plan.Add(("D2 sparse GPU, no contact compression", Trio, ToppingDeformMode.SparseGpu, true, false));
+        plan.Add(("D2 sparse GPU, keep 0.05", Trio, ToppingDeformMode.SparseGpu, true, true));
         if (stress)
         {
             string[] all = t.Set.entries.Select(e => e.key).ToArray();
-            plan.Add(("15: A per-vertex", all, ToppingDeformMode.PerVertex, false));
-            plan.Add(("15: B per-piece rigid", all, ToppingDeformMode.PerPiece, false));
-            plan.Add(("15: C hybrid", all, ToppingDeformMode.Hybrid, false));
+            plan.Add(("15: A per-vertex", all, ToppingDeformMode.PerVertex, false, true));
+            plan.Add(("15: C hybrid", all, ToppingDeformMode.Hybrid, false, true));
+            plan.Add(("15: D1 sparse CPU", all, ToppingDeformMode.SparseCpu, false, true));
+            plan.Add(("15: D2 sparse GPU", all, ToppingDeformMode.SparseGpu, false, true));
         }
         startPos = Object.FindObjectOfType<TemariController>().GetComponent<Rigidbody>().position;
         Time.captureFramerate = 60;
@@ -119,14 +125,18 @@ public static class ToppingDeformBench
             t.transform.SetPositionAndRotation(startPos, Quaternion.identity);
             t.PreviewSet(new string[0]);
             t.SetModeOverride(cur.mode);
+            t.CompressionOverride = plan[planIndex].compress;
+            t.KeepThicknessOverride = plan[planIndex].name.EndsWith("keep 0.05") ? 0.05f : (float?)null;
+            ChallengeR1Toppings.ClearSparseCache();   // ilk toplama (soğuk) maliyeti
             var sw = Stopwatch.StartNew();
             long b0 = Alloc();
             t.PreviewSet(plan[planIndex].set);
             sw.Stop();
-            cur.showMs = sw.Elapsed.TotalMilliseconds; cur.showBytes = Alloc() - b0;
+            cur.coldMs = sw.Elapsed.TotalMilliseconds; cur.showBytes = Alloc() - b0; cur.coldItemMs = t.ShowTiming.lastMs;
             foreach (var s in t.Visible) foreach (var p in s.pieces)
                 {
-                    if (p.perVertex) { cur.perVertexPieces++; cur.perVertexVerts += p.filter.sharedMesh.vertexCount; } else cur.rigidPieces++;
+                    if (p.sparse) { cur.sparsePieces++; cur.sparseVerts += p.binding.rest.Length; cur.controls += p.binding.ControlCount; }
+                    else if (p.perVertex) { cur.perVertexPieces++; cur.perVertexVerts += p.filter.sharedMesh.vertexCount; } else cur.rigidPieces++;
                 }
             samples = scenario ? BuildSamples(t, ball) : new List<Sample>();   // 15 malzemede yalnız maliyet
             cur.samples = samples.Count;
@@ -144,7 +154,8 @@ public static class ToppingDeformBench
             Vector3 dir = Camera.main != null ? Vector3.ProjectOnPlane(Camera.main.transform.forward, Vector3.up).normalized : Vector3.forward;
             if (frame <= 190) rb.velocity = new Vector3(dir.x * 5f, rb.velocity.y, dir.z * 5f);
             Measure(t, ball, cur.roll);
-            if (frame == 175) Capture("roll");
+            cur.frameSparseMs = System.Math.Max(cur.frameSparseMs, t.LastSparseMs);
+            if (frame == 160 || frame == 175) Capture("roll" + frame);
         }
         else if (frame == (scenario ? 221 : 3))
         {
@@ -173,6 +184,14 @@ public static class ToppingDeformBench
         for (int i = 0; i < n; i++) t.UpdateRigidOnce();
         sw.Stop();
         cur.rigidMs = sw.Elapsed.TotalMilliseconds / n;
+        sw.Restart();
+        for (int i = 0; i < n; i++) t.UpdateSparseOnce(false);
+        sw.Stop();
+        cur.sparseMs = sw.Elapsed.TotalMilliseconds / n;
+        sw.Restart();
+        for (int i = 0; i < n; i++) t.UpdateSparseOnce(true);
+        sw.Stop();
+        cur.sparseCpuForcedMs = sw.Elapsed.TotalMilliseconds / n;
         ball.SettleToRest();
         // Kurulum maliyeti: kompozisyonları 5 kez kaldırıp yeniden kur (toplama anı).
         string[] set = plan[planIndex].set;
@@ -283,11 +302,12 @@ public static class ToppingDeformBench
         t.Rice.sharedMesh.GetVertices(buf);
         Vector3[] riceNow = buf.Select(v => riceM.MultiplyPoint3x4(v)).ToArray();
         Vector3[] riceRest = RiceRest(t, ball);
+        Vector3 centreL = bt.InverseTransformVector(ball.VisualOffset);
         var now = new Dictionary<ChallengeR1Toppings.Piece, Vector3[]>();
         foreach (var kv in restCache)
         {
             Matrix4x4 m = bt.worldToLocalMatrix * kv.Key.tr.localToWorldMatrix;
-            kv.Key.filter.sharedMesh.GetVertices(buf);
+            t.ReadDeformed(kv.Key, buf);
             now[kv.Key] = buf.Select(v => m.MultiplyPoint3x4(v)).ToArray();
         }
         foreach (Sample s in samples)
@@ -299,6 +319,13 @@ public static class ToppingDeformBench
             Vector3 e = dp - dr;
             float radial = Vector3.Dot(e, s.dir);
             st.Add(e.magnitude, (e - s.dir * radial).magnitude, radial);
+            {
+                float rr0 = 0f, rr1 = 0f;
+                foreach (int i in s.rice) { rr0 += (riceRest[i] - centreL).magnitude; rr1 += (riceNow[i] - centreL).magnitude; }
+                rr0 /= s.rice.Length; rr1 /= s.rice.Length;
+                float depth = (rr1 - (now[s.piece][s.v] - centreL).magnitude) - (rr0 - (s.rest - centreL).magnitude);
+                st.maxDepth = Mathf.Max(st.maxDepth, depth);
+            }
             if (s.below != null)
             {
                 st.layerPairs++;
@@ -327,6 +354,40 @@ public static class ToppingDeformBench
     {
         string file = Path.Combine(outDir, $"{planIndex:00}_{Safe(cur.name)}_{tag}.png");
         ScreenCapture.CaptureScreenshot(file);
+        // Yakın plan: topun yanından, zemin hizasına yakın (temas ve katmanlar görünsün). Post-processing yok.
+        var ball = Object.FindObjectOfType<TemariSoftBody>();
+        Vector3 c = ball.transform.position + ball.VisualOffset;
+        float r = ball.VisualRadius;
+        Vector3 fwd = Camera.main != null ? Vector3.ProjectOnPlane(Camera.main.transform.forward, Vector3.up).normalized : Vector3.forward;
+        Vector3 side = Vector3.Cross(Vector3.up, fwd);
+        Shot(Path.Combine(outDir, $"{planIndex:00}_{Safe(cur.name)}_{tag}_side.png"), c + side * r * 3.2f + Vector3.up * r * 0.15f, c - Vector3.up * r * 0.2f);
+        Shot(Path.Combine(outDir, $"{planIndex:00}_{Safe(cur.name)}_{tag}_top.png"), c - fwd * r * 2.6f + Vector3.up * r * 1.9f, c);
+    }
+
+    static void Shot(string file, Vector3 pos, Vector3 target)
+    {
+        var go = new GameObject("ToppingBenchShot");
+        try
+        {
+            var cam = go.AddComponent<Camera>();
+            if (Camera.main != null) { cam.CopyFrom(Camera.main); }
+            cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(target - pos, Vector3.up));
+            cam.fieldOfView = 40f; cam.nearClipPlane = 0.02f;
+            var rt = new RenderTexture(960, 720, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            cam.targetTexture = rt;
+            cam.Render();
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+            tex.Apply();
+            RenderTexture.active = prev;
+            File.WriteAllBytes(file, tex.EncodeToPNG());
+            cam.targetTexture = null;
+            Object.DestroyImmediate(tex);
+            rt.Release(); Object.DestroyImmediate(rt);
+        }
+        finally { Object.DestroyImmediate(go); }
     }
 
     static string Safe(string s) => new string(s.Select(c => char.IsLetterOrDigit(c) ? c : '_').ToArray());
@@ -336,6 +397,8 @@ public static class ToppingDeformBench
         Running = false;
         EditorApplication.update -= Tick;
         Time.captureFramerate = 0;
+        var tt = Object.FindObjectOfType<ChallengeR1Toppings>();
+        if (tt != null) { tt.CompressionOverride = null; tt.KeepThicknessOverride = null; }
         var ball = Object.FindObjectOfType<TemariSoftBody>();
         float mm = ball.transform.lossyScale.x * 1000f;
         var sb = new StringBuilder();
@@ -345,8 +408,8 @@ public static class ToppingDeformBench
         sb.AppendLine();
         sb.AppendLine("## Attachment (mm, world). err = topping underside motion minus rice motion under it.");
         sb.AppendLine();
-        sb.AppendLine("| Run | Phase | samples | err p50 | err p95 | err max | slide p95 | penetration max | gap max | layer inversions | min layer gap | min height over ground (mm) |");
-        sb.AppendLine("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
+        sb.AppendLine("| Run | Phase | samples | err p50 | err p95 | err max | slide p95 | radial in max (incl. compression) | radial out max | rice depth increase max | layer inversions | min layer gap | min height over ground (mm) |");
+        sb.AppendLine("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
         foreach (Run r in runs.Where(r => r.drop.frames > 0 && r.samples > 0))
         {
             sb.AppendLine($"| {r.name} | drop | {r.samples} | {r.drop.Row(mm)} |");
@@ -355,10 +418,10 @@ public static class ToppingDeformBench
         sb.AppendLine();
         sb.AppendLine("## Cost (editor, ms; Step = TemariSoftBody.Step via reflection, 200× mean)");
         sb.AppendLine();
-        sb.AppendLine("| Run | set | per-vertex pieces / verts | rigid pieces | Step ms | Step B/call | rigid update ms | set build mean ms | set build max ms | worst single composition ms | its alloc KB |");
-        sb.AppendLine("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
+        sb.AppendLine("| Run | per-vertex pieces / verts | rigid pieces | sparse pieces / verts / controls | Step ms | Step B/call | rigid ms | sparse ms (D1: unchanged skip) | sparse ms (D1 forced write) | cold set build ms | warm set build mean ms | warm worst composition ms | its alloc KB |");
+        sb.AppendLine("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
         foreach (Run r in runs)
-            sb.AppendLine($"| {r.name} | {r.set} | {r.perVertexPieces} / {r.perVertexVerts} | {r.rigidPieces} | {r.stepMs:0.000} | {r.stepBytes} | {r.rigidMs:0.000} | {r.showMs:0.00} | {r.showMaxMs:0.00} | {r.itemMaxMs:0.00} | {r.itemMaxBytes / 1024} |");
+            sb.AppendLine($"| {r.name} | {r.perVertexPieces} / {r.perVertexVerts} | {r.rigidPieces} | {r.sparsePieces} / {r.sparseVerts} / {r.controls} | {r.stepMs:0.000} | {r.stepBytes} | {r.rigidMs:0.000} | {r.sparseMs:0.000} | {r.sparseCpuForcedMs:0.000} | {r.coldMs:0.0} | {r.showMs:0.00} | {r.itemMaxMs:0.00} | {r.itemMaxBytes / 1024} |");
         Report = sb.ToString();
         File.WriteAllText(Path.Combine(outDir, "bench.md"), Report);
         Status = "bitti";
