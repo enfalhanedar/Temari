@@ -462,11 +462,11 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Bot (elle değil): menü etkileşimleri, Level02 çarpışma/toplama/Retry, sahne geçişleri ve P9 aynı build'de temiz. Kayıtlı sahneler değişmedi.
     - **Bekliyor:** elle klavye testi (ana menü görünümü, Settings, Play → dünya haritası; Level02 rotası: çarpışma, toplama, Wasabi, Retry; menü ↔ level geçişleri). SE417_MainMenu, Level01 ve arena değişmedi.
     - Açık: boş `Assets/P2Diagnostics_TEMP` klasörü (geçici ölçüm aracı) Unity'den silinecek.
-  - **2026-12-24 T5 derleme ayrımı ve ilk testler (adım 1–3 commit edildi; adım 4 onay bekliyor).** Ayrıntı `CODE_REVIEW_TRACKER.md` T5, plan `D:\Temari_Builds\PerfBaseline_20261223\T5_INVESTIGATION.md`. Kural: "Teknik esaslar" › "Derlemeler". Yedek `../Blender/backups/Unity_before_t5_asmdef_20261224_021553/`.
+  - **2026-12-24 T5 derleme ayrımı ve ilk testler (dört adım da yerelde commit edildi, push yok; elle oyun testi bekliyor).** Ayrıntı `CODE_REVIEW_TRACKER.md` T5, plan `D:\Temari_Builds\PerfBaseline_20261223\T5_INVESTIGATION.md`. Kural: "Teknik esaslar" › "Derlemeler". Yedek `../Blender/backups/Unity_before_t5_asmdef_20261224_021553/`.
     - Adım 1: yalnız yeni `.asmdef`/`.asmref` dosyaları; kod, sahne ve paket değişmedi. Unity MCP: derleme temiz, 117 script GUID'i çözülüyor, dört Validate tamam, dört sahnede Play Mode botu 0 hata ve 0 eksik script; clean Full ve SE417 build 0 hata, açılış testi temiz.
     - Adım 2: 38 EditMode testi (P2, P9, P5 parmak izi, T6 `SetRef`, pirinç atışı); 38/38 geçti. Oyun kodu değişmedi; clean Full build'de yalnız `Temari.Runtime.dll`.
     - Adım 3 (`fb2d9d8`): bölüm kilidi testleri (7); gerçek ilerleme kayıtları değişmedi.
-    - Adım 4 (onay bekliyor): skor hesabı `Arena/Challenge/ChallengeScoring.cs`'e çıkarıldı (davranış aynı: eski hesapla 316 milyon girdide 0 fark) ve 8 testle korunuyor; 53/53 geçti. Arena botunda 6 toplanabilir ve tam set bonusu beklenen puanları verdi. Yalnız arena kodu değişti.
+    - Adım 4 (`7819c26`): skor hesabı `Arena/Challenge/ChallengeScoring.cs`'e çıkarıldı (davranış aynı: eski hesapla 316 milyon girdide 0 fark) ve 8 testle korunuyor; 53/53 geçti. Arena botunda 6 toplanabilir ve tam set bonusu beklenen puanları verdi. Yalnız arena kodu değişti.
     - **Bekliyor:** elle oyun testi (Challenge'da skor, bonuslar ve sonuç ekranı).
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
