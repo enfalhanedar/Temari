@@ -11,6 +11,10 @@ public class HeartsView : MonoBehaviour
 {
     [SerializeField] UiTheme theme;
     [SerializeField] Image flowerTemplate;
+    [Tooltip("İsteğe bağlı dolu kalp görseli (ör. Akami Heart). Boşsa temanın sakura çiçeği kullanılır.")]
+    [SerializeField] Sprite heartFull;
+    [Tooltip("İsteğe bağlı boş kalp görseli. Kendi görünümü olduğu için soluk tonla boyanmaz.")]
+    [SerializeField] Sprite heartEmpty;
 
     readonly List<Image> flowers = new List<Image>();
     TemariHealth health;
@@ -54,8 +58,9 @@ public class HeartsView : MonoBehaviour
 
     void SetFlower(Image f, bool full)
     {
-        f.sprite = full ? theme.petalFull : theme.petalEmpty;
-        f.color = full ? Color.white : theme.inkFaded;
+        bool custom = heartFull != null && heartEmpty != null;
+        f.sprite = custom ? (full ? heartFull : heartEmpty) : (full ? theme.petalFull : theme.petalEmpty);
+        f.color = full || custom ? Color.white : theme.inkFaded;
         f.rectTransform.localRotation = Quaternion.identity;
         f.rectTransform.localScale = Vector3.one;
     }
