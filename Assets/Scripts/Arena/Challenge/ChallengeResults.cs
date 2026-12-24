@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>
 /// Challenge sonuç ekranı düzeni (yalnız arena; ChallengeManager ekler):
@@ -24,6 +25,45 @@ public class ChallengeResults : MonoBehaviour
         if (game != null) game.StateChanged += OnStateChanged;
         EndScreenView.StampAnimation = Stamp;
         PlaceSeal();
+        InstallChangeDifficulty();
+        // Görsel özet (büyük skor, rekor mührü, hedef çubuğu, ikonlu döküm, sayaçlar); skin yoksa metin dökümü kalır.
+        gameObject.AddComponent<ChallengeResultsPanel>().Bind(ChallengeManager.Instance, FindObjectOfType<EndScreenView>(true));
+    }
+
+    // ------------------------------------------------------------------ Change Difficulty
+
+    EndScreenView end;
+    DifficultyScreenView difficultyScreen;
+
+    /// <summary>
+    /// Sonuç ekranına "Change Difficulty": ortak Reverie zorluk ekranını (DifficultyScreen.prefab) sonucun üstünde açar.
+    /// Seçim kaydedilir ve arena o zorlukla yeniden başlar; Back/Esc sonuca döner. Menü dönüşü (ChallengeLaunch) aynı kalır.
+    /// </summary>
+    void InstallChangeDifficulty()
+    {
+        ChallengeManager challenge = ChallengeManager.Instance;
+        DifficultyScreenView prefab = challenge != null && challenge.Settings != null ? challenge.Settings.difficultyScreen : null;
+        end = FindObjectOfType<EndScreenView>(true);
+        if (prefab == null || end == null) return;
+        end.AddResultButton("Change Difficulty", OpenDifficulty);
+    }
+
+    void OpenDifficulty()
+    {
+        if (game == null || difficultyScreen != null && difficultyScreen.IsOpen) return;
+        if (difficultyScreen == null)
+        {
+            // Sonuç kartının yanına (aynı canvas, en üstte); EndScreenView menü kökünde olabilir.
+            difficultyScreen = Instantiate(ChallengeManager.Instance.Settings.difficultyScreen, end.Panel.transform.parent);
+            difficultyScreen.name = "ChallengeDifficulty";
+            difficultyScreen.transform.SetAsLastSibling();
+        }
+        end.Panel.Hide();
+        difficultyScreen.Open(ChallengeDifficultySelection.Current, d =>
+        {
+            ChallengeDifficultySelection.Current = d;
+            game.ReloadLevel();
+        }, end.Panel.Show);
     }
 
     void OnDestroy()
@@ -37,11 +77,14 @@ public class ChallengeResults : MonoBehaviour
         EndScreenView end = FindObjectOfType<EndScreenView>(true);
         RectTransform seal = end != null ? end.Seal : null;
         if (seal == null) return;
-        // Kart köşesinin dışına: başlık ortalı olduğundan köşede metinle çakışmaz.
+        // Kartın sağ üst köşesinde, kenardan içeride (kâğıdın dışına taşmaz). Başlık mührün altından başlasın diye
+        // kartın üst boşluğu artırılır (yalnız Challenge kartı; Adventure sonuç ekranı prefab'daki haliyle kalır).
         seal.anchorMin = seal.anchorMax = new Vector2(1f, 1f);
         seal.pivot = new Vector2(0.5f, 0.5f);
-        seal.sizeDelta = new Vector2(132f, 132f);
-        seal.anchoredPosition = new Vector2(-22f, -6f);
+        seal.sizeDelta = new Vector2(112f, 112f);
+        seal.anchoredPosition = new Vector2(-54f, -50f);
+        if (seal.parent != null && seal.parent.TryGetComponent(out VerticalLayoutGroup layout))
+            layout.padding.top = Mathf.Max(layout.padding.top, 92);
     }
 
     void OnStateChanged(GameState state)

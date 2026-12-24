@@ -97,5 +97,6 @@ MonoBehaviour:
   fullSetBonus: 100
   feedback: {fileID: 11400000, guid: b29d77d70b1fe2e44846f600dead88ff, type: 2}
   tutorial: {fileID: 11400000, guid: 9143b2e2c8333454083d7055f0315c28, type: 2}
+  difficultyScreen: {fileID: 8439783617937320392, guid: 076e78499ff07964982e4e986c22a1cb, type: 3}
   overrideDifficultyInEditor: 0
   editorDifficulty: 1

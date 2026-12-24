@@ -71,20 +71,30 @@ public class ChallengeHUD : MonoBehaviour
             BuildPips(root, "Air Dash", temari.MaxAirDashes, new Vector2(90f, 34f), dashPips);
         }
 
-        // Ortada kısa duyuru (skor hedefi, tam set, tabak açıldı) ve etkin efektler satırı.
-        bannerText = Text(root, "Banner", new Vector2(0.5f, 1f), new Vector2(0f, -150f), 40f, theme.headingFont, theme.sakura);
-        bannerGroup = bannerText.gameObject.AddComponent<CanvasGroup>();
+        // Ortada kısa duyuru (skor hedefi, tam set, tabak açıldı): washi kart üstünde mürekkep yazı (her zeminde okunur).
+        RectTransform bannerCard = TutorialUi.Card(theme, "Banner", root, new Vector2(0.5f, 1f), new Vector2(0f, bannerTop),
+                                                   new RectOffset(44, 44, 16, 20), 0f);
+        bannerCard.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
+        bannerRect = bannerCard;
+        MovePaperBehind(bannerCard);
+        bannerGroup = bannerCard.gameObject.AddComponent<CanvasGroup>();
         bannerGroup.alpha = 0f;
+        bannerGroup.blocksRaycasts = false;
+        bannerText = TutorialUi.Label("Text", bannerCard, "", 36f, theme.ink, theme.headingFont, FontStyles.Normal);
+        bannerText.alignment = TextAlignmentOptions.Center;
+        bannerText.lineSpacing = 4f;
+        // Etkin efektler satırı.
         effectsText = Text(root, "Effects", new Vector2(1f, 1f), new Vector2(-36f, below - 36f), 20f, theme.bodyFont, theme.paper);
         effectsText.richText = true;
 
         if (!challenge.Preset.requireRecipe) RelabelOrderSlip();
+        HideSlipSeal();
+        BuildPlateLabel(root);
 
         challenge.ScoreChanged += OnScoreChanged;
         challenge.GoalsMet += Refresh;
         challenge.GoalsMet += OnGoalsMet;
         challenge.ScoreGoalReached += OnScoreGoal;
-        challenge.FullSetCompleted += OnFullSet;
         if (OrderManager.Instance != null) OrderManager.Instance.IngredientCollected += OnIngredient;
         Refresh();
     }
@@ -94,7 +104,7 @@ public class ChallengeHUD : MonoBehaviour
         if (challenge != null)
         {
             challenge.ScoreChanged -= OnScoreChanged; challenge.GoalsMet -= Refresh;
-            challenge.GoalsMet -= OnGoalsMet; challenge.ScoreGoalReached -= OnScoreGoal; challenge.FullSetCompleted -= OnFullSet;
+            challenge.GoalsMet -= OnGoalsMet; challenge.ScoreGoalReached -= OnScoreGoal;
         }
         if (OrderManager.Instance != null) OrderManager.Instance.IngredientCollected -= OnIngredient;
     }
@@ -105,16 +115,29 @@ public class ChallengeHUD : MonoBehaviour
     CanvasGroup bannerGroup;
     float bannerTimer;
     [SerializeField] float bannerSeconds = 2.2f;
+    [Tooltip("Duyuru kartının üst kenarı (ekranın üst ortasından; süre halkasının altı).")]
+    [SerializeField] float bannerTop = -186f;
+    float bannerShownSeconds = 1f;
+    [Tooltip("Kalıcı PLATE OPEN etiketinin üst kenarı (ekranın üst ortasından; süre halkasının hemen altı).")]
+    [SerializeField] float plateLabelTop = -184f;
+    [Tooltip("PLATE OPEN etiketinin yüksekliği (kırmızı Reverie kurdelesi).")]
+    [SerializeField] float plateLabelHeight = 56f;
+    [Tooltip("Etiket görünürken sonraki duyurular etiketin altına iner (etiketin alt kenarı ile duyurunun üst kenarı arası).")]
+    [SerializeField] float plateLabelGap = 14f;
+    [SerializeField] float plateLabelFadeSeconds = 0.35f;
+    RectTransform bannerRect, plateLabel;
+    CanvasGroup plateLabelGroup;
 
-    void Banner(string text)
+    void Banner(string text, float seconds = -1f)
     {
         bannerText.text = text;
-        bannerTimer = bannerSeconds;
+        bannerShownSeconds = seconds > 0f ? seconds : bannerSeconds;
+        bannerTimer = bannerShownSeconds;
     }
 
     /// <summary>
     /// Skor yetince kazanılan oturumda (requireRecipe kapalı) ortak sipariş fişi zorunlu görünmesin:
-    /// başlık "BONUS" olur, tabak açılınca vurulan mühür "PLATE OPEN" der. Fişin kendisi ve OrderSlipView değişmez.
+    /// başlık "BONUS" olur. Fişin kendisi ve OrderSlipView değişmez.
     /// </summary>
     void RelabelOrderSlip()
     {
@@ -122,13 +145,118 @@ public class ChallengeHUD : MonoBehaviour
         if (slip == null) return;
         Transform title = slip.transform.Find("Title");
         if (title != null && title.TryGetComponent(out TMP_Text t)) t.text = "BONUS";
-        Transform seal = slip.transform.Find("Hanko/Text");
-        if (seal != null && seal.TryGetComponent(out TMP_Text s)) s.text = "PLATE\nOPEN";
+    }
+
+    /// <summary>
+    /// Duyuru kartı içeriğine sığsın: kâğıt Image'ı kartın kendisindeyken dilim kenarları (sprite border) düzen grubuyla
+    /// yarışıp kartın en küçük boyunu büyütüyordu (kısa duyuruların altında boş kâğıt). Kâğıt ve gölgesi düzen dışı bir arka plan
+    /// çocuğuna taşınır; görünüm aynı, boyu yalnız yazı ve kenar boşlukları belirler.
+    /// </summary>
+    static void MovePaperBehind(RectTransform card)
+    {
+        Image source = card.GetComponent<Image>();
+        if (source == null) return;
+        Image paper = new GameObject("Paper", typeof(RectTransform)).AddComponent<Image>();
+        paper.rectTransform.SetParent(card, false);
+        paper.rectTransform.SetAsFirstSibling();
+        paper.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+        paper.rectTransform.anchorMin = Vector2.zero; paper.rectTransform.anchorMax = Vector2.one;
+        paper.rectTransform.offsetMin = paper.rectTransform.offsetMax = Vector2.zero;
+        paper.sprite = source.sprite; paper.type = source.type; paper.color = source.color;
+        paper.pixelsPerUnitMultiplier = source.pixelsPerUnitMultiplier; paper.raycastTarget = false;
+        Shadow oldShadow = card.GetComponent<Shadow>();
+        if (oldShadow != null)
+        {
+            Shadow s = paper.gameObject.AddComponent<Shadow>();
+            s.effectColor = oldShadow.effectColor; s.effectDistance = oldShadow.effectDistance;
+            DestroyImmediate(oldShadow);
+        }
+        DestroyImmediate(source);
+    }
+
+    /// <summary>
+    /// Challenge'da tabak açıldığını fiş değil, süre halkasının altındaki kalıcı etiket söyler. OrderSlipView mührünü
+    /// yine "vurur" (kök açılır, ölçek/saydamlık oynar) ama görseli kapalı olduğundan fişte hiçbir şey görünmez.
+    /// Prefab ve Adventure fişi değişmez.
+    /// </summary>
+    void HideSlipSeal()
+    {
+        OrderSlipView slip = FindObjectOfType<OrderSlipView>(true);
+        Transform hanko = slip != null ? slip.transform.Find("Hanko") : null;
+        if (hanko == null) return;
+        foreach (Graphic g in hanko.GetComponentsInChildren<Graphic>(true)) g.enabled = false;
+    }
+
+    /// <summary>
+    /// Süre halkasının hemen altında ortalı, yatay ve kompakt kırmızı durum etiketi (Reverie kurdelesi, krem yazı):
+    /// tabak açıldı duyurusu söndükten sonra yumuşakça belirir ve kalır. Eğik değildir.
+    /// </summary>
+    void BuildPlateLabel(RectTransform root)
+    {
+        plateLabel = new GameObject("PlateOpenLabel", typeof(RectTransform)).GetComponent<RectTransform>();
+        plateLabel.SetParent(root, false);
+        plateLabel.anchorMin = plateLabel.anchorMax = plateLabel.pivot = new Vector2(0.5f, 1f);
+        plateLabel.anchoredPosition = new Vector2(0f, plateLabelTop);
+        plateLabelGroup = plateLabel.gameObject.AddComponent<CanvasGroup>();
+        plateLabelGroup.blocksRaycasts = false;
+        var row = plateLabel.gameObject.AddComponent<HorizontalLayoutGroup>();
+        row.padding = new RectOffset(50, 50, 0, 3); row.spacing = 10f; row.childAlignment = TextAnchor.MiddleCenter;
+        row.childControlWidth = row.childControlHeight = true; row.childForceExpandWidth = row.childForceExpandHeight = false;
+        var fit = plateLabel.gameObject.AddComponent<ContentSizeFitter>();
+        fit.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        plateLabel.sizeDelta = new Vector2(0f, plateLabelHeight);
+
+        // Kurdele arka plandadır (düzen dışı): sprite kenarları etiketin boyunu ve enini zorlamaz.
+        Image ribbon = new GameObject("Ribbon", typeof(RectTransform)).AddComponent<Image>();
+        ribbon.rectTransform.SetParent(plateLabel, false);
+        ribbon.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+        ribbon.rectTransform.anchorMin = Vector2.zero; ribbon.rectTransform.anchorMax = Vector2.one;
+        ribbon.rectTransform.offsetMin = ribbon.rectTransform.offsetMax = Vector2.zero;
+        ribbon.raycastTarget = false;
+        if (skin != null && skin.ribbon != null)
+        {
+            ribbon.sprite = skin.ribbon; ribbon.type = Image.Type.Sliced; ribbon.pixelsPerUnitMultiplier = 2f; ribbon.color = Color.white;
+        }
+        else ribbon.color = theme.vermilion;
+        var shadow = ribbon.gameObject.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0.08f, 0.05f, 0.03f, 0.28f); shadow.effectDistance = new Vector2(2f, -3f);
+
+        Color cream = skin != null ? skin.cream : theme.paper;
+        TMP_FontAsset font = skin != null && skin.bodyFont != null ? skin.bodyFont : theme.bodyFont;
+        TMP_Text text = TutorialUi.Label("Text", plateLabel, "PLATE OPEN", 18f, cream, font, FontStyles.Bold);
+        text.alignment = TextAlignmentOptions.Center;
+        text.characterSpacing = 12f;
+        plateLabel.gameObject.SetActive(false);
     }
 
     void OnScoreGoal() { if (!challenge.RecipeGoalMet) Banner("Score goal reached!"); }
-    void OnFullSet() => Banner("Full set!");
-    void OnGoalsMet() => Banner("The castle plate is open!");
+
+    /// <summary>
+    /// Tabak açılınca geçici duyuru yok: kırmızı PLATE OPEN etiketi hemen, hafif bir belirmeyle süre halkasının altında
+    /// gösterilir ve kalır. Hedef kartı yönlendirmeyi tutar. Etiket varken olası duyurular etiketin altına iner.
+    /// </summary>
+    void OnGoalsMet()
+    {
+        if (plateLabel == null || plateLabel.gameObject.activeSelf) return;
+        plateLabel.gameObject.SetActive(true);
+        StartCoroutine(FadeInLabel());
+        if (bannerRect != null)
+            bannerRect.anchoredPosition = new Vector2(bannerRect.anchoredPosition.x, plateLabelTop - plateLabelHeight - plateLabelGap);
+    }
+
+    System.Collections.IEnumerator FadeInLabel()
+    {
+        for (float t = 0f; t < plateLabelFadeSeconds; t += Time.unscaledDeltaTime)
+        {
+            float k = Mathf.Clamp01(t / plateLabelFadeSeconds);
+            float ease = 1f - Mathf.Pow(1f - k, 3f);
+            plateLabelGroup.alpha = ease;
+            plateLabel.localScale = Vector3.one * Mathf.Lerp(1.12f, 1f, ease);
+            yield return null;
+        }
+        plateLabelGroup.alpha = 1f;
+        plateLabel.localScale = Vector3.one;
+    }
 
     void UpdateEffects()
     {
@@ -170,10 +298,9 @@ public class ChallengeHUD : MonoBehaviour
                 if (e != null && e.ingredient != null) have += Mathf.Min(order.Collected(e.ingredient), e.count);
             orderPart = $"Order {have}/{order.Recipe.TotalCount}   ";
         }
-        goalText.text = order != null && order.IsComplete
-            ? "Serve it on the castle plate!"
-            : $"{orderPart}Treasures {challenge.CollectiblesFound}/{challenge.CollectiblesTotal}   Rare {challenge.RareFound}/{challenge.RareTotal}";
-        goalText.color = order != null && order.IsComplete ? theme.moss : theme.paper;
+        // Tabak açılınca tek duyuru ortadaki karttır; burada sayılar kalır.
+        goalText.text = $"{orderPart}Treasures {challenge.CollectiblesFound}/{challenge.CollectiblesTotal}   Rare {challenge.RareFound}/{challenge.RareTotal}";
+        goalText.color = theme.paper;
     }
 
     /// <summary>Sağ üstte skor kartı: zorluk, skor / hedef, ilerleme çubuğu, hazineler. Kartın alt kenarını döndürür.</summary>
@@ -225,12 +352,10 @@ public class ChallengeHUD : MonoBehaviour
         progressFill.anchorMax = new Vector2(k, 1f);
         progressFill.GetComponent<Image>().color = met ? skin.matcha : skin.sakura;
 
-        // Sipariş sayısı fişte durur; burada yalnız hazineler ya da teslim çağrısı.
-        OrderManager order = OrderManager.Instance;
-        bool ready = order != null && order.IsComplete;
-        goalText.text = ready ? (p.requireRecipe ? "Plate open: serve the order!" : "Plate open: roll onto it to serve!") : $"Treasures {challenge.CollectiblesFound}/{challenge.CollectiblesTotal}   ·   Rare {challenge.RareFound}/{challenge.RareTotal}";
-        goalText.color = ready ? skin.vermilion : new Color(skin.ink.r, skin.ink.g, skin.ink.b, 0.88f);
-        goalText.fontStyle = ready ? FontStyles.Bold : FontStyles.Normal;
+        // Sipariş sayısı fişte durur; burada yalnız hazineler. Tabak açılınca tek duyuru ortadaki karttır; teslim hedefini
+        // hedef kartı tutar.
+        goalText.text = $"Treasures {challenge.CollectiblesFound}/{challenge.CollectiblesTotal}   ·   Rare {challenge.RareFound}/{challenge.RareTotal}";
+        goalText.color = new Color(skin.ink.r, skin.ink.g, skin.ink.b, 0.88f);
     }
 
     void Update()
@@ -243,7 +368,7 @@ public class ChallengeHUD : MonoBehaviour
         if (bannerTimer > 0f)
         {
             bannerTimer -= Time.unscaledDeltaTime;
-            bannerGroup.alpha = Mathf.Clamp01(bannerTimer / (bannerSeconds * 0.3f));
+            bannerGroup.alpha = Mathf.Clamp01(bannerTimer / (bannerShownSeconds * 0.3f));
         }
         UpdateEffects();
         if (temari == null) return;

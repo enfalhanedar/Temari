@@ -167,20 +167,6 @@ MonoBehaviour:
     duration: 6
     priority: 90
     persistent: 1
-  - id: deliver
-    title: Serve
-    text: 'The castle plate is open!
-
-      Roll onto it to deliver'
-    trigger: 1
-    triggerKey: goalsMet
-    radius: 8
-    requires: []
-    completeOn:
-    - delivered
-    duration: 10
-    priority: 100
-    persistent: 0
   controlsTitle: Controls
   controls:
   - keys: '[W][A][S][D]'

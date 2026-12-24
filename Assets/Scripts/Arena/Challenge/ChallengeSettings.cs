@@ -24,6 +24,10 @@ public class ChallengeSettings : ScriptableObject
     [Tooltip("Öğretici içeriği (Settings/Arena/Tutorial_Challenge.asset). Boşsa öğretici, hedef kartı ve pause › Controls yok.")]
     public TutorialContent tutorial;
 
+    [Header("Sonuç ekranı")]
+    [Tooltip("Sonuç ekranındaki Change Difficulty için zorluk ekranı (Prefabs/Arena/UI/DifficultyScreen.prefab). Boşsa buton yok.")]
+    public DifficultyScreenView difficultyScreen;
+
     [Header("Test")]
     [Tooltip("Editörde zorluğu buradan zorla (menü yokken test için). None = seçili zorluk (ChallengeDifficultySelection).")]
     public bool overrideDifficultyInEditor;

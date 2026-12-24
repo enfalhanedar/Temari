@@ -73,6 +73,28 @@ public class EndScreenView : MonoBehaviour
     public static System.Func<RectTransform, CanvasGroup, System.Collections.IEnumerator> StampAnimation { get; set; }
     /// <summary>Mühür kökü (isteğe bağlı yerleşim ayarı için).</summary>
     public RectTransform Seal => sealRoot;
+    /// <summary>Sonuç kartı (ek ekranlar açılırken gizlemek için).</summary>
+    public MenuPanel Panel => panel;
+
+    readonly System.Collections.Generic.List<InkButton> resultButtons = new System.Collections.Generic.List<InkButton>();
+
+    /// <summary>
+    /// Main Menu butonunun üstüne aynı görünümde bir buton ekler; yalnız sonuç ekranında (Won/Lost) görünür
+    /// (ör. Challenge "Change Difficulty"). Çağrılmazsa ekran aynıdır.
+    /// </summary>
+    public InkButton AddResultButton(string label, System.Action onClick)
+    {
+        InkButton b = Instantiate(mainMenu, mainMenu.transform.parent);
+        b.name = label.Replace(" ", "") + "Button";
+        b.transform.SetSiblingIndex(mainMenu.transform.GetSiblingIndex());
+        b.Button.onClick.RemoveAllListeners();
+        b.Button.onClick.AddListener(() => onClick());
+        b.Label.text = label;
+        GameManager g = GameManager.Instance;
+        b.gameObject.SetActive(g != null && (g.State == GameState.Won || g.State == GameState.Lost));
+        resultButtons.Add(b);
+        return b;
+    }
 
     System.Collections.IEnumerator StampRoutine() =>
         StampAnimation != null ? StampAnimation(sealRoot, sealGroup) : UiAnim.Stamp(sealRoot, sealGroup, theme.stampSeconds, -10f);
@@ -80,6 +102,8 @@ public class EndScreenView : MonoBehaviour
     void OnStateChanged(GameState state)
     {
         mainMenu.gameObject.SetActive(game.HasMainMenu && state != GameState.Ready);
+        foreach (InkButton b in resultButtons)
+            if (b != null) b.gameObject.SetActive(state == GameState.Won || state == GameState.Lost);
         sealRoot.gameObject.SetActive(false);
         stats.gameObject.SetActive(state == GameState.Won);
         if (TextProvider != null && state != GameState.Playing &&

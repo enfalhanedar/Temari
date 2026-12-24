@@ -30,6 +30,24 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
     public bool ScoreGoalMet => Preset == null || Score >= Preset.targetScore;
     public bool RecipeGoalMet => Preset == null || !Preset.requireRecipe || (OrderManager.Instance != null && OrderManager.Instance.RecipeCollected);
     public int DeliveryBonus { get; private set; }
+
+    // Skor dökümü (sonuç ekranı). Yalnız gerçekten eklenen puanlar sayılır; toplamları Score'a eşittir. Hesap ChallengeScoring'de.
+    /// <summary>Toplanabilirlerden (ilk bulma bonusu dahil).</summary>
+    public int TreasurePoints { get; private set; }
+    /// <summary>Sipariş malzemelerinden (ileride topping puanları da buraya ya da ayrı bir kalemine eklenir).</summary>
+    public int IngredientPoints { get; private set; }
+    /// <summary>Tam set bonusu.</summary>
+    public int FullSetPoints { get; private set; }
+    /// <summary>Teslim bonusunun süre ve kalp kısımları.</summary>
+    public int DeliveryTimePoints { get; private set; }
+    public int DeliveryHeartPoints { get; private set; }
+
+    /// <summary>Bu zorlukta oturum başındaki en iyi skor (yoksa HasPersonalBest false). Rekor yalnız temizlenen oturumdan gelir.</summary>
+    public bool HasPersonalBest { get; private set; }
+    public int PersonalBest { get; private set; }
+    /// <summary>Bu oturum yeni rekor kırdı mı (yalnız Won).</summary>
+    public bool IsNewRecord { get; private set; }
+    bool recordSubmitted;
     /// <summary>Oyun başında doğan wasabi sayısı.</summary>
     public int WasabiSpawned { get; private set; }
     /// <summary>Oturum ayarları (HUD temayı ve öğretici içeriğini buradan okur).</summary>
@@ -63,6 +81,8 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
         if (settings.overrideDifficultyInEditor && !ChallengeLaunch.FromMenu) Difficulty = settings.editorDifficulty;
 #endif
         Preset = settings.Get(Difficulty);
+        HasPersonalBest = ChallengeRecords.TryGetBest(Difficulty, out int best);
+        PersonalBest = best;
 
         if (temariHealth == null) temariHealth = FindObjectOfType<TemariHealth>();
         if (temariHealth != null)
@@ -162,7 +182,7 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
                                                   out bool bonusAwarded);
         if (bonusAwarded) label += " · new!";
         if (d.countsAsRareReward) RareFound++;
-        AddScore(points, label);
+        if (AddScore(points, label)) TreasurePoints += points;
         CollectibleCollected?.Invoke(c, points, firstOfType);
 
         if (d.grantedEffect != null && GameplayEffectController.Player != null)
@@ -171,7 +191,8 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
         if (!FullSetAwarded && allTypes.Count > 1 && foundTypes.Count >= allTypes.Count)
         {
             FullSetAwarded = true;
-            AddScore(ChallengeScoring.FullSet(settings.fullSetBonus, Preset.scoreMultiplier), "Full set!");
+            int bonus = ChallengeScoring.FullSet(settings.fullSetBonus, Preset.scoreMultiplier);
+            if (AddScore(bonus, "Full set!")) FullSetPoints += bonus;
             FullSetCompleted?.Invoke();
         }
     }
@@ -180,15 +201,18 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
     static float EffectScoreMultiplier =>
         GameplayEffectController.Player != null ? GameplayEffectController.Player.GetStat(EffectStat.ScoreMultiplier) : 1f;
 
-    void OnIngredient(Ingredient ingredient) =>
-        AddScore(ChallengeScoring.Ingredient(settings.ingredientScore, Preset.scoreMultiplier, EffectScoreMultiplier),
-                 ingredient != null ? ingredient.displayName : "Ingredient");
-
-    void AddScore(int points, string label)
+    void OnIngredient(Ingredient ingredient)
     {
-        if (points == 0) return;
+        int points = ChallengeScoring.Ingredient(settings.ingredientScore, Preset.scoreMultiplier, EffectScoreMultiplier);
+        if (AddScore(points, ingredient != null ? ingredient.displayName : "Ingredient")) IngredientPoints += points;
+    }
+
+    /// <summary>Puanı ekler; eklendiyse true (0 puan ya da oyun bitmişse false).</summary>
+    bool AddScore(int points, string label)
+    {
+        if (points == 0) return false;
         GameManager game = GameManager.Instance;
-        if (game != null && game.State != GameState.Playing) return;      // sonuçtan sonra skor değişmez
+        if (game != null && game.State != GameState.Playing) return false;      // sonuçtan sonra skor değişmez
         Score += points;
         ScoreChanged?.Invoke(Score, points, label);
         if (!scoreGoalAnnounced && Preset.targetScore > 0 && ScoreGoalMet)
@@ -197,10 +221,11 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
             ScoreGoalReached?.Invoke();
         }
         OrderManager order = OrderManager.Instance;
-        if (order == null) return;
+        if (order == null) return true;
         // Tarif gerekmeyen preset: skor hedefi tek başına tabağı açar.
         if (!Preset.requireRecipe && ScoreGoalMet) order.CompleteForTesting();
         else order.Reevaluate();
+        return true;
     }
 
     void OnOrderCompleted()
@@ -220,12 +245,20 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
         GameManager game = GameManager.Instance;
         int time = game != null ? ChallengeScoring.DeliveryTime(game.TimeLeft, Preset.timeBonusPerSecond) : 0;
         int hearts = temariHealth != null ? ChallengeScoring.DeliveryHearts(temariHealth.Hearts, Preset.heartBonus) : 0;
+        DeliveryTimePoints = time;
+        DeliveryHeartPoints = hearts;
         DeliveryBonus = time + hearts;
         Score += DeliveryBonus;
         ScoreChanged?.Invoke(Score, DeliveryBonus, "Delivery bonus");
     }
 
     // ------------------------------------------------------------------ sonuç ekranı
+
+    /// <summary>Sonuç ekranının Reverie skin'i (öğretici içeriğinden). Boşsa sonuç ekranı eski metin dökümünü kullanır.</summary>
+    public UiSkin ResultSkin => settings.tutorial != null ? settings.tutorial.skin : null;
+    /// <summary>Sipariş malzemelerinden toplanan / toplam (sonuç sayaçları).</summary>
+    public int IngredientsCollected => OrderHave();
+    public int IngredientsTotal => OrderTotal();
 
     int OrderTotal() => OrderManager.Instance != null && OrderManager.Instance.Recipe != null ? OrderManager.Instance.Recipe.TotalCount : 0;
 
@@ -243,16 +276,66 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
     string MissingGoals()
     {
         bool score = ScoreGoalMet, recipe = RecipeGoalMet;
-        if (!Preset.requireRecipe) return score ? "Score goal met, but not served in time" : "Score goal not reached";
+        string short_ = $"{Mathf.Max(0, Preset.targetScore - Score)} points short of the goal";
+        if (!Preset.requireRecipe) return score ? "The plate was open, but not served in time" : short_;
         if (score && recipe) return "Goals met, but the order wasn't served";
-        if (!score && !recipe) return "Score goal and order not finished";
-        return score ? "Order not finished" : "Score goal not reached";
+        if (!score && !recipe) return short_ + ", order not finished";
+        return score ? "Order not finished" : short_;
+    }
+
+    /// <summary>Skor dökümü satırı: sıfır olmayan kalemler (toplanabilirler her zaman).</summary>
+    string Breakdown(bool withDelivery)
+    {
+        // Toplama ve servis bonusları ayrı satırda: dört parça tek satırda kartın dışına taşıyor.
+        var sb = new System.Text.StringBuilder();
+        int lineStart = 0;
+        void Part(string name, int points, bool always = false)
+        {
+            if (points == 0 && !always) return;
+            if (sb.Length > lineStart) sb.Append("   ·   ");
+            sb.Append(name).Append(" +").Append(points);
+        }
+        Part("Treasures", TreasurePoints, true);
+        Part("Ingredients", IngredientPoints);
+        Part("Full set", FullSetPoints);
+        if (withDelivery && (DeliveryTimePoints != 0 || DeliveryHeartPoints != 0))
+        {
+            sb.Append('\n');
+            lineStart = sb.Length;
+            Part("Time", DeliveryTimePoints);
+            Part("Hearts", DeliveryHeartPoints);
+        }
+        return sb.ToString();
+    }
+
+    /// <summary>Temizlenen oturumu rekor olarak bildirir (bir kez).</summary>
+    void SubmitRecord()
+    {
+        if (recordSubmitted) return;
+        recordSubmitted = true;
+        IsNewRecord = ChallengeRecords.SubmitCleared(Difficulty, Score, out _);
+    }
+
+    string RecordColor => settings.tutorial != null && settings.tutorial.skin != null
+        ? "#" + ColorUtility.ToHtmlStringRGB(settings.tutorial.skin.vermilion) : null;
+
+    /// <summary>Kişisel rekor satırı (Won: yeni rekor ya da en iyi; Lost: kayıtlı en iyi, yoksa boş).</summary>
+    string BestLine(bool won)
+    {
+        string name = Preset.displayName;
+        if (won && IsNewRecord)
+        {
+            string mark = RecordColor != null ? $"<color={RecordColor}><b>NEW RECORD!</b></color>" : "<b>NEW RECORD!</b>";
+            return HasPersonalBest ? $"{mark}   <size=90%>Previous best {PersonalBest}</size>" : $"{mark}   <size=90%>First clear on {name}</size>";
+        }
+        if (!HasPersonalBest) return won ? "" : $"<size=90%>No {name} clear yet</size>";
+        return $"<size=90%>Best on {name}  {PersonalBest}</size>";
     }
 
     public bool Describe(GameState state, out string title, out string subtitle, out string stats)
     {
         title = subtitle = stats = "";
-        if (state == GameState.Won) OnDelivered();
+        if (state == GameState.Won) { OnDelivered(); SubmitRecord(); }
         switch (state)
         {
             case GameState.Ready:
@@ -262,18 +345,25 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
                 return true;
             case GameState.Won:
                 title = "Challenge Cleared!";
+                // Görsel özet (ChallengeResultsPanel) skor, rekor, döküm ve sayaçları gösterir; metin yalnız başlık ve alt yazı.
+                if (ResultSkin != null) { subtitle = Preset.displayName + (RareFound > 0 ? " · Rare treasure found!" : ""); return true; }
                 subtitle = $"{Preset.displayName} · Goal {Preset.targetScore} points" + (RareFound > 0 ? " · Rare treasure found!" : "");
+                string best = BestLine(true);
                 stats = $"<size=135%>Score  <b>{Score}</b></size>\n" +
-                        $"Treasures {CollectiblesFound}/{CollectiblesTotal}   ·   Rare {RareFound}/{RareTotal}   ·   Types {TypesFound}/{TypesTotal}\n" +
-                        $"<size=90%>Includes delivery bonus +{DeliveryBonus}</size>";
+                        (best.Length > 0 ? best + "\n" : "") +
+                        $"<size=90%>{Breakdown(true)}</size>\n" +
+                        $"<size=90%>Treasures {CollectiblesFound}/{CollectiblesTotal}   ·   Rare {RareFound}/{RareTotal}   ·   Types {TypesFound}/{TypesTotal}</size>";
                 return true;
             case GameState.Lost:
                 bool timeUp = GameManager.Instance != null && GameManager.Instance.TimeLeft <= 0f;
                 title = timeUp ? "Time's Up!" : "Out of Hearts";
                 subtitle = $"{Preset.displayName} · {MissingGoals()}";
+                if (ResultSkin != null) return true;
                 stats = $"<size=135%>Score  <b>{Score}</b> / {Preset.targetScore}</size>\n" +
-                        (Preset.requireRecipe ? $"Order {OrderHave()}/{OrderTotal()}" : $"Ingredients {OrderHave()}/{OrderTotal()}") +
-                        $"   ·   Treasures {CollectiblesFound}/{CollectiblesTotal}   ·   Rare {RareFound}/{RareTotal}";
+                        $"<size=90%>{Breakdown(false)}</size>\n" +
+                        "<size=90%>" + (Preset.requireRecipe ? $"Order {OrderHave()}/{OrderTotal()}" : $"Ingredients {OrderHave()}/{OrderTotal()}") +
+                        $"   ·   Treasures {CollectiblesFound}/{CollectiblesTotal}   ·   Rare {RareFound}/{RareTotal}</size>\n" +
+                        BestLine(false);
                 return true;
         }
         return false;
