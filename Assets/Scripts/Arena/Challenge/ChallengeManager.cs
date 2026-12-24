@@ -106,6 +106,13 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
         gameObject.AddComponent<ChallengeResults>();
 
         if (settings.feedback != null) gameObject.AddComponent<ChallengeFeedback>().Bind(settings.feedback);
+        // Akıllı küresel topping'ler (prototip): Temari'ye oyun başında eklenir; sahne değişmez.
+        if (settings.toppingLayout != null)
+        {
+            TemariController temari = FindObjectOfType<TemariController>();
+            if (temari != null && !temari.TryGetComponent(out ChallengeTemariToppings _))
+                temari.gameObject.AddComponent<ChallengeTemariToppings>().Bind(settings.toppingLayout);
+        }
         // Pause → Settings ekranına SE417 seçenekleri (Invert Y, grafik, çözünürlük, tam ekran).
         SE417SettingsOptions.Install(FindObjectOfType<SettingsView>(true));
         // Öğretici, hedef kartı ve pause › Controls (ChallengeHUD'un temasıyla; bir kare sonra, HUD ve oyuncu kurulunca).
@@ -130,6 +137,9 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
         {
             order.CompletionGate = () => ScoreGoalMet;
             order.IngredientCollected += OnIngredient;
+            // Topping sistemi açıkken tekrar toplanan malzeme de alınır ve aynı puanı verir (görüntü değişmez).
+            order.AcceptRepeats = settings.toppingLayout != null;
+            order.IngredientRepeated += OnIngredient;
             order.OrderCompleted += OnOrderCompleted;
             order.OrderDelivered += OnDelivered;
         }
@@ -163,6 +173,8 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
         if (order != null)
         {
             order.IngredientCollected -= OnIngredient;
+            order.IngredientRepeated -= OnIngredient;
+            order.AcceptRepeats = false;
             order.OrderCompleted -= OnOrderCompleted;
             order.OrderDelivered -= OnDelivered;
             order.CompletionGate = null;

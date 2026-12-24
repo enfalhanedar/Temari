@@ -28,6 +28,11 @@ public class ChallengeSettings : ScriptableObject
     [Tooltip("Sonuç ekranındaki Change Difficulty için zorluk ekranı (Prefabs/Arena/UI/DifficultyScreen.prefab). Boşsa buton yok.")]
     public DifficultyScreenView difficultyScreen;
 
+    [Header("Topping'ler (deneysel)")]
+    [Tooltip("Akıllı küresel topping sistemi (Settings/Arena/ToppingLayout_Arena.asset). Atanmışsa malzemeler Temari'de bölgesel " +
+             "kompozisyonlarla görünür ve tekrar toplanan malzeme de ingredientScore kadar puan verir. Boşsa eski yemek modeli davranışı.")]
+    public ToppingLayoutSettings toppingLayout;
+
     [Header("Test")]
     [Tooltip("Editörde zorluğu buradan zorla (menü yokken test için). None = seçili zorluk (ChallengeDifficultySelection).")]
     public bool overrideDifficultyInEditor;

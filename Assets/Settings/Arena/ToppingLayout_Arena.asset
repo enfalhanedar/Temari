@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 994cbc0edb438804c8d732b0c8d66a37, type: 3}
+  m_Name: ToppingLayout_Arena
+  m_EditorClassIdentifier: 
+  catalogue:
+  - {fileID: 11400000, guid: df242b75de0f80b4581b16408deeca80, type: 2}
+  - {fileID: 11400000, guid: 4f2c95a36969eec449e346181450323f, type: 2}
+  - {fileID: 11400000, guid: e5bf8a0a28ba284489b8941d89381b23, type: 2}
+  capacities:
+    northPole: 2
+    upperBand: 3
+    equator: 2
+    lowerBand: 3
+    southPole: 2
+  bandLatitude: 42
+  maxBandLatitude: 66
+  lowerBandAzimuthOffset: 60
+  regionGap: 3
+  minFitScale: 0.85
+  envelopeCellDegrees: 6
+  riceClearance: 0.001
+  maxRiceLift: 0.006
+  grainLiftRadius: 7
+  scaleOutSeconds: 0.14
+  scaleInSeconds: 0.22
