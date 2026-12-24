@@ -1,0 +1,194 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 552375fab5fc4c2488bf7740b289335b, type: 3}
+  m_Name: ToppingR1_Set
+  m_EditorClassIdentifier: 
+  sourceVersion: Temari-15.1-R1
+  entries:
+  - key: Avocado
+    ingredient: {fileID: 11400000, guid: a96a14f1785a4b64689b90df0b5a8adb, type: 2}
+    layer: 0
+    variants:
+    - {fileID: 5213805869999952574, guid: 34b08f976af861c4788ef1df931b6b7d, type: 3}
+    - {fileID: 6186694632215714343, guid: b7dd37181d351bb459676091e3378c4c, type: 3}
+    - {fileID: 4408304180424675332, guid: 6ede8b560549eeb4e8f17227979a554e, type: 3}
+    polarCapDegrees: 61.04
+    maxRadius: 1.205361
+    splitVertices: 5041
+  - key: Cucumber
+    ingredient: {fileID: 0}
+    layer: 3
+    variants:
+    - {fileID: 1946990663854761118, guid: aeeadee8f40ae9e47a84d410ff549746, type: 3}
+    - {fileID: 5088986122747152028, guid: 75aebf87f8b552b4ea83169a2a400c1a, type: 3}
+    - {fileID: 5851950971164687609, guid: 50eed8f1b56ef9848adde5ea93245dcb, type: 3}
+    polarCapDegrees: 116.145
+    maxRadius: 1.096372
+    splitVertices: 4449
+  - key: Ikura
+    ingredient: {fileID: 0}
+    layer: 2
+    variants:
+    - {fileID: 8038449249702535633, guid: 7968d1840da93e045af7f74e03b92028, type: 3}
+    - {fileID: 6569309220751823705, guid: 9fd572be4baf5654aa9a041b8b853c1b, type: 3}
+    - {fileID: 8915723499628771552, guid: bb4603259c04b4d4d84379b8c0eda47d, type: 3}
+    polarCapDegrees: 28.166
+    maxRadius: 1.291295
+    splitVertices: 4783
+  - key: Kinpaku
+    ingredient: {fileID: 0}
+    layer: 2
+    variants:
+    - {fileID: 8367792390628411440, guid: bd71ac9a8628604489a5c5530d322327, type: 3}
+    - {fileID: 2409996782795091663, guid: cec0d909dd645544a8c7dcd951c09d77, type: 3}
+    - {fileID: 6013846086814322943, guid: 596e5384724f598488bef6ca2c798050, type: 3}
+    polarCapDegrees: 45.998
+    maxRadius: 1.033533
+    splitVertices: 21173
+  - key: Maguro
+    ingredient: {fileID: 0}
+    layer: 0
+    variants:
+    - {fileID: 8316781595290154943, guid: eb67a7ab3d306c545880ff2f96ff8e48, type: 3}
+    - {fileID: 4324309739029937691, guid: b1ff12d2016d94540b12f258c09424bf, type: 3}
+    - {fileID: 697662535076792652, guid: de0990d60c04dcb48b4e15cf0c889220, type: 3}
+    polarCapDegrees: 48.732
+    maxRadius: 1.218398
+    splitVertices: 5387
+  - key: Narutomaki
+    ingredient: {fileID: 0}
+    layer: 3
+    variants:
+    - {fileID: 6966375504579802868, guid: 3b3c8011ad8cf9f44b335d8e00f54da7, type: 3}
+    - {fileID: 3676588389592232727, guid: f1fa6015e351a9542bdfb4264c859ec6, type: 3}
+    - {fileID: 6577566117355037034, guid: 76ab5dc6009702e4486401416950fbe2, type: 3}
+    polarCapDegrees: 114.71
+    maxRadius: 1.115453
+    splitVertices: 6077
+  - key: Nori
+    ingredient: {fileID: 11400000, guid: 6fb6d7df347a91147bebf9a8c0d1e793, type: 2}
+    layer: 3
+    variants:
+    - {fileID: 6549224173218203183, guid: a0e9dad5dfffeff4ba385e46b2ec53d7, type: 3}
+    - {fileID: 6188847657159085419, guid: b0b1d01f3232f404d870c9b11a17d97b, type: 3}
+    - {fileID: 7421094947767025434, guid: 565723e4bbc416845a32901d4ba616b8, type: 3}
+    polarCapDegrees: 110.063
+    maxRadius: 1.031013
+    splitVertices: 3440
+  - key: Octopus
+    ingredient: {fileID: 0}
+    layer: 0
+    variants:
+    - {fileID: 5329269902767068048, guid: 2592c002f82e53a498f34a8d551833a3, type: 3}
+    - {fileID: 4036586888071253270, guid: 8510046cd03cc2c4ebe790e96e16911d, type: 3}
+    - {fileID: 4114516658247091479, guid: 154e9fbdd14aafe48b5855a8655d43e8, type: 3}
+    polarCapDegrees: 39.802
+    maxRadius: 1.411331
+    splitVertices: 7730
+  - key: Otoro
+    ingredient: {fileID: 0}
+    layer: 0
+    variants:
+    - {fileID: 7732650004024333739, guid: 1d0d0d2ffca79094b9ce9ad52800c5e7, type: 3}
+    - {fileID: 8465713307817767968, guid: c67aa2606bca2694298061d99e8ab0b1, type: 3}
+    - {fileID: 960907088328677506, guid: 7ab9acc1901003b4ba7ad5130ce03cd3, type: 3}
+    polarCapDegrees: 47.223
+    maxRadius: 1.205514
+    splitVertices: 8305
+  - key: Salmon
+    ingredient: {fileID: 0}
+    layer: 0
+    variants:
+    - {fileID: 5918526354413779127, guid: c8659187c3d9e1c46b00d7bb7945d9a4, type: 3}
+    - {fileID: 4523425145964129118, guid: 7d95c24334e690844a640f2738f77d30, type: 3}
+    - {fileID: 2049992003844496761, guid: a11a8578aa16c0c4fa7c230bf7c67251, type: 3}
+    polarCapDegrees: 57.987
+    maxRadius: 1.253977
+    splitVertices: 8074
+  - key: Shiso
+    ingredient: {fileID: 0}
+    layer: 1
+    variants:
+    - {fileID: 366908562216204849, guid: 1c2ca8f6403f2c8418d91f58cfc1ab70, type: 3}
+    - {fileID: 2468195649743672185, guid: a1034e2c98112b147a0c5566b95f00f8, type: 3}
+    - {fileID: 8794000345847218069, guid: 3ddcead04e1fc8442ac4e7a4ecaf8b5d, type: 3}
+    polarCapDegrees: 45.156
+    maxRadius: 1.107899
+    splitVertices: 3135
+  - key: Shrimp
+    ingredient: {fileID: 11400000, guid: fd79544ae4edef346a9784fd062542a1, type: 2}
+    layer: 0
+    variants:
+    - {fileID: 5728744039142732061, guid: fe4278b9133f5c04d8948338699f810c, type: 3}
+    - {fileID: 8651118217471424169, guid: 4f11aa756f895ad48aa1c95b178472d2, type: 3}
+    - {fileID: 1613798061717266097, guid: 61019acc33c968346882c0cf8c3b13da, type: 3}
+    polarCapDegrees: 42.048
+    maxRadius: 1.29411
+    splitVertices: 1725
+  - key: Tamago
+    ingredient: {fileID: 0}
+    layer: 0
+    variants:
+    - {fileID: 333653212716386384, guid: d7e08398da78af54182ec50acbc2d266, type: 3}
+    - {fileID: 7380301244931284007, guid: 864ea5c489cfca149842be419fbc2da7, type: 3}
+    - {fileID: 2506562011995180351, guid: 440034dee1fe700479446e98a95d3639, type: 3}
+    polarCapDegrees: 43.018
+    maxRadius: 1.350037
+    splitVertices: 4135
+  - key: Unagi
+    ingredient: {fileID: 0}
+    layer: 0
+    variants:
+    - {fileID: 8514852002299517950, guid: bb11a62c10d34d345b013024d57f3fde, type: 3}
+    - {fileID: 5311384908291866135, guid: a81b8e170e03fea498a642d0df1919fc, type: 3}
+    - {fileID: 6577780341552168652, guid: 7413126ade8d8e244b69447fd19c0f74, type: 3}
+    polarCapDegrees: 51.934
+    maxRadius: 1.217764
+    splitVertices: 1456
+  - key: Uni
+    ingredient: {fileID: 0}
+    layer: 2
+    variants:
+    - {fileID: 8628862485634562940, guid: 72cc2b1f01df1e34a8c01e34a6dd489b, type: 3}
+    - {fileID: 1474949477879954681, guid: 4aeffbaa82f64404c9dbc7fa50642f38, type: 3}
+    - {fileID: 1403600695311641525, guid: c21f496cc8ce808448f92ddbe5ad9963, type: 3}
+    polarCapDegrees: 32.358
+    maxRadius: 1.248187
+    splitVertices: 2691
+  joins:
+  - key: EQ_cm
+    members:
+    - Cucumber
+    - Narutomaki
+    prefab: {fileID: 2515633858816553386, guid: 7f9e97d6887d0ac41b7573fa0f7073fb, type: 3}
+  - key: EQ_nc
+    members:
+    - Nori
+    - Cucumber
+    prefab: {fileID: 9078783170911394200, guid: 1f1a303a9442a6d40897669e163c40d7, type: 3}
+  - key: EQ_ncm
+    members:
+    - Nori
+    - Cucumber
+    - Narutomaki
+    prefab: {fileID: 8473136030776403591, guid: 1d4ce9edc8df3ea45bb12710afb6c7d3, type: 3}
+  - key: EQ_nm
+    members:
+    - Nori
+    - Narutomaki
+    prefab: {fileID: 2292456866313394596, guid: a10dac9de96dbc4449ca2d99ac9fdad9, type: 3}
+  variantIndex: 0
+  riceRadiusPercentile: 0.99
+  radiusScale: 1
+  deformMode: 0
+  hybridPerVertexDegrees: 60
+  hybridRibbonsPerVertex: 1

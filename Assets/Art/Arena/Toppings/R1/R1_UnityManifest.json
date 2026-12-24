@@ -1,0 +1,1176 @@
+{
+ "source": "Temari-15.1-R1",
+ "units": "radius of original rice = 1",
+ "materials": [
+  {
+   "name": "V3 Nori",
+   "albedo": "Textures/Nori_Albedo.png",
+   "normal": "Textures/Nori_Normal.png",
+   "metalSmooth": "Textures/Nori_MetalSmooth.png",
+   "emission": "",
+   "metallic": -1,
+   "smoothness": -1,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "hasColor": false,
+   "emissionStrength": 0
+  },
+  {
+   "name": "V3 Cucumber",
+   "albedo": "Textures/Cucumber_Albedo.png",
+   "normal": "Textures/Cucumber_Normal.png",
+   "metalSmooth": "Textures/Cucumber_MetalSmooth.png",
+   "emission": "",
+   "metallic": -1,
+   "smoothness": -1,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "hasColor": false,
+   "emissionStrength": 0
+  },
+  {
+   "name": "V3 Narutomaki",
+   "albedo": "Textures/Narutomaki_Albedo.png",
+   "normal": "Textures/Narutomaki_Normal.png",
+   "metalSmooth": "Textures/Narutomaki_MetalSmooth.png",
+   "emission": "",
+   "metallic": -1,
+   "smoothness": -1,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "hasColor": false,
+   "emissionStrength": 0
+  },
+  {
+   "name": "V3 Octopus",
+   "albedo": "Textures/Octopus_Albedo.png",
+   "normal": "Textures/Octopus_Normal.png",
+   "metalSmooth": "Textures/Octopus_MetalSmooth.png",
+   "emission": "",
+   "metallic": -1,
+   "smoothness": -1,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "hasColor": false,
+   "emissionStrength": 0
+  },
+  {
+   "name": "V3 Unagi",
+   "albedo": "Textures/Unagi_Albedo.png",
+   "normal": "Textures/Unagi_Normal.png",
+   "metalSmooth": "Textures/Unagi_MetalSmooth.png",
+   "emission": "",
+   "metallic": -1,
+   "smoothness": -1,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "hasColor": false,
+   "emissionStrength": 0
+  },
+  {
+   "name": "V3 Ikura",
+   "albedo": "Textures/Ikura_Albedo.png",
+   "normal": "",
+   "metalSmooth": "Textures/Ikura_MetalSmooth.png",
+   "emission": "Textures/Ikura_Emission.png",
+   "metallic": -1,
+   "smoothness": -1,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "hasColor": false,
+   "emissionStrength": 0.71
+  },
+  {
+   "name": "V3 Shiso",
+   "albedo": "Textures/Shiso_Albedo.png",
+   "normal": "Textures/Shiso_Normal.png",
+   "metalSmooth": "Textures/Shiso_MetalSmooth.png",
+   "emission": "",
+   "metallic": -1,
+   "smoothness": -1,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "hasColor": false,
+   "emissionStrength": 0
+  },
+  {
+   "name": "V3 Uni",
+   "albedo": "Textures/Uni_Albedo.png",
+   "normal": "Textures/Uni_Normal.png",
+   "metalSmooth": "Textures/Uni_MetalSmooth.png",
+   "emission": "",
+   "metallic": -1,
+   "smoothness": -1,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "hasColor": false,
+   "emissionStrength": 0
+  },
+  {
+   "name": "Kinpaku",
+   "albedo": "Textures/KinpakuColor.png",
+   "normal": "Standard/Kinpaku_Normal.png",
+   "metalSmooth": "",
+   "emission": "",
+   "metallic": 1,
+   "smoothness": 0.715,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "hasColor": false,
+   "emissionStrength": 0
+  },
+  {
+   "name": "Maguro",
+   "albedo": "Textures/MaguroColor.png",
+   "normal": "Standard/Maguro_Normal.png",
+   "metalSmooth": "",
+   "emission": "",
+   "metallic": 0,
+   "smoothness": 0.585,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "hasColor": false,
+   "emissionStrength": 0
+  },
+  {
+   "name": "Otoro",
+   "albedo": "Textures/OtoroColor.png",
+   "normal": "Standard/Otoro_Normal.png",
+   "metalSmooth": "",
+   "emission": "",
+   "metallic": 0,
+   "smoothness": 0.565,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "hasColor": false,
+   "emissionStrength": 0
+  },
+  {
+   "name": "Salmon",
+   "albedo": "Textures/SalmonColor.png",
+   "normal": "Standard/Salmon_Normal.png",
+   "metalSmooth": "",
+   "emission": "",
+   "metallic": 0,
+   "smoothness": 0.56,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "hasColor": false,
+   "emissionStrength": 0
+  },
+  {
+   "name": "Ebi • warm coral",
+   "albedo": "Standard/Ebi_Albedo.png",
+   "normal": "Textures/Shrimp_Normal.png",
+   "metalSmooth": "Standard/Ebi_MetalSmooth.png",
+   "emission": "",
+   "metallic": 0,
+   "smoothness": "0.4 + 0.24 * MetalSmooth.a",
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "hasColor": false,
+   "emissionStrength": 0
+  },
+  {
+   "name": "Tamago",
+   "albedo": "Textures/TamagoColor.png",
+   "normal": "Standard/Tamago_Normal.png",
+   "metalSmooth": "",
+   "emission": "",
+   "metallic": 0,
+   "smoothness": 0.5,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "hasColor": false,
+   "emissionStrength": 0
+  },
+  {
+   "name": "Honey",
+   "albedo": "",
+   "normal": "",
+   "metalSmooth": "",
+   "emission": "",
+   "metallic": 0,
+   "smoothness": 0.52,
+   "color": [
+    0.7699999809265137,
+    0.2800000011920929,
+    0.020999999716877937,
+    1
+   ],
+   "hasColor": true,
+   "emissionStrength": 0
+  },
+  {
+   "name": "Butter",
+   "albedo": "",
+   "normal": "",
+   "metalSmooth": "",
+   "emission": "",
+   "metallic": 0,
+   "smoothness": 0.52,
+   "color": [
+    1,
+    0.722000002861023,
+    0.1860000044107437,
+    1
+   ],
+   "hasColor": true,
+   "emissionStrength": 0
+  },
+  {
+   "name": "Avocado 35% • Cut 0",
+   "albedo": "Standard/Avocado_0_Albedo.png",
+   "normal": "Standard/Avocado_0_Normal.png",
+   "metalSmooth": "Standard/Avocado_0_MetalSmooth.png",
+   "emission": "",
+   "metallic": 0,
+   "smoothness": -1,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "hasColor": false,
+   "emissionStrength": 0
+  },
+  {
+   "name": "Avocado 35% • Cut 1",
+   "albedo": "Standard/Avocado_1_Albedo.png",
+   "normal": "Standard/Avocado_1_Normal.png",
+   "metalSmooth": "Standard/Avocado_1_MetalSmooth.png",
+   "emission": "",
+   "metallic": 0,
+   "smoothness": -1,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "hasColor": false,
+   "emissionStrength": 0
+  },
+  {
+   "name": "Avocado 35% • Cut 2",
+   "albedo": "Standard/Avocado_2_Albedo.png",
+   "normal": "Standard/Avocado_2_Normal.png",
+   "metalSmooth": "Standard/Avocado_2_MetalSmooth.png",
+   "emission": "",
+   "metallic": 0,
+   "smoothness": -1,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "hasColor": false,
+   "emissionStrength": 0
+  },
+  {
+   "name": "Avocado 35% • Cut 3",
+   "albedo": "Standard/Avocado_3_Albedo.png",
+   "normal": "Standard/Avocado_3_Normal.png",
+   "metalSmooth": "Standard/Avocado_3_MetalSmooth.png",
+   "emission": "",
+   "metallic": 0,
+   "smoothness": -1,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "hasColor": false,
+   "emissionStrength": 0
+  },
+  {
+   "name": "Avocado 35% • Cut 4",
+   "albedo": "Standard/Avocado_4_Albedo.png",
+   "normal": "Standard/Avocado_4_Normal.png",
+   "metalSmooth": "Standard/Avocado_4_MetalSmooth.png",
+   "emission": "",
+   "metallic": 0,
+   "smoothness": -1,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "hasColor": false,
+   "emissionStrength": 0
+  }
+ ],
+ "variants": [
+  {
+   "id": "01A",
+   "asset": "Avocado",
+   "node": "Avocado_A",
+   "fbx": "FBX/Avocado.fbx",
+   "label": "Long cuts",
+   "layer": "main",
+   "compatible": [
+    "Shrimp",
+    "Shiso",
+    "Salmon"
+   ],
+   "polarCap": 61.04,
+   "minRadius": 0.982686,
+   "maxRadius": 1.205361,
+   "splitVertices": 5041,
+   "triangles": 9464
+  },
+  {
+   "id": "01B",
+   "asset": "Avocado",
+   "node": "Avocado_B",
+   "fbx": "FBX/Avocado.fbx",
+   "label": "Diagonal shingles",
+   "layer": "main",
+   "compatible": [
+    "Shrimp",
+    "Shiso",
+    "Salmon"
+   ],
+   "polarCap": 60.437,
+   "minRadius": 0.982507,
+   "maxRadius": 1.198745,
+   "splitVertices": 6441,
+   "triangles": 12142
+  },
+  {
+   "id": "01C",
+   "asset": "Avocado",
+   "node": "Avocado_C",
+   "fbx": "FBX/Avocado.fbx",
+   "label": "Open fan",
+   "layer": "main",
+   "compatible": [
+    "Shrimp",
+    "Shiso",
+    "Salmon"
+   ],
+   "polarCap": 58.828,
+   "minRadius": 0.983249,
+   "maxRadius": 1.197941,
+   "splitVertices": 3635,
+   "triangles": 6786
+  },
+  {
+   "id": "02A",
+   "asset": "Nori",
+   "node": "Nori_A",
+   "fbx": "FBX/Nori.fbx",
+   "label": "Full wrap",
+   "layer": "ribbon",
+   "compatible": [],
+   "polarCap": 110.063,
+   "minRadius": 0.989004,
+   "maxRadius": 1.031013,
+   "splitVertices": 3440,
+   "triangles": 6418
+  },
+  {
+   "id": "02B",
+   "asset": "Nori",
+   "node": "Nori_B",
+   "fbx": "FBX/Nori.fbx",
+   "label": "Join Cucumber",
+   "layer": "ribbon",
+   "compatible": [],
+   "polarCap": 107.577,
+   "minRadius": 0.989037,
+   "maxRadius": 1.031058,
+   "splitVertices": 1532,
+   "triangles": 2788
+  },
+  {
+   "id": "02C",
+   "asset": "Nori",
+   "node": "Nori_C",
+   "fbx": "FBX/Nori.fbx",
+   "label": "Join Narutomaki",
+   "layer": "ribbon",
+   "compatible": [],
+   "polarCap": 107.924,
+   "minRadius": 0.989002,
+   "maxRadius": 1.030985,
+   "splitVertices": 1897,
+   "triangles": 3478
+  },
+  {
+   "id": "03A",
+   "asset": "Cucumber",
+   "node": "Cucumber_A",
+   "fbx": "FBX/Cucumber.fbx",
+   "label": "Full wrap",
+   "layer": "ribbon",
+   "compatible": [],
+   "polarCap": 116.145,
+   "minRadius": 0.994375,
+   "maxRadius": 1.096372,
+   "splitVertices": 4449,
+   "triangles": 8178
+  },
+  {
+   "id": "03B",
+   "asset": "Cucumber",
+   "node": "Cucumber_B",
+   "fbx": "FBX/Cucumber.fbx",
+   "label": "Join Nori",
+   "layer": "ribbon",
+   "compatible": [],
+   "polarCap": 115.777,
+   "minRadius": 0.994329,
+   "maxRadius": 1.096366,
+   "splitVertices": 2588,
+   "triangles": 4770
+  },
+  {
+   "id": "03C",
+   "asset": "Cucumber",
+   "node": "Cucumber_C",
+   "fbx": "FBX/Cucumber.fbx",
+   "label": "Join Narutomaki",
+   "layer": "ribbon",
+   "compatible": [],
+   "polarCap": 115.421,
+   "minRadius": 0.994072,
+   "maxRadius": 1.096365,
+   "splitVertices": 2587,
+   "triangles": 4770
+  },
+  {
+   "id": "04A",
+   "asset": "Tamago",
+   "node": "Tamago_A",
+   "fbx": "FBX/Tamago.fbx",
+   "label": "Cut roll",
+   "layer": "main",
+   "compatible": [
+    "Nori",
+    "Ikura"
+   ],
+   "polarCap": 43.018,
+   "minRadius": 0.971368,
+   "maxRadius": 1.350037,
+   "splitVertices": 4135,
+   "triangles": 8210
+  },
+  {
+   "id": "04B",
+   "asset": "Tamago",
+   "node": "Tamago_B",
+   "fbx": "FBX/Tamago.fbx",
+   "label": "Stepped pair",
+   "layer": "main",
+   "compatible": [
+    "Nori",
+    "Ikura"
+   ],
+   "polarCap": 50.078,
+   "minRadius": 0.975376,
+   "maxRadius": 1.339031,
+   "splitVertices": 8264,
+   "triangles": 16420
+  },
+  {
+   "id": "04C",
+   "asset": "Tamago",
+   "node": "Tamago_C",
+   "fbx": "FBX/Tamago.fbx",
+   "label": "Three crosscuts",
+   "layer": "main",
+   "compatible": [
+    "Nori",
+    "Ikura"
+   ],
+   "polarCap": 44.849,
+   "minRadius": 0.972282,
+   "maxRadius": 1.318385,
+   "splitVertices": 12388,
+   "triangles": 24630
+  },
+  {
+   "id": "05A",
+   "asset": "Shrimp",
+   "node": "Shrimp_A",
+   "fbx": "FBX/Shrimp.fbx",
+   "label": "Single curl",
+   "layer": "main",
+   "compatible": [
+    "Shiso",
+    "Cucumber"
+   ],
+   "polarCap": 42.048,
+   "minRadius": 1.003138,
+   "maxRadius": 1.29411,
+   "splitVertices": 1725,
+   "triangles": 3164
+  },
+  {
+   "id": "05B",
+   "asset": "Shrimp",
+   "node": "Shrimp_B",
+   "fbx": "FBX/Shrimp.fbx",
+   "label": "Paired tails",
+   "layer": "main",
+   "compatible": [
+    "Shiso",
+    "Cucumber"
+   ],
+   "polarCap": 41.928,
+   "minRadius": 1.004526,
+   "maxRadius": 1.203685,
+   "splitVertices": 3448,
+   "triangles": 6328
+  },
+  {
+   "id": "05C",
+   "asset": "Shrimp",
+   "node": "Shrimp_C",
+   "fbx": "FBX/Shrimp.fbx",
+   "label": "Pinwheel",
+   "layer": "main",
+   "compatible": [
+    "Shiso",
+    "Cucumber"
+   ],
+   "polarCap": 51.133,
+   "minRadius": 1.005,
+   "maxRadius": 1.173902,
+   "splitVertices": 5165,
+   "triangles": 9492
+  },
+  {
+   "id": "06A",
+   "asset": "Salmon",
+   "node": "Salmon_A",
+   "fbx": "FBX/Salmon.fbx",
+   "label": "Overlapping fan",
+   "layer": "main",
+   "compatible": [
+    "Ikura",
+    "Shiso",
+    "Kinpaku"
+   ],
+   "polarCap": 57.987,
+   "minRadius": 0.985421,
+   "maxRadius": 1.253977,
+   "splitVertices": 8074,
+   "triangles": 7546
+  },
+  {
+   "id": "06B",
+   "asset": "Salmon",
+   "node": "Salmon_B",
+   "fbx": "FBX/Salmon.fbx",
+   "label": "Diagonal",
+   "layer": "main",
+   "compatible": [
+    "Ikura",
+    "Shiso",
+    "Kinpaku"
+   ],
+   "polarCap": 56.159,
+   "minRadius": 0.985396,
+   "maxRadius": 1.197148,
+   "splitVertices": 5386,
+   "triangles": 5052
+  },
+  {
+   "id": "06C",
+   "asset": "Salmon",
+   "node": "Salmon_C",
+   "fbx": "FBX/Salmon.fbx",
+   "label": "Gentle arc",
+   "layer": "main",
+   "compatible": [
+    "Ikura",
+    "Shiso",
+    "Kinpaku"
+   ],
+   "polarCap": 57.019,
+   "minRadius": 0.985363,
+   "maxRadius": 1.184295,
+   "splitVertices": 6214,
+   "triangles": 5792
+  },
+  {
+   "id": "07A",
+   "asset": "Narutomaki",
+   "node": "Narutomaki_A",
+   "fbx": "FBX/Narutomaki.fbx",
+   "label": "Full wrap",
+   "layer": "ribbon",
+   "compatible": [],
+   "polarCap": 114.71,
+   "minRadius": 0.996511,
+   "maxRadius": 1.115453,
+   "splitVertices": 6077,
+   "triangles": 11518
+  },
+  {
+   "id": "07B",
+   "asset": "Narutomaki",
+   "node": "Narutomaki_B",
+   "fbx": "FBX/Narutomaki.fbx",
+   "label": "Join Nori",
+   "layer": "ribbon",
+   "compatible": [],
+   "polarCap": 112.97,
+   "minRadius": 0.99651,
+   "maxRadius": 1.115453,
+   "splitVertices": 2803,
+   "triangles": 5316
+  },
+  {
+   "id": "07C",
+   "asset": "Narutomaki",
+   "node": "Narutomaki_C",
+   "fbx": "FBX/Narutomaki.fbx",
+   "label": "Join Cucumber",
+   "layer": "ribbon",
+   "compatible": [],
+   "polarCap": 111.855,
+   "minRadius": 0.996513,
+   "maxRadius": 1.115447,
+   "splitVertices": 2794,
+   "triangles": 5316
+  },
+  {
+   "id": "08A",
+   "asset": "Octopus",
+   "node": "Octopus_A",
+   "fbx": "FBX/Octopus.fbx",
+   "label": "Inward coil",
+   "layer": "main",
+   "compatible": [
+    "Shiso",
+    "Cucumber"
+   ],
+   "polarCap": 39.802,
+   "minRadius": 1.002163,
+   "maxRadius": 1.411331,
+   "splitVertices": 7730,
+   "triangles": 9562
+  },
+  {
+   "id": "08B",
+   "asset": "Octopus",
+   "node": "Octopus_B",
+   "fbx": "FBX/Octopus.fbx",
+   "label": "Open hook",
+   "layer": "main",
+   "compatible": [
+    "Shiso",
+    "Cucumber"
+   ],
+   "polarCap": 38.731,
+   "minRadius": 1.002122,
+   "maxRadius": 1.41109,
+   "splitVertices": 6595,
+   "triangles": 8374
+  },
+  {
+   "id": "08C",
+   "asset": "Octopus",
+   "node": "Octopus_C",
+   "fbx": "FBX/Octopus.fbx",
+   "label": "S bend",
+   "layer": "main",
+   "compatible": [
+    "Shiso",
+    "Cucumber"
+   ],
+   "polarCap": 44.97,
+   "minRadius": 1.002112,
+   "maxRadius": 1.41109,
+   "splitVertices": 6601,
+   "triangles": 8374
+  },
+  {
+   "id": "09A",
+   "asset": "Maguro",
+   "node": "Maguro_A",
+   "fbx": "FBX/Maguro.fbx",
+   "label": "Ruby pair",
+   "layer": "main",
+   "compatible": [
+    "Shiso",
+    "Kinpaku"
+   ],
+   "polarCap": 48.732,
+   "minRadius": 0.985426,
+   "maxRadius": 1.218398,
+   "splitVertices": 5387,
+   "triangles": 5052
+  },
+  {
+   "id": "09B",
+   "asset": "Maguro",
+   "node": "Maguro_B",
+   "fbx": "FBX/Maguro.fbx",
+   "label": "Three steps",
+   "layer": "main",
+   "compatible": [
+    "Shiso",
+    "Kinpaku"
+   ],
+   "polarCap": 45.726,
+   "minRadius": 0.987956,
+   "maxRadius": 1.197217,
+   "splitVertices": 8607,
+   "triangles": 7856
+  },
+  {
+   "id": "09C",
+   "asset": "Maguro",
+   "node": "Maguro_C",
+   "fbx": "FBX/Maguro.fbx",
+   "label": "Open chevron",
+   "layer": "main",
+   "compatible": [
+    "Shiso",
+    "Kinpaku"
+   ],
+   "polarCap": 48.806,
+   "minRadius": 0.986619,
+   "maxRadius": 1.212611,
+   "splitVertices": 5648,
+   "triangles": 5052
+  },
+  {
+   "id": "10A",
+   "asset": "Unagi",
+   "node": "Unagi_A",
+   "fbx": "FBX/Unagi.fbx",
+   "label": "Long arch",
+   "layer": "main",
+   "compatible": [
+    "Shiso",
+    "Kinpaku"
+   ],
+   "polarCap": 51.934,
+   "minRadius": 0.989,
+   "maxRadius": 1.217764,
+   "splitVertices": 1456,
+   "triangles": 2812
+  },
+  {
+   "id": "10B",
+   "asset": "Unagi",
+   "node": "Unagi_B",
+   "fbx": "FBX/Unagi.fbx",
+   "label": "Stepped grill",
+   "layer": "main",
+   "compatible": [
+    "Shiso",
+    "Kinpaku"
+   ],
+   "polarCap": 37.515,
+   "minRadius": 0.989114,
+   "maxRadius": 1.168251,
+   "splitVertices": 4360,
+   "triangles": 8440
+  },
+  {
+   "id": "10C",
+   "asset": "Unagi",
+   "node": "Unagi_C",
+   "fbx": "FBX/Unagi.fbx",
+   "label": "Horseshoe",
+   "layer": "main",
+   "compatible": [
+    "Shiso",
+    "Kinpaku"
+   ],
+   "polarCap": 43.94,
+   "minRadius": 0.989,
+   "maxRadius": 1.217764,
+   "splitVertices": 1456,
+   "triangles": 2812
+  },
+  {
+   "id": "11A",
+   "asset": "Ikura",
+   "node": "Ikura_A",
+   "fbx": "FBX/Ikura.fbx",
+   "label": "33 eggs",
+   "layer": "garnish",
+   "compatible": [
+    "Salmon",
+    "Shiso",
+    "Tamago"
+   ],
+   "polarCap": 28.166,
+   "minRadius": 0.991931,
+   "maxRadius": 1.291295,
+   "splitVertices": 4783,
+   "triangles": 8232
+  },
+  {
+   "id": "11B",
+   "asset": "Ikura",
+   "node": "Ikura_B",
+   "fbx": "FBX/Ikura.fbx",
+   "label": "Low crescent",
+   "layer": "garnish",
+   "compatible": [
+    "Salmon",
+    "Shiso",
+    "Tamago"
+   ],
+   "polarCap": 35.99,
+   "minRadius": 0.991931,
+   "maxRadius": 1.180301,
+   "splitVertices": 2754,
+   "triangles": 4740
+  },
+  {
+   "id": "11C",
+   "asset": "Ikura",
+   "node": "Ikura_C",
+   "fbx": "FBX/Ikura.fbx",
+   "label": "Three pools",
+   "layer": "garnish",
+   "compatible": [
+    "Salmon",
+    "Shiso",
+    "Tamago"
+   ],
+   "polarCap": 32.554,
+   "minRadius": 0.991931,
+   "maxRadius": 1.300301,
+   "splitVertices": 3039,
+   "triangles": 5238
+  },
+  {
+   "id": "12A",
+   "asset": "Shiso",
+   "node": "Shiso_A",
+   "fbx": "FBX/Shiso.fbx",
+   "label": "One blade",
+   "layer": "underlay",
+   "compatible": [
+    "Maguro",
+    "Salmon",
+    "Shrimp"
+   ],
+   "polarCap": 45.156,
+   "minRadius": 0.982256,
+   "maxRadius": 1.107899,
+   "splitVertices": 3135,
+   "triangles": 5548
+  },
+  {
+   "id": "12B",
+   "asset": "Shiso",
+   "node": "Shiso_B",
+   "fbx": "FBX/Shiso.fbx",
+   "label": "Crossed pair",
+   "layer": "underlay",
+   "compatible": [
+    "Maguro",
+    "Salmon",
+    "Shrimp"
+   ],
+   "polarCap": 43.904,
+   "minRadius": 0.984918,
+   "maxRadius": 1.113522,
+   "splitVertices": 6269,
+   "triangles": 11096
+  },
+  {
+   "id": "12C",
+   "asset": "Shiso",
+   "node": "Shiso_C",
+   "fbx": "FBX/Shiso.fbx",
+   "label": "Three points",
+   "layer": "underlay",
+   "compatible": [
+    "Maguro",
+    "Salmon",
+    "Shrimp"
+   ],
+   "polarCap": 37.316,
+   "minRadius": 0.989389,
+   "maxRadius": 1.084524,
+   "splitVertices": 9408,
+   "triangles": 16644
+  },
+  {
+   "id": "13A",
+   "asset": "Uni",
+   "node": "Uni_A",
+   "fbx": "FBX/Uni.fbx",
+   "label": "Six lobes",
+   "layer": "garnish",
+   "compatible": [
+    "Shiso",
+    "Nori"
+   ],
+   "polarCap": 32.358,
+   "minRadius": 1.012035,
+   "maxRadius": 1.248187,
+   "splitVertices": 2691,
+   "triangles": 4976
+  },
+  {
+   "id": "13B",
+   "asset": "Uni",
+   "node": "Uni_B",
+   "fbx": "FBX/Uni.fbx",
+   "label": "Side fan",
+   "layer": "garnish",
+   "compatible": [
+    "Shiso",
+    "Nori"
+   ],
+   "polarCap": 34.625,
+   "minRadius": 0.99782,
+   "maxRadius": 1.226892,
+   "splitVertices": 1352,
+   "triangles": 2488
+  },
+  {
+   "id": "13C",
+   "asset": "Uni",
+   "node": "Uni_C",
+   "fbx": "FBX/Uni.fbx",
+   "label": "Five tongues",
+   "layer": "garnish",
+   "compatible": [
+    "Shiso",
+    "Nori"
+   ],
+   "polarCap": 37.88,
+   "minRadius": 0.996483,
+   "maxRadius": 1.205334,
+   "splitVertices": 2245,
+   "triangles": 4146
+  },
+  {
+   "id": "14A",
+   "asset": "Otoro",
+   "node": "Otoro_A",
+   "fbx": "FBX/Otoro.fbx",
+   "label": "Marbled trio",
+   "layer": "main",
+   "compatible": [
+    "Shiso",
+    "Kinpaku"
+   ],
+   "polarCap": 47.223,
+   "minRadius": 0.98554,
+   "maxRadius": 1.205514,
+   "splitVertices": 8305,
+   "triangles": 7530
+  },
+  {
+   "id": "14B",
+   "asset": "Otoro",
+   "node": "Otoro_B",
+   "fbx": "FBX/Otoro.fbx",
+   "label": "Broad cascade",
+   "layer": "main",
+   "compatible": [
+    "Shiso",
+    "Kinpaku"
+   ],
+   "polarCap": 50.45,
+   "minRadius": 0.983786,
+   "maxRadius": 1.200226,
+   "splitVertices": 5384,
+   "triangles": 5020
+  },
+  {
+   "id": "14C",
+   "asset": "Otoro",
+   "node": "Otoro_C",
+   "fbx": "FBX/Otoro.fbx",
+   "label": "Three petals",
+   "layer": "main",
+   "compatible": [
+    "Shiso",
+    "Kinpaku"
+   ],
+   "polarCap": 47.033,
+   "minRadius": 0.98742,
+   "maxRadius": 1.173677,
+   "splitVertices": 8391,
+   "triangles": 7528
+  },
+  {
+   "id": "15A",
+   "asset": "Kinpaku",
+   "node": "Kinpaku_A",
+   "fbx": "FBX/Kinpaku.fbx",
+   "label": "Loose drift",
+   "layer": "garnish",
+   "compatible": [
+    "Maguro",
+    "Otoro",
+    "Salmon"
+   ],
+   "polarCap": 45.998,
+   "minRadius": 0.987147,
+   "maxRadius": 1.033533,
+   "splitVertices": 21173,
+   "triangles": 10472
+  },
+  {
+   "id": "15B",
+   "asset": "Kinpaku",
+   "node": "Kinpaku_B",
+   "fbx": "FBX/Kinpaku.fbx",
+   "label": "Fine arc",
+   "layer": "garnish",
+   "compatible": [
+    "Maguro",
+    "Otoro",
+    "Salmon"
+   ],
+   "polarCap": 58.616,
+   "minRadius": 0.991147,
+   "maxRadius": 1.037534,
+   "splitVertices": 21169,
+   "triangles": 10472
+  },
+  {
+   "id": "15C",
+   "asset": "Kinpaku",
+   "node": "Kinpaku_C",
+   "fbx": "FBX/Kinpaku.fbx",
+   "label": "Torn seam",
+   "layer": "garnish",
+   "compatible": [
+    "Maguro",
+    "Otoro",
+    "Salmon"
+   ],
+   "polarCap": 48.265,
+   "minRadius": 0.991147,
+   "maxRadius": 1.037533,
+   "splitVertices": 21169,
+   "triangles": 10472
+  }
+ ],
+ "joins": [
+  {
+   "id": "EQ_cm",
+   "asset": "EquatorJoins",
+   "node": "EQ_cm",
+   "fbx": "FBX/EquatorJoins.fbx",
+   "label": "Cucumber + Narutomaki",
+   "layer": "ribbon",
+   "compatible": [],
+   "polarCap": 115.421,
+   "minRadius": 0.994072,
+   "maxRadius": 1.115447,
+   "splitVertices": 5381,
+   "triangles": 10086
+  },
+  {
+   "id": "EQ_nc",
+   "asset": "EquatorJoins",
+   "node": "EQ_nc",
+   "fbx": "FBX/EquatorJoins.fbx",
+   "label": "Nori + Cucumber",
+   "layer": "ribbon",
+   "compatible": [],
+   "polarCap": 115.777,
+   "minRadius": 0.989037,
+   "maxRadius": 1.096366,
+   "splitVertices": 4120,
+   "triangles": 7558
+  },
+  {
+   "id": "EQ_ncm",
+   "asset": "EquatorJoins",
+   "node": "EQ_ncm",
+   "fbx": "FBX/EquatorJoins.fbx",
+   "label": "Nori + Cucumber + Narutomaki",
+   "layer": "ribbon",
+   "compatible": [],
+   "polarCap": 115.464,
+   "minRadius": 0.989014,
+   "maxRadius": 1.115445,
+   "splitVertices": 4908,
+   "triangles": 9104
+  },
+  {
+   "id": "EQ_nm",
+   "asset": "EquatorJoins",
+   "node": "EQ_nm",
+   "fbx": "FBX/EquatorJoins.fbx",
+   "label": "Nori + Narutomaki",
+   "layer": "ribbon",
+   "compatible": [],
+   "polarCap": 112.97,
+   "minRadius": 0.989002,
+   "maxRadius": 1.115453,
+   "splitVertices": 4700,
+   "triangles": 8794
+  }
+ ]
+}
