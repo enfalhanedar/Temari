@@ -210,6 +210,7 @@ public class TutorialView : MonoBehaviour
         introBody.lineSpacing = 8f;
 
         if (content.skin != null && content.introSteps != null && content.introSteps.Count > 0) BuildIntroSteps(card, content.skin);
+        if (content.introShowsControls && content.controls != null && content.controls.Count > 0) BuildIntroControls(card);
 
         introRows = new GameObject("Prompt", typeof(RectTransform)).GetComponent<RectTransform>();
         introRows.SetParent(card, false);
@@ -292,12 +293,41 @@ public class TutorialView : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Giriş kartında kısa kontroller listesi (TutorialContent.introShowsControls): iki sütun, her satırda sağa yaslı
+    /// tuş kapakları ve eylem. Satırlar pause › Controls ile aynı veriden (content.controls) gelir.
+    /// </summary>
+    void BuildIntroControls(RectTransform card)
+    {
+        RectTransform grid = TutorialUi.Row("Controls", card, 36f, TextAnchor.UpperCenter);
+        int perColumn = (content.controls.Count + 1) / 2;
+        for (int col = 0; col * perColumn < content.controls.Count; col++)
+        {
+            RectTransform column = new GameObject("Column " + (col + 1), typeof(RectTransform)).GetComponent<RectTransform>();
+            column.SetParent(grid, false);
+            var v = column.gameObject.AddComponent<VerticalLayoutGroup>();
+            v.spacing = 6f; v.childAlignment = TextAnchor.UpperLeft;
+            v.childControlWidth = v.childControlHeight = true; v.childForceExpandWidth = v.childForceExpandHeight = false;
+            for (int i = col * perColumn; i < Mathf.Min(content.controls.Count, (col + 1) * perColumn); i++)
+            {
+                TutorialControl c = content.controls[i];
+                RectTransform row = TutorialUi.Row("Control " + c.action, column, 14f, TextAnchor.MiddleLeft);
+                row.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
+                RectTransform keys = TutorialUi.Row("Keys", row, 6f, TextAnchor.MiddleRight);
+                keys.gameObject.AddComponent<LayoutElement>().preferredWidth = 170f;
+                TutorialUi.KeyLine(theme, keys, c.keys, 19f, theme.inkFaded, TextAnchor.MiddleRight);
+                TutorialUi.Label("Action", row, c.action, 21f, theme.ink, theme.bodyFont, FontStyles.Normal);
+            }
+        }
+    }
+
     public void ShowIntro(string title, string body, string prompt)
     {
         introTitle.text = title;
         introBody.text = body.Replace("\\n", "\n");
         Clear(introRows);
-        KeyLine(introRows, prompt, 22f, theme.inkFaded, TextAnchor.MiddleCenter);
+        // Başlama talimatı okunur olmalı: soluk mürekkep (inkFaded ~%45) kâğıt üstünde zayıf kalıyordu.
+        KeyLine(introRows, prompt, 22f, new Color(theme.ink.r, theme.ink.g, theme.ink.b, 0.86f), TextAnchor.MiddleCenter);
         introPanel.gameObject.SetActive(true);
         introTarget = 1f;
     }

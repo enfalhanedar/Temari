@@ -97,6 +97,8 @@ public class TutorialContent : ScriptableObject
     public string introPrompt = "[Enter]  Begin";
     [Tooltip("Doluysa gövde metni yerine resimli adımlar gösterilir (Sakura Reverie stili).")]
     public List<TutorialIntroStep> introSteps = new List<TutorialIntroStep>();
+    [Tooltip("Açıksa giriş kartında gövde metninin altında Kontroller listesi (controls) tuş kapaklarıyla gösterilir. Kapalıysa kart aynıdır.")]
+    public bool introShowsControls;
 
     [Header("Hedef kartı (her zaman; öğretici kapalıyken de)")]
     public bool showObjective = true;

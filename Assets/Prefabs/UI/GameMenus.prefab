@@ -1180,6 +1180,10 @@ MonoBehaviour:
   theme: {fileID: 11400000, guid: 1e31bb20eea71f546a62c007546af349, type: 2}
   label: {fileID: 2006271653334887836}
   underline: {fileID: 834910314044878212}
+  style: {fileID: 0}
+  plate: {fileID: 0}
+  icon: {fileID: 0}
+  accent: {fileID: 0}
 --- !u!1 &1628088045083204025
 GameObject:
   m_ObjectHideFlags: 0
@@ -1435,6 +1439,10 @@ MonoBehaviour:
   theme: {fileID: 11400000, guid: 1e31bb20eea71f546a62c007546af349, type: 2}
   label: {fileID: 2094107126976905258}
   underline: {fileID: 3227064099439831031}
+  style: {fileID: 0}
+  plate: {fileID: 0}
+  icon: {fileID: 0}
+  accent: {fileID: 0}
 --- !u!1 &1980566032053850856
 GameObject:
   m_ObjectHideFlags: 0
@@ -1744,6 +1752,10 @@ MonoBehaviour:
   theme: {fileID: 11400000, guid: 1e31bb20eea71f546a62c007546af349, type: 2}
   label: {fileID: 6650568879610531862}
   underline: {fileID: 5821120562561944995}
+  style: {fileID: 0}
+  plate: {fileID: 0}
+  icon: {fileID: 0}
+  accent: {fileID: 0}
 --- !u!1 &2411987501511858300
 GameObject:
   m_ObjectHideFlags: 0
@@ -2303,6 +2315,10 @@ MonoBehaviour:
   theme: {fileID: 11400000, guid: 1e31bb20eea71f546a62c007546af349, type: 2}
   label: {fileID: 4754977197661258652}
   underline: {fileID: 1725460703263623657}
+  style: {fileID: 0}
+  plate: {fileID: 0}
+  icon: {fileID: 0}
+  accent: {fileID: 0}
 --- !u!1 &3179125335131460896
 GameObject:
   m_ObjectHideFlags: 0
@@ -2707,6 +2723,10 @@ MonoBehaviour:
   theme: {fileID: 11400000, guid: 1e31bb20eea71f546a62c007546af349, type: 2}
   label: {fileID: 6931082647563950867}
   underline: {fileID: 6411406459696462527}
+  style: {fileID: 0}
+  plate: {fileID: 0}
+  icon: {fileID: 0}
+  accent: {fileID: 0}
 --- !u!1 &3988330686082010294
 GameObject:
   m_ObjectHideFlags: 0
@@ -4388,6 +4408,10 @@ MonoBehaviour:
   theme: {fileID: 11400000, guid: 1e31bb20eea71f546a62c007546af349, type: 2}
   label: {fileID: 8510071380095158524}
   underline: {fileID: 3132591283032819091}
+  style: {fileID: 0}
+  plate: {fileID: 0}
+  icon: {fileID: 0}
+  accent: {fileID: 0}
 --- !u!1 &5947482638525929381
 GameObject:
   m_ObjectHideFlags: 0
@@ -4403,6 +4427,7 @@ GameObject:
   - component: {fileID: 5964543398888309533}
   - component: {fileID: 5798676309415631864}
   - component: {fileID: 1590886675458729396}
+  - component: {fileID: 770603624194811811}
   m_Layer: 0
   m_Name: GameMenus
   m_TagString: Untagged
@@ -4552,6 +4577,22 @@ MonoBehaviour:
   sealGroup: {fileID: 4722108797922341971}
   primary: {fileID: 3603079392549391104}
   mainMenu: {fileID: 6397214647190276436}
+--- !u!114 &770603624194811811
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5947482638525929381}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ac843ac3407842489d47856e0f01544, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  content: {fileID: 11400000, guid: c1decc7026caa9442849f935b0457a17, type: 2}
+  theme: {fileID: 11400000, guid: 1e31bb20eea71f546a62c007546af349, type: 2}
+  introScenes:
+  - Level01_Kitchen
 --- !u!1 &5977648255737514658
 GameObject:
   m_ObjectHideFlags: 0
@@ -5212,6 +5253,10 @@ MonoBehaviour:
   theme: {fileID: 11400000, guid: 1e31bb20eea71f546a62c007546af349, type: 2}
   label: {fileID: 6420305731456293752}
   underline: {fileID: 4731280351498877502}
+  style: {fileID: 0}
+  plate: {fileID: 0}
+  icon: {fileID: 0}
+  accent: {fileID: 0}
 --- !u!1 &7400744394259094579
 GameObject:
   m_ObjectHideFlags: 0
