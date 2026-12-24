@@ -196,6 +196,18 @@ public static class ToppingCompositionCapture
         };
         foreach (var (tag, dir) in views)
             Shot(Path.Combine(outDir, $"{name}_close_{tag}.png"), c + dir * dist, c);
+        // Astra'nın kamera yönleri (yemek uzayında; Blender kameraları Unity'ye çevrildi: Front (0, 2.91, 5.25), Rear (0, 2.44, −5.48),
+        // Left/Right ekvatora yakın, Top/Under kutuptan). Karşılaştırma görüntüleri: Temari_Review_Pack/Final/SetXX*.png.
+        var t = T;
+        Transform dish = t != null ? t.Dish : ball.transform;
+        var astra = new (string, Vector3, Vector3)[]
+        {
+            ("Front", new Vector3(0f, 2.909f, 5.248f), Vector3.up), ("Rear", new Vector3(0f, 2.440f, -5.481f), Vector3.up),
+            ("Left", new Vector3(5.942f, 0.835f, 0f), Vector3.up), ("Right", new Vector3(-5.942f, 0.835f, 0f), Vector3.up),
+            ("Top", new Vector3(0f, 6f, 0.005f), Vector3.back), ("Under", new Vector3(0f, -6f, 0.005f), Vector3.forward),
+        };
+        foreach (var (tag, d, up) in astra)
+            Shot(Path.Combine(outDir, $"{name}_astra_{tag}.png"), c + dish.TransformDirection(d.normalized) * r * 6.2f, c, dish.TransformDirection(up), 24f);
     }
 
     /// <summary>Oyun kamerasının kendisiyle (aynı konum, açı, FOV, post) 1920×1080 çizim; topun çevresinden 720×540 kesit (HUD yok).</summary>
@@ -222,16 +234,18 @@ public static class ToppingCompositionCapture
         rt.Release(); Object.DestroyImmediate(rt);
     }
 
-    static void Shot(string file, Vector3 pos, Vector3 target)
+    static void Shot(string file, Vector3 pos, Vector3 target) => Shot(file, pos, target, Vector3.zero, 30f);
+
+    static void Shot(string file, Vector3 pos, Vector3 target, Vector3 up, float fov)
     {
         var go = new GameObject("ToppingCompositionShot");
         try
         {
             var cam = go.AddComponent<Camera>();
             if (Camera.main != null) cam.CopyFrom(Camera.main);
-            Vector3 upHint = Mathf.Abs(Vector3.Dot((target - pos).normalized, Vector3.up)) > 0.95f ? Vector3.forward : Vector3.up;
+            Vector3 upHint = up.sqrMagnitude > 0f ? up : Mathf.Abs(Vector3.Dot((target - pos).normalized, Vector3.up)) > 0.95f ? Vector3.forward : Vector3.up;
             cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(target - pos, upHint));
-            cam.fieldOfView = 30f; cam.nearClipPlane = 0.02f;
+            cam.fieldOfView = fov; cam.nearClipPlane = 0.02f;
             var rt = new RenderTexture(900, 900, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             cam.targetTexture = rt;
             cam.Render();
