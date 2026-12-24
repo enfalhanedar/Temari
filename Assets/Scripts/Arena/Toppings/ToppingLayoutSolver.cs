@@ -38,7 +38,7 @@ public static class ToppingLayoutSolver
         public IList<ToppingDefinition> catalogue;
         public int Compare(ToppingDefinition a, ToppingDefinition b)
         {
-            int c = ((int)b.rarity).CompareTo((int)a.rarity);
+            int c = b.rarity.Rank().CompareTo(a.rarity.Rank());
             if (c != 0) return c;
             c = b.priority.CompareTo(a.priority);
             return c != 0 ? c : CatalogueOrder.Compare(catalogue, a, b);

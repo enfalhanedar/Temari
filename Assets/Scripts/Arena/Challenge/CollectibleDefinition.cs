@@ -1,6 +1,16 @@
 using UnityEngine;
 
-public enum CollectibleRarity { Common, Uncommon, Rare, Legendary }
+/// <summary>
+/// Toplanabilir ve topping nadirliği. Değerler asset'lerde tamsayı olarak saklanır: yeni değer yalnız sona eklenir
+/// (Kin-Temari = 3 = Legendary kalmalı). Sıralama için int değil <see cref="CollectibleRarityRank.Rank"/> kullanılır.
+/// </summary>
+public enum CollectibleRarity { Common, Uncommon, Rare, Legendary, Epic = 4 }
+
+/// <summary>Nadirlik sırası (küçükten büyüğe): Common, Uncommon, Rare, Epic, Legendary.</summary>
+public static class CollectibleRarityRank
+{
+    public static int Rank(this CollectibleRarity r) => r == CollectibleRarity.Epic ? 3 : r == CollectibleRarity.Legendary ? 4 : (int)r;
+}
 
 /// <summary>
 /// Bir toplanabilir türü (Challenge Mode): değer, nadirlik ve görünüm. Yeni tür için:

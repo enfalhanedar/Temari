@@ -116,6 +116,32 @@ namespace Temari.Tests
         }
 
         [Test]
+        public void Rarity_SerializedValuesUnchanged_EpicAppended()
+        {
+            Assert.AreEqual(0, (int)CollectibleRarity.Common);
+            Assert.AreEqual(1, (int)CollectibleRarity.Uncommon);
+            Assert.AreEqual(2, (int)CollectibleRarity.Rare);
+            Assert.AreEqual(3, (int)CollectibleRarity.Legendary, "Kin-Temari asset'i 3 olarak kayıtlı");
+            Assert.AreEqual(4, (int)CollectibleRarity.Epic);
+            Assert.Less(CollectibleRarity.Rare.Rank(), CollectibleRarity.Epic.Rank());
+            Assert.Less(CollectibleRarity.Epic.Rank(), CollectibleRarity.Legendary.Rank());
+        }
+
+        [Test]
+        public void Rarity_LegendaryBeatsEpic_EpicBeatsRare()
+        {
+            ToppingDefinition rare = Def("Rare", ToppingCategory.Surface, CollectibleRarity.Rare);
+            ToppingDefinition epic = Def("Epic", ToppingCategory.Surface, CollectibleRarity.Epic);
+            ToppingDefinition legendary = Def("Legendary", ToppingCategory.Surface, CollectibleRarity.Legendary);
+            var catalogue = new List<ToppingDefinition> { rare, epic, legendary };
+            var r = new Dictionary<ToppingDefinition, ToppingPlacement>();
+            ToppingLayoutSolver.Solve(catalogue, catalogue, new ToppingCapacities { upperBand = 1, lowerBand = 1 }, r);
+            Assert.AreEqual(ToppingRegion.UpperBand, r[legendary].region);
+            Assert.AreEqual(ToppingRegion.LowerBand, r[epic].region);
+            Assert.AreEqual(ToppingRegion.Hidden, r[rare].region);
+        }
+
+        [Test]
         public void TwentyRandomOrders_OverMixedCatalogue_SamePlacement()
         {
             var catalogue = new List<ToppingDefinition>();
