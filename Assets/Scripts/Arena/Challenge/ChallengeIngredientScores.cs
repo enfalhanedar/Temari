@@ -15,6 +15,8 @@ public class ChallengeIngredientScores : ScriptableObject
     {
         public CollectibleRarity rarity;
         [Min(0)] public int score;
+        [Tooltip("HUD puan bildiriminde malzeme adı ve puanın rengi.")]
+        public Color color = Color.white;
     }
 
     [Serializable]
@@ -22,12 +24,34 @@ public class ChallengeIngredientScores : ScriptableObject
     {
         public Ingredient ingredient;
         public CollectibleRarity rarity;
+        [Tooltip("HUD puan bildirimindeki küçük ikon (R1 modelinden: Temari > SE417 > Toppings > Render R1 Ingredient Icons). Boşsa ikon yok.")]
+        public Sprite icon;
     }
 
     [Tooltip("Nadirlik başına temel puan (zorluk çarpanından önce).")]
     public RarityScore[] rarityScores = new RarityScore[0];
     [Tooltip("Tariften bağımsız toplanabilen malzemeler ve nadirlikleri.")]
     public Entry[] ingredients = new Entry[0];
+
+    [Header("HUD puan bildirimi")]
+    [Tooltip("Malzeme bildiriminin ekranda kalma süresi (s); son kısmında söner.")]
+    [Min(0.1f)] public float popupSeconds = 1.5f;
+    [Tooltip("Bildirimdeki ikonun boyutu (HUD pikseli).")]
+    [Min(8f)] public float iconSize = 24f;
+
+    /// <summary>Bildirim için ikon ve nadirlik rengi. Malzeme listede yoksa false.</summary>
+    public bool TryGetDisplay(Ingredient ingredient, out Sprite icon, out Color color)
+    {
+        icon = null;
+        color = Color.white;
+        Entry e = Find(ingredient);
+        if (e == null) return false;
+        icon = e.icon;
+        if (rarityScores != null)
+            foreach (RarityScore r in rarityScores)
+                if (r != null && r.rarity == e.rarity) { color = r.color; break; }
+        return true;
+    }
 
     public bool Contains(Ingredient ingredient) => Find(ingredient) != null;
 

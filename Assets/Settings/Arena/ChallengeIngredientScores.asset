@@ -15,42 +15,64 @@ MonoBehaviour:
   rarityScores:
   - rarity: 0
     score: 30
+    color: {r: 0.97, g: 0.94, b: 0.87, a: 1}
   - rarity: 1
     score: 45
+    color: {r: 0.6, g: 0.86, b: 0.46, a: 1}
   - rarity: 2
     score: 75
+    color: {r: 0.47, g: 0.74, b: 1, a: 1}
   - rarity: 4
     score: 120
+    color: {r: 0.84, g: 0.58, b: 1, a: 1}
   - rarity: 3
     score: 200
+    color: {r: 1, g: 0.8, b: 0.26, a: 1}
   ingredients:
   - ingredient: {fileID: 11400000, guid: a96a14f1785a4b64689b90df0b5a8adb, type: 2}
     rarity: 0
+    icon: {fileID: 21300000, guid: fd041d7a4981f1c4ab78168a7e1d90b7, type: 3}
   - ingredient: {fileID: 11400000, guid: 6fb6d7df347a91147bebf9a8c0d1e793, type: 2}
     rarity: 0
+    icon: {fileID: 21300000, guid: 0b3c1819ea087814abed8292b1384ba1, type: 3}
   - ingredient: {fileID: 11400000, guid: 84fce0401de4c8e44a5f2139d88ca46d, type: 2}
     rarity: 0
+    icon: {fileID: 21300000, guid: e550a15544a4ff34dbe4a6a21f7c3367, type: 3}
   - ingredient: {fileID: 11400000, guid: 64e0ffa22ba26e44586aa917d9edf603, type: 2}
     rarity: 0
+    icon: {fileID: 21300000, guid: 8b743c39b71b40c49b93e62dd493b1cd, type: 3}
   - ingredient: {fileID: 11400000, guid: fd79544ae4edef346a9784fd062542a1, type: 2}
     rarity: 1
+    icon: {fileID: 21300000, guid: c740a48ec72fc914c9d3f099046f275c, type: 3}
   - ingredient: {fileID: 11400000, guid: 3bbd6a851f000a44b8c9983ed96dbb01, type: 2}
     rarity: 1
+    icon: {fileID: 21300000, guid: d0379cec39c0cab4589e58268ca98ee9, type: 3}
   - ingredient: {fileID: 11400000, guid: e575055fab876aa4ab381682d8c1943b, type: 2}
     rarity: 1
+    icon: {fileID: 21300000, guid: e3e86703a54b0774fb81970deb658bac, type: 3}
   - ingredient: {fileID: 11400000, guid: acae042f3a4ad0840a229a60e4ec69e0, type: 2}
     rarity: 1
+    icon: {fileID: 21300000, guid: 425d15a0b990e384db79e8ce4d6a3b1e, type: 3}
   - ingredient: {fileID: 11400000, guid: 363ef3f42305328458ccf203f47d6c05, type: 2}
     rarity: 2
+    icon: {fileID: 21300000, guid: 3323bc15b386e2a4b8a188753283add1, type: 3}
   - ingredient: {fileID: 11400000, guid: 067b5b07e93add44d9f48ba2d919c1f8, type: 2}
     rarity: 2
+    icon: {fileID: 21300000, guid: e3573820095ff8444bfbec69e6e0f667, type: 3}
   - ingredient: {fileID: 11400000, guid: cb8b21803e905784c9aa9419be08ce92, type: 2}
     rarity: 2
+    icon: {fileID: 21300000, guid: 2e6e9cc9e13911a4eb5135dc81136fdb, type: 3}
   - ingredient: {fileID: 11400000, guid: 5d5d0ba144a496f49bd4caaa201c6a29, type: 2}
     rarity: 2
+    icon: {fileID: 21300000, guid: 01cbe4c151ad45748841b3244e2a0195, type: 3}
   - ingredient: {fileID: 11400000, guid: eb361cd0813b6d444a4168129f04dc61, type: 2}
     rarity: 4
+    icon: {fileID: 21300000, guid: a86f49ce8854cd343b00786714013956, type: 3}
   - ingredient: {fileID: 11400000, guid: f9a693fda41f71e47a691916a352bf43, type: 2}
     rarity: 4
+    icon: {fileID: 21300000, guid: 22e5c43eaae3deb46a6400079d37c015, type: 3}
   - ingredient: {fileID: 11400000, guid: 0c3f3b2713d609c4e856149e43435359, type: 2}
     rarity: 3
+    icon: {fileID: 21300000, guid: fd60a5b1a25d9bb488c100b9f8a30fd2, type: 3}
+  popupSeconds: 1.5
+  iconSize: 24
