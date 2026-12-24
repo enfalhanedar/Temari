@@ -129,6 +129,32 @@ namespace Temari.Tests
         }
 
         [Test]
+        public void PopupDisplay_HasIconsRarityColorsAndTiming()
+        {
+            var table = AssetDatabase.LoadAssetAtPath<ChallengeIngredientScores>("Assets/Settings/Arena/ChallengeIngredientScores.asset");
+            Assert.NotNull(table);
+            Assert.AreEqual(1.5f, table.popupSeconds, 1e-4f, "bildirim 1,5 s");
+            Assert.AreEqual(24f, table.iconSize, 1e-4f, "ikon ~24 px");
+            var colors = new HashSet<Color>();
+            foreach (ChallengeIngredientScores.RarityScore r in table.rarityScores)
+            {
+                Assert.AreEqual(1f, r.color.a, 1e-4f, r.rarity + ": renk saydam");
+                Assert.IsTrue(colors.Add(r.color), r.rarity + ": renk başka nadirlikle aynı");
+            }
+            foreach (ChallengeIngredientScores.Entry e in table.ingredients)
+            {
+                Assert.NotNull(e.icon, e.ingredient != null ? e.ingredient.name : "?");
+                Texture2D tex = e.icon.texture;
+                Assert.AreEqual(128, tex.width, e.ingredient.name + ": ikon 128×128 değil");
+                Assert.AreEqual(128, tex.height, e.ingredient.name);
+                var imp = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(tex));
+                Assert.IsTrue(imp.alphaIsTransparency && imp.DoesSourceTextureHaveAlpha(), e.ingredient.name + ": saydam değil");
+                Assert.IsTrue(table.TryGetDisplay(e.ingredient, out Sprite icon, out Color color));
+                Assert.AreSame(e.icon, icon);
+            }
+        }
+
+        [Test]
         public void DifficultyMultiplier_AppliesToRarityBase()
         {
             // Zorluk çarpanı ve yuvarlama ChallengeScoring.Ingredient'tadır; temel puan artık nadirlikten gelir.
