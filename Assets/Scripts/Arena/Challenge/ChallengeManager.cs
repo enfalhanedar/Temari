@@ -143,8 +143,10 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
         {
             order.CompletionGate = () => ScoreGoalMet;
             order.IngredientCollected += OnIngredient;
-            // Topping sistemi açıkken tekrar toplanan malzeme de alınır ve aynı puanı verir (görüntü değişmez).
-            order.AcceptRepeats = settings.toppingLayout != null;
+            // Topping sistemi ya da malzeme puan tablosu açıkken tekrar toplanan malzeme de alınır ve puan verir (görüntü değişmez).
+            order.AcceptRepeats = settings.toppingLayout != null || settings.ingredientScores != null;
+            // Puan tablosundaki malzemeler tariften bağımsız toplanır (ilk toplama topping'i gösterir).
+            if (settings.ingredientScores != null) order.OutsideRecipeFilter = settings.ingredientScores.Contains;
             order.IngredientRepeated += OnIngredient;
             order.OrderCompleted += OnOrderCompleted;
             order.OrderDelivered += OnDelivered;
@@ -181,6 +183,7 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
             order.IngredientCollected -= OnIngredient;
             order.IngredientRepeated -= OnIngredient;
             order.AcceptRepeats = false;
+            order.OutsideRecipeFilter = null;
             order.OrderCompleted -= OnOrderCompleted;
             order.OrderDelivered -= OnDelivered;
             order.CompletionGate = null;
@@ -221,9 +224,13 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
 
     void OnIngredient(Ingredient ingredient)
     {
-        int points = ChallengeScoring.Ingredient(settings.ingredientScore, Preset.scoreMultiplier, EffectScoreMultiplier);
+        int points = ChallengeScoring.Ingredient(IngredientBaseScore(ingredient), Preset.scoreMultiplier, EffectScoreMultiplier);
         if (AddScore(points, ingredient != null ? ingredient.displayName : "Ingredient")) IngredientPoints += points;
     }
+
+    /// <summary>Malzemenin temel puanı: puan tablosunda varsa nadirliğinden, yoksa ingredientScore (eski kural).</summary>
+    public int IngredientBaseScore(Ingredient ingredient) =>
+        settings.ingredientScores != null && settings.ingredientScores.TryGet(ingredient, out _, out int score) ? score : settings.ingredientScore;
 
     /// <summary>Puanı ekler; eklendiyse true (0 puan ya da oyun bitmişse false).</summary>
     bool AddScore(int points, string label)

@@ -44,6 +44,13 @@ public class OrderManager : MonoBehaviour
     public int Repeats(Ingredient ingredient) => repeats.TryGetValue(ingredient, out int n) ? n : 0;
     readonly Dictionary<Ingredient, int> repeats = new Dictionary<Ingredient, int>();
 
+    /// <summary>
+    /// İsteğe bağlı kanca (varsayılan null = orijinal davranış: tarifte olmayan malzeme alınmaz). Challenge Mode atar:
+    /// tarifte olmayan ve bu filtreden geçen malzemenin ilk toplanışı sayılır ve IngredientCollected yayınlanır (topping,
+    /// ses, HUD), sonrakiler IngredientRepeated yayınlar. Tarif, sipariş sayımı ve tamamlanma koşulu değişmez.
+    /// </summary>
+    public Func<Ingredient, bool> OutsideRecipeFilter { get; set; }
+
     readonly Dictionary<Ingredient, int> collected = new Dictionary<Ingredient, int>();
 
     /// <summary>Tarif ve ek koşul sağlandıysa siparişi tamamlar (tabak aktifleşir).</summary>
@@ -83,6 +90,17 @@ public class OrderManager : MonoBehaviour
 
         int need = Required(ingredient);
         int have = Collected(ingredient);
+        // Tarifte olmayan malzeme (yalnız OutsideRecipeFilter atanmışsa): ilk toplama sayılır, sonrakiler tekrardır.
+        if (need <= 0 && OutsideRecipeFilter != null && OutsideRecipeFilter(ingredient))
+        {
+            if (have > 0)
+            {
+                repeats[ingredient] = Repeats(ingredient) + 1;
+                IngredientRepeated?.Invoke(ingredient);
+                return true;
+            }
+            need = 1;
+        }
         if (have >= need)
         {
             if (!AcceptRepeats || need <= 0) return false;

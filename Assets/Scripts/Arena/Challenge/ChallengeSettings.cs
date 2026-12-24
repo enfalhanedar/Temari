@@ -15,6 +15,10 @@ public class ChallengeSettings : ScriptableObject
     [Min(0)] public int ingredientScore = 30;
     [Tooltip("Her toplanabilir türünden en az bir tane toplanınca (tam set) ek puan.")]
     [Min(0)] public int fullSetBonus = 100;
+    [Tooltip("Malzeme nadirliği ve temel puanı (Settings/Arena/ChallengeIngredientScores.asset). Atanmışsa listedeki malzemeler " +
+             "tariften bağımsız toplanır: ilk toplama puan ve topping, tekrarlar yalnız puan verir; temel puan nadirlikten gelir, " +
+             "zorluk çarpanı aynen uygulanır. Boşsa eski kural: yalnız tarif malzemeleri, ingredientScore.")]
+    public ChallengeIngredientScores ingredientScores;
 
     [Header("Ses ve VFX")]
     [Tooltip("Challenge'a özel ses/VFX bağlantıları (ArtKit/Feedback/ChallengeFeedback.asset). Boşsa Challenge sesleri yok.")]
