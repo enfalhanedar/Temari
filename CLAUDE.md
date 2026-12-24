@@ -514,6 +514,17 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
       - Unity MCP (botlar, elle değil): 107/107 test, Level01 ve arena skoru (144) aynı, Console temiz. Development build alınmadı.
       - Başlanmadı (kullanıcı kararı): harita toplanabilir yerleşimi, nadirlik, puan.
       - Geçici: `ToppingCompositionCapture` (yalnız editör). `Challenge.asset` ve `ToppingLayout_Arena.asset` içindeki R1 ataması commit edilmez.
+    - **R1 malzeme yerleşimi ve pickup görünümü (2026-12-25; yerel commit, push yok; toplu elle oyun testi bekliyor).** Plan: `D:\Temari_Builds\SmartToppings_R1_20261224\Placement_Plan\`. Yedekler `../Blender/backups/Unity_before_r1_*`, `Unity_before_shrimp_restore_*`, `Unity_before_living_shrimp_x4_*`.
+      - 48 malzeme pickup'ı (`Arena_Challenge/Ingredients/<Nadirlik>`): 44 kabarcık + 4 canlı karides. Kinpaku Cloud A nerikiri çiçeğinin üstünde (sabit), Maguro dev Kagami'nin tepesinde.
+      - SE417'den 37 Sakura Petal, 17 Golden Senbei ve 9 Star Mochi kaldırıldı; yalnız Kin-Temari kaldı. Tek hazine türü kaldığı için tam set bonusu (100) artık kazanılamaz (kod değişmedi).
+      - Ham puan: malzeme 2.570 + Kin-Temari 250 = 2.820 (Hard 3.384, Impossible 4.230). Hedefler değişmedi.
+      - Karides özel, canlı toplanabilirdir: Adventure'ın `Prefabs/Pickups/Pickup_Shrimp` kopyaları, kaçar ve zıplar; kabarcık almaz (`ArenaPickupLook.excludedKeys`). Arenada ×1.5 (kök 1.725), zemine oturtuldu; her birinin `Arena_Challenge/ShrimpZones` altında kendi silindir `LevelZone`'u var.
+      - Kabarcıklar (yalnız `Pickup_R1_*`): nadirlik renginde parlak kenar, saydam iç (`Temari/PickupBubble`), model hafif emisyonlu ve kabarcığın ~%95'ine sığdırılmış; zemin halkası ve ışığı kapalı (`PickupBeacon.showGroundRing/showLight`, varsayılan açık, Adventure aynı). Ayar `Settings/Arena/ArenaPickupLook.asset`, araç **Temari > SE417 > Toppings > Apply Pickup Glow**. Oyuncu topping'leri ve R1 kaynak materyalleri değişmedi.
+      - **Bekleyen elle kontroller:**
+        - Bot ulaşamadığı yükseltilmiş pickup'lar: kale mochi zinciri (C2, I1, U2, N1), Bentendo içi O2, buhar sütunu Sh1 (11.3 m), Inn çatısı M2, güney yamaç I2, SkyIsle C'deki Uni (E3), Honden çatısı Unagi (U3), Kagami tepesi Maguro (M3), gökyüzü rotası A→B ve E→Cloud.
+        - Dört karidesin kovalanması, yakalanınca 45 puan + R1 Shrimp topping'i ve bölge sınırları (su, yamaç).
+        - Kabarcık renkleri ve model parıltısının oyun kamerasında uzaktan okunurluğu; bloom ve soluklaşma.
+        - Sonuç ekranı ve HUD'da hazine sayaçlarının (yalnız Kin-Temari) doğru görünmesi.
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,

@@ -18,6 +18,10 @@ public class PickupBeacon : MonoBehaviour
     [SerializeField] Material glowMaterial;
     [Tooltip("Kapalıysa model büyütülmez (boyutu başka bir yerde ayarlanan pickup'lar için, ör. karides).")]
     [SerializeField] bool scaleModel = true;
+    [Tooltip("Kapalıysa zemindeki nabız halkası kurulmaz; ışık ve model ölçeği aynı kalır (ör. SE417 R1 pickup'ları).")]
+    [SerializeField] bool showGroundRing = true;
+    [Tooltip("Kapalıysa zemini aydınlatan nokta ışık kurulmaz (ör. SE417 R1 pickup'ları).")]
+    [SerializeField] bool showLight = true;
 
     const int Segments = 24;
 
@@ -45,17 +49,23 @@ public class PickupBeacon : MonoBehaviour
         beacon = new GameObject("Beacon").transform;
         beacon.SetParent(transform, false);
 
-        ringMesh = BuildRing(color);
-        ring = CreatePart("Ring", ringMesh, beacon);
+        if (showGroundRing)
+        {
+            ringMesh = BuildRing(color);
+            ring = CreatePart("Ring", ringMesh, beacon);
+        }
 
-        var lightObject = new GameObject("Glow");
-        lightObject.transform.SetParent(transform, false);
-        glowLight = lightObject.AddComponent<Light>();
-        glowLight.type = LightType.Point;
-        glowLight.color = color;
-        glowLight.range = settings.lightRange;
-        glowLight.intensity = settings.lightIntensity;
-        glowLight.shadows = LightShadows.None;
+        if (showLight)
+        {
+            var lightObject = new GameObject("Glow");
+            lightObject.transform.SetParent(transform, false);
+            glowLight = lightObject.AddComponent<Light>();
+            glowLight.type = LightType.Point;
+            glowLight.color = color;
+            glowLight.range = settings.lightRange;
+            glowLight.intensity = settings.lightIntensity;
+            glowLight.shadows = LightShadows.None;
+        }
     }
 
     void LateUpdate()
@@ -70,8 +80,8 @@ public class PickupBeacon : MonoBehaviour
         beacon.localScale = Vector3.one / Mathf.Max(0.0001f, parentScale);
 
         float pulse = Mathf.Sin(Time.time * settings.pulseSpeed * Mathf.PI * 2f + phase);
-        ring.localScale = Vector3.one * (1f + settings.pulseAmount * pulse);
-        glowLight.intensity = settings.lightIntensity * (0.85f + 0.15f * pulse);
+        if (ring != null) ring.localScale = Vector3.one * (1f + settings.pulseAmount * pulse);
+        if (glowLight != null) glowLight.intensity = settings.lightIntensity * (0.85f + 0.15f * pulse);
     }
 
     void OnDestroy()

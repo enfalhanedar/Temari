@@ -89,6 +89,8 @@ MonoBehaviour:
   settings: {fileID: 11400000, guid: ba8ad28a432702f4bb920c6a2a39a6cf, type: 2}
   glowMaterial: {fileID: 2100000, guid: f5cc0c8f1ace0274f81263802f805fd5, type: 2}
   scaleModel: 1
+  showGroundRing: 0
+  showLight: 0
 --- !u!1 &3581314128608511287
 GameObject:
   m_ObjectHideFlags: 0
@@ -150,7 +152,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 3ba4599400a8fe943b08aab0e222ff51, type: 2}
+  - {fileID: 2100000, guid: 19fb66c23255dfb49a3f7c17a7d9a23b, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -231,7 +233,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0.1736482, y: 0, z: 0, w: 0.9848078}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.0510939, y: 1.0510939, z: 1.0510939}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4138164837538673993}
@@ -245,6 +247,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 5271939328882099648}
     m_Modifications:
+    - target: {fileID: 4096978654382565236, guid: 1d0d0d2ffca79094b9ce9ad52800c5e7, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: 883e01019e4fe3e45b26aeee1f2fccdc, type: 2}
+    - target: {fileID: 6433834373610257882, guid: 1d0d0d2ffca79094b9ce9ad52800c5e7, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: 883e01019e4fe3e45b26aeee1f2fccdc, type: 2}
     - target: {fileID: 7226220877057262061, guid: 1d0d0d2ffca79094b9ce9ad52800c5e7, type: 3}
       propertyPath: m_LocalScale.x
       value: 0.47709492
@@ -301,6 +311,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: R1_Otoro_A
       objectReference: {fileID: 0}
+    - target: {fileID: 8934226239566635922, guid: 1d0d0d2ffca79094b9ce9ad52800c5e7, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: 883e01019e4fe3e45b26aeee1f2fccdc, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

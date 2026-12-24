@@ -122,6 +122,8 @@ MonoBehaviour:
   settings: {fileID: 11400000, guid: ba8ad28a432702f4bb920c6a2a39a6cf, type: 2}
   glowMaterial: {fileID: 2100000, guid: f5cc0c8f1ace0274f81263802f805fd5, type: 2}
   scaleModel: 1
+  showGroundRing: 0
+  showLight: 0
 --- !u!1 &6405529248970591848
 GameObject:
   m_ObjectHideFlags: 0
@@ -183,7 +185,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 3ba4599400a8fe943b08aab0e222ff51, type: 2}
+  - {fileID: 2100000, guid: 19fb66c23255dfb49a3f7c17a7d9a23b, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -231,7 +233,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0.1736482, y: 0, z: 0, w: 0.9848078}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.1827593, y: 1.1827593, z: 1.1827593}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1925960752141601560}
@@ -245,6 +247,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 997346516019348656}
     m_Modifications:
+    - target: {fileID: 7356111985602514742, guid: 72cc2b1f01df1e34a8c01e34a6dd489b, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: 0d4ad47eff9aed6459d9cdf55157c31a, type: 2}
     - target: {fileID: 8364624368381097197, guid: 72cc2b1f01df1e34a8c01e34a6dd489b, type: 3}
       propertyPath: m_LocalScale.x
       value: 0.5560594

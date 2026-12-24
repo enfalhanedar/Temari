@@ -59,7 +59,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0.1736482, y: 0, z: 0, w: 0.9848078}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.1963507, y: 1.1963507, z: 1.1963507}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4102078749601524543}
@@ -154,6 +154,8 @@ MonoBehaviour:
   settings: {fileID: 11400000, guid: ba8ad28a432702f4bb920c6a2a39a6cf, type: 2}
   glowMaterial: {fileID: 2100000, guid: f5cc0c8f1ace0274f81263802f805fd5, type: 2}
   scaleModel: 1
+  showGroundRing: 0
+  showLight: 0
 --- !u!1 &7651475749045640841
 GameObject:
   m_ObjectHideFlags: 0
@@ -215,7 +217,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 3ba4599400a8fe943b08aab0e222ff51, type: 2}
+  - {fileID: 2100000, guid: 444e33d4673234c48a0b3b8b96ea825b, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -297,6 +299,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6027725204641689391, guid: 3b3c8011ad8cf9f44b335d8e00f54da7, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: 7fc6cde1ac5223642b2745037044e73f, type: 2}
     - target: {fileID: 6966375504579802868, guid: 3b3c8011ad8cf9f44b335d8e00f54da7, type: 3}
       propertyPath: m_Name
       value: R1_Narutomaki_A

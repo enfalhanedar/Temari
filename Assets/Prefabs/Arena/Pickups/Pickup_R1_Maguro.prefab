@@ -89,6 +89,8 @@ MonoBehaviour:
   settings: {fileID: 11400000, guid: ba8ad28a432702f4bb920c6a2a39a6cf, type: 2}
   glowMaterial: {fileID: 2100000, guid: f5cc0c8f1ace0274f81263802f805fd5, type: 2}
   scaleModel: 1
+  showGroundRing: 0
+  showLight: 0
 --- !u!1 &3564337522850192884
 GameObject:
   m_ObjectHideFlags: 0
@@ -150,7 +152,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 3ba4599400a8fe943b08aab0e222ff51, type: 2}
+  - {fileID: 2100000, guid: 112454c19d986024bb7c3f8f5fec0ded, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -231,7 +233,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0.1736482, y: 0, z: 0, w: 0.9848078}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.1271117, y: 1.1271117, z: 1.1271117}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7040101018992356601}
@@ -297,6 +299,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3706415256032838840, guid: eb67a7ab3d306c545880ff2f96ff8e48, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: 5acd945dd17108b41a38eb645cfe6453, type: 2}
+    - target: {fileID: 5246079040249054074, guid: eb67a7ab3d306c545880ff2f96ff8e48, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: 5acd945dd17108b41a38eb645cfe6453, type: 2}
     - target: {fileID: 8316781595290154943, guid: eb67a7ab3d306c545880ff2f96ff8e48, type: 3}
       propertyPath: m_Name
       value: R1_Maguro_A

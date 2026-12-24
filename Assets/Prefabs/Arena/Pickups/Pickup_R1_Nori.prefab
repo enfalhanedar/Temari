@@ -94,7 +94,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 3ba4599400a8fe943b08aab0e222ff51, type: 2}
+  - {fileID: 2100000, guid: 6784d5f079015fd499993fcdc5d77d5d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -142,7 +142,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0.1736482, y: 0, z: 0, w: 0.9848078}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.2007908, y: 1.2007908, z: 1.2007908}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 5666976442303379250}
@@ -237,6 +237,8 @@ MonoBehaviour:
   settings: {fileID: 11400000, guid: ba8ad28a432702f4bb920c6a2a39a6cf, type: 2}
   glowMaterial: {fileID: 2100000, guid: f5cc0c8f1ace0274f81263802f805fd5, type: 2}
   scaleModel: 1
+  showGroundRing: 0
+  showLight: 0
 --- !u!1001 &7010210483358752029
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -297,6 +299,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4640815675715243302, guid: a0e9dad5dfffeff4ba385e46b2ec53d7, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: 9aeaab2331776614db5b4f052c3030e7, type: 2}
     - target: {fileID: 6549224173218203183, guid: a0e9dad5dfffeff4ba385e46b2ec53d7, type: 3}
       propertyPath: m_Name
       value: R1_Nori_A

@@ -122,6 +122,8 @@ MonoBehaviour:
   settings: {fileID: 11400000, guid: ba8ad28a432702f4bb920c6a2a39a6cf, type: 2}
   glowMaterial: {fileID: 2100000, guid: f5cc0c8f1ace0274f81263802f805fd5, type: 2}
   scaleModel: 1
+  showGroundRing: 0
+  showLight: 0
 --- !u!1 &7647807182118063460
 GameObject:
   m_ObjectHideFlags: 0
@@ -183,7 +185,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 3ba4599400a8fe943b08aab0e222ff51, type: 2}
+  - {fileID: 2100000, guid: 444e33d4673234c48a0b3b8b96ea825b, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -231,7 +233,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0.1736482, y: 0, z: 0, w: 0.9848078}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.0569189, y: 1.0569189, z: 1.0569189}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 5046939855014783203}
@@ -301,6 +303,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: R1_Octopus_A
       objectReference: {fileID: 0}
+    - target: {fileID: 7215592299513797510, guid: 2592c002f82e53a498f34a8d551833a3, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: 728cde78caee82745825c9a1f8a01889, type: 2}
+    - target: {fileID: 8082868257813781632, guid: 2592c002f82e53a498f34a8d551833a3, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: 728cde78caee82745825c9a1f8a01889, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
