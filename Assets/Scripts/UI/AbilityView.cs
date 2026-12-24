@@ -29,6 +29,58 @@ public class AbilityView : MonoBehaviour
         if (temari == null) { gameObject.SetActive(false); return; }
         thrower = temari.GetComponent<TemariRiceThrower>();
         BuildRicePips();
+        BuildLabels();
+    }
+
+    [Header("Etiketler (göstergelerin solunda: ad ve tuş kapağı)")]
+    [SerializeField] string dashLabel = "DASH  [Ctrl]";
+    [SerializeField] string riceLabel = "RICE  [LMB]";
+    [SerializeField] float labelSize = 15f;
+    [SerializeField] float labelGap = 10f;
+
+    /// <summary>
+    /// Dash halkası ve pirinç topaklarının soluna küçük etiket (ör. "DASH [Ctrl]"). Göstergelerin yeri ve boyutu değişmez.
+    /// Yazı kâğıt rengi ve mürekkep konturludur (Challenge'daki AIR JUMP etiketleri gibi); tuş kapağı öğretici kapağıdır.
+    /// </summary>
+    void BuildLabels()
+    {
+        if (theme == null) return;
+        if (dashBackground != null && !string.IsNullOrEmpty(dashLabel))
+            Label("DashLabel", (RectTransform)dashBackground.transform, (RectTransform)dashBackground.transform, dashLabel);
+        if (riceBacks.Count > 0 && !string.IsNullOrEmpty(riceLabel))
+        {
+            var right = (RectTransform)riceBacks[0].transform;
+            var left = (RectTransform)riceBacks[riceBacks.Count - 1].transform;
+            Label("RiceLabel", left, right, riceLabel);
+        }
+    }
+
+    /// <summary>Etiketi leftmost'un sol kenarına, iki göstergenin dikey ortasına sağa yaslı yerleştirir.</summary>
+    void Label(string name, RectTransform leftmost, RectTransform reference, string text)
+    {
+        var holder = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+        holder.SetParent(leftmost.parent, false);
+        holder.anchorMin = leftmost.anchorMin; holder.anchorMax = leftmost.anchorMax;
+        holder.pivot = new Vector2(1f, 0.5f);
+        Vector2 size = leftmost.rect.size;
+        float leftEdge = leftmost.anchoredPosition.x - leftmost.pivot.x * size.x;
+        float centerY = reference.anchoredPosition.y + (0.5f - reference.pivot.y) * reference.rect.height;
+        holder.anchoredPosition = new Vector2(leftEdge - labelGap, centerY);
+        var fit = holder.gameObject.AddComponent<ContentSizeFitter>();
+        fit.horizontalFit = fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        var h = holder.gameObject.AddComponent<HorizontalLayoutGroup>();
+        h.childAlignment = TextAnchor.MiddleRight;
+        h.childControlWidth = h.childControlHeight = true; h.childForceExpandWidth = h.childForceExpandHeight = false;
+
+        RectTransform line = TutorialUi.KeyLine(theme, holder, text, labelSize, theme.paper, TextAnchor.MiddleRight);
+        foreach (TMPro.TMP_Text t in line.GetComponentsInChildren<TMPro.TMP_Text>(true))
+        {
+            if (t.transform.parent != line) continue;          // tuş kapağındaki yazı mürekkep renginde kalır
+            t.fontStyle = TMPro.FontStyles.Bold;
+            t.characterSpacing = 4f;
+            t.outlineWidth = 0.18f;
+            t.outlineColor = theme.ink;
+        }
     }
 
     void OnDestroy()
