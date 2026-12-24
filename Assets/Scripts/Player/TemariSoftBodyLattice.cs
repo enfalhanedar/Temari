@@ -183,6 +183,46 @@ public partial class TemariSoftBody
     float skinSigma, skinShellLocal;
     float[] skinScratch;
 
+    // ------------------------------------------------------------------ kafes örnekleme kancası (salt okunur)
+
+    /// <summary>Kafes örnekleme için bir noktanın bağ sayısı (düğüm/ağırlık dizilerinde nokta başına ayrılan yer).</summary>
+    public const int LatticeSkinK = SkinK;
+
+    /// <summary>
+    /// İsteğe bağlı kanca (kimse çağırmazsa davranış aynıdır). Kafes kurulduysa true: noktalar bağlanabilir ve
+    /// <see cref="LatticeDisplacement"/> geçerli kaymayı verir. Yalnız riceLattice açıkken (arena) kurulur.
+    /// </summary>
+    public bool LatticeReady => latticeBuilt && nodeOff != null && skinScratch != null;
+
+    /// <summary>
+    /// Kanca: topun yerel uzayındaki bir noktayı köşelerle aynı kuralla (en yakın SkinK düğüm, açısal Gauss ağırlığı,
+    /// kabuk içi azaltma) kafese bağlar. idx/w en az (slot + 1) * LatticeSkinK uzunluğunda olmalıdır. Kafes yoksa false.
+    /// Yalnız kurulumda ya da yer değişiminde çağrılır (düğüm sayısı kadar iç çarpım).
+    /// </summary>
+    public bool BindLatticePoint(Vector3 ballLocal, int[] idx, float[] w, int slot)
+    {
+        if (!LatticeReady) return false;
+        SkinPoint(ballLocal, skinShellLocal, skinSigma, idx, w, slot, skinScratch);
+        return true;
+    }
+
+    /// <summary>
+    /// Kanca: bağlanmış bir noktanın bu karedeki dünya uzayı kafes kayması (köşelere yazılanla aynı ağırlıklı toplam;
+    /// tane hareketi ve zemin güvenlik itmesi dahil değildir). Kafes yoksa sıfır. Ayırma yapmaz.
+    /// </summary>
+    public Vector3 LatticeDisplacement(int[] idx, float[] w, int slot)
+    {
+        if (!LatticeReady) return Vector3.zero;
+        int o = slot * SkinK;
+        Vector3 d = Vector3.zero;
+        for (int k = 0; k < SkinK; k++)
+        {
+            int j = idx[o + k];
+            if (j >= 0) d += nodeOff[j] * w[o + k];
+        }
+        return d;
+    }
+
     /// <summary>Rebind kancası: tek bir hedefin kafes bağını güncel dinlenme köşelerinden yeniden kurar.</summary>
     void RebindLatticeSkin(Target t)
     {
@@ -717,7 +757,7 @@ public partial class TemariSoftBody
             if (contactNormal[c].y > 0.5f && (!hasGround || contactNormal[c].y > groundN.y)) { groundN = contactNormal[c]; groundP = contactPoint[c]; hasGround = true; }
         foreach (Target t in targets)
         {
-            if (t.renderer == null || !t.renderer.enabled || !t.filter.gameObject.activeInHierarchy) continue;
+            if (t.excluded || t.renderer == null || !t.renderer.enabled || !t.filter.gameObject.activeInHierarchy) continue;
             if (!skins.TryGetValue(t, out Skin skin)) continue;
             WriteLatticeTarget(t, skin, hasGround, groundP, groundN);
         }

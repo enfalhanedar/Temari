@@ -32,6 +32,7 @@ public partial class TemariSoftBody : MonoBehaviour
         public Vector3[] rest, restNormals, verts, normals;
         public bool atRest = true;
         public float[] noise;   // pirinç kütlesi: topa sabit, yavaş değişen gürültü (-1..1)
+        public bool excluded;   // SetExcluded kancası: deforme edilmez, dinlenme şeklinde kalır
     }
 
     // ------------------------------------------------------------------ pirinç kütlesi durumu
@@ -223,6 +224,29 @@ public partial class TemariSoftBody : MonoBehaviour
         RebindLatticeSkin(t);
         return true;
     }
+
+    /// <summary>
+    /// İsteğe bağlı kanca (kimse çağırmazsa davranış aynıdır). Bir parçayı köşe başına deformasyondan çıkarır ya da geri
+    /// alır. Çıkarılan parça dinlenme şekline döner ve her karede atlanır (çağıran onu kendisi taşıyabilir, ör. Challenge
+    /// topping'leri parça başına kafes izleme). Pirinç parçası çıkarılamaz. Kurulumdan önce ya da parça yoksa false.
+    /// </summary>
+    public bool SetExcluded(MeshFilter filter, bool excluded)
+    {
+        if (!initialized || filter == null) return false;
+        for (int i = 0; i < targets.Count; i++)
+        {
+            Target t = targets[i];
+            if (t.filter != filter) continue;
+            if (t == riceTarget) return false;
+            if (excluded && !t.atRest) Restore(t);
+            t.excluded = excluded;
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>Kanca: yumuşak gövde kuruldu mu (parçalar toplandı). Rebind ve SetExcluded yalnız bundan sonra çalışır.</summary>
+    public bool IsInitialized => initialized;
 
     // ------------------------------------------------------------------ temas
 
@@ -480,7 +504,7 @@ public partial class TemariSoftBody : MonoBehaviour
 
         foreach (Target t in targets)
         {
-            if (t.renderer == null || !t.renderer.enabled || !t.filter.gameObject.activeInHierarchy) continue;
+            if (t.excluded || t.renderer == null || !t.renderer.enabled || !t.filter.gameObject.activeInHierarchy) continue;
             Transform tr = t.filter.transform;
             Matrix4x4 w2l = tr.worldToLocalMatrix;
             Matrix4x4 a = w2l * g * tr.localToWorldMatrix;
@@ -707,7 +731,7 @@ public partial class TemariSoftBody : MonoBehaviour
 
         foreach (Target t in targets)
         {
-            if (t.renderer == null || !t.renderer.enabled || !t.filter.gameObject.activeInHierarchy) continue;
+            if (t.excluded || t.renderer == null || !t.renderer.enabled || !t.filter.gameObject.activeInHierarchy) continue;
             Transform tr = t.filter.transform;
             Matrix4x4 w2l = tr.worldToLocalMatrix, l2w = tr.localToWorldMatrix;
             Vector3 nl = w2l.MultiplyVector(n);
