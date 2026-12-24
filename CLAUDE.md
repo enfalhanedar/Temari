@@ -234,7 +234,7 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
   - Sakura yaprak kartları (G2) bilerek static batching'de kalır: `Temari/Foliage` kart titreşimini nesne uzayında eklediği için instancing'de titreşim ağaç ölçeğiyle küçülür.
   - **Apply Blender Edits, Rebuild Boundary Dressing ya da Build Bamboo Clump Prefabs'tan sonra** Apply Repeated Mesh Instancing yeniden çalıştırılır, sahne kaydedilir ve Validate "SONUÇ: tamam" vermelidir (bu araçlar yeni objelere `BatchingStatic` ve Level01 materyalini yazabilir). Validate, listede olmayan yeni tekrarlanan mesh'leri de raporlar.
 
-## Güncel durum (2026-12-23)
+## Güncel durum (2026-12-24)
 
 - **Geçici öncelik: SE417 (2026-12-14).** Level01 roadmap'i duraklatıldı. Ekip (2 kişi, 10 gün) SE417 üniversite projesi için Temari içinde yeni, bağımsız bir açık arena leveli yapıyor.
   - Faz 1–4 tamamlandı ve korunur. Mevcut leveller (MainMenu, Level01, Level02) değiştirilmez.
@@ -483,7 +483,7 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Static batching göl ve havuz mesh'lerini okunamaz birleşik mesh'e çeviriyordu; nehir tespiti bu yüzeylerde sınır kutusuna düşüyordu. `SE417_OpenArena`'da yalnız beş su objesinin (`LiquidSurface`) `BatchingStatic` bayrağı kaldırıldı; kod, materyal, transform ve diğer bayraklar aynı.
     - Unity MCP (botlar, elle değil): 5/5 ızgara, su hücrelerinin hepsi tespit ediliyor, kıyıda yanlış tespit 0; draw call farkı gürültü içinde. 75/75 test, dört Validate tamam. Clean build son stabilizasyona kaldı.
     - **Bekliyor:** göl kıyısı ve havuzlarda elle görünüm testi.
-  - **2026-12-24 oyuncu değerlendirmesi UX iyileştirmeleri (commit edilmedi; elle oyun testi bekliyor).** Kaynak: `D:\Temari_Builds\PlayerEval_20261224\CONSOLIDATED_REPORT.md`. Yedek: `../Blender/backups/Unity_before_ux_eval_20261224_154723/` (PlayerPrefs dahil).
+  - **2026-12-24 oyuncu değerlendirmesi UX iyileştirmeleri (yerelde altı commit, push yok; elle oyun testi bekliyor).** Commit'ler sırayla: `723eaf4` (Medium varsayılanı), `a3e3937` (Adventure kontrolleri), `7b7491c` (yetenek etiketleri), `0342804` (rekorlar ve sonuç ekranı), `9eeb81d` (Akami kalpleri), `415f361` (tabak işareti). Kaynak: `D:\Temari_Builds\PlayerEval_20261224\CONSOLIDATED_REPORT.md`. Yedek: `../Blender/backups/Unity_before_ux_eval_20261224_154723/` (PlayerPrefs dahil).
     - Yeni oyuncu için Standalone varsayılan kalitesi Medium (`QualitySettings` 5 → 2); kayıtlı `temari.quality` aynen uygulanır.
     - Adventure: Pause → Controls ve Level01'de yalnız ilk girişte "How to Play" kontrol kartı (saat Enter'a kadar durur). `AdventureTutorial` (`GameMenus.prefab`) + `Settings/Tutorial_Adventure.asset`; Challenge'da devre dışı.
     - Challenge: tabak açılınca geçici duyuru yok ("The castle plate is open!" ve "Full set!" banner'ları kaldırıldı); süre halkasının hemen altında kalıcı, yatay kırmızı PLATE OPEN etiketi (Reverie kurdelesi) hafifçe belirir; hedef kartı yönlendirmeyi tutar, fişteki mühür Challenge'da gizli. "Serve" ipucu kaldırıldı, skor kartı hazine sayısını gösterir. Duyuru kartları yazılarına sığar.
@@ -491,7 +491,14 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Kişisel rekor zorluk başına, yalnız kazanılan oyunda (`ChallengeRecords`, anahtar `temari.challenge.best.v1.<Zorluk>`); NEW RECORD göstergesi. Skor formülleri değişmedi.
     - Sonuç ekranı (yalnız Challenge, `ChallengeResultsPanel`; görsel yön onaylandı): sayarak yükselen büyük skor, küçük Best satırı, altın NEW RECORD mührü, servis öncesi skora göre hedef çubuğu, ikonlu puan kalemleri, toplama sayaçları ve ileride tamamlanan suşi için ayrılmış (kapalı) yer. Kaybetme nedeni ve Change Difficulty (Reverie zorluk ekranı; seçim arenayı yeniden başlatır). Adventure sonuç kartı değişmedi.
     - Giriş kartında "Press Enter to begin" daha koyu mürekkeple. HUD: "DASH [Ctrl]" ve "RICE [LMB]" etiketleri.
+    - Can göstergesi her yerde (Adventure ve Challenge) Akami Heart dolu/boş sprite'larıyla (`Art/UI/UI_AkamiHeartFull/Empty.png`; `HeartsView.heartFull/heartEmpty`, `HUD.prefab`). Alanlar boşsa eski sakura çiçeği görünür; kalp sayısı ve hasar mantığı aynı. Kullanıcı onayladı; olduğu gibi korunur.
+    - Tabak işaretinin konumu kare hızından bağımsız yumuşatılır, ekran içi/kenar ve HUD kaçınma geçişlerinde histerezis var (`ChallengePlateMarker` ayarları); kare başına bellek ayırmaz.
     - Unity MCP: 80/80 test; Level01/Level02/arena Play Mode botları (elle değil) ve ekran görüntüleri temiz; sonuç ekranı 1280×720 ve 1920×1080'de, puan kalemleri toplamı skora eşit, rekor Retry ve Play Mode sonrasında kalıcı. Dünya haritası Play'i Release build'de gerçek fareyle 3/3 çalıştı. Raporlanan "Play tepki vermiyor" bulgusu oyun hatası değil: ekranın sağında her zaman üstte duran Claude masaüstü penceresi tıklamayı yakalıyordu.
+  - **2026-12-24 kamera NaN düzeltmesi (commit `ab71150`, push yok).** Yedek: `../Blender/backups/Unity_before_camera_nan_fix_20261224_183649/`.
+    - Neden: `TemariCamera` dikey takipte `Mathf.SmoothDamp`'i `Time.deltaTime` ile çağırıyordu. Donuk karede (deltaTime 0) değer hedefle tam eşitse Unity hıza 0/0 = NaN yazar. Sahne Ready/Lost'ta ya da giriş kartı açıkken yüklenince (Retry, menüden açılış) bir sonraki karede kamera yüksekliği NaN oluyor ve tek karede ~4.400 render assertion'ı düşüyordu.
+    - Düzeltme yalnız tek satır: donuk karede SmoothDamp çağrılmaz, önceki yükseklik kalır (SmoothDamp'in zaten döndürdüğü değer). Kamera hissi, yumuşatma, kontroller ve pause aynı.
+    - Unity MCP (botlar, elle değil): Challenge (menüden açılış, oynanış, pause'da Retry, zafer ve kayıp sonrası Retry, pause'da ana menüye dönüş), Level01 (giriş kartı, pause'da Retry, kayıp sonrası Retry) ve Level02 (giriş kartı donukken yükleme, pause'da Retry): 0 NaN kamera karesi, 0 NaN transform/renderer, 0 assertion/hata. 80/80 test.
+    - "PlayerLoop called recursively" hataları normal oynanışta oluşmadı; editör test araçlarından kaynaklandığı düşünülüyor.
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,
