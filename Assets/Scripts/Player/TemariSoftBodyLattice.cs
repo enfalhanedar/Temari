@@ -254,25 +254,76 @@ public partial class TemariSoftBody
 
     // ------------------------------------------------------------------ her kare
 
+    /// <summary>Bir karelik kafes adımında bölümler arasında paylaşılan değerler (yalnız bu karede geçerli).</summary>
+    struct LatticeFrame
+    {
+        public SoftBodySettings s;
+        public float dt;
+        public Vector3 center;
+        public Quaternion rot;
+        public float R, floatW, grounded;
+        public Vector3 n, v;
+        public float landW;
+        public bool takeoffActive;
+        public float vtm;
+        public int planes;
+        public float margin, adhesionReach, adhesionPull, stickTime, softRelease;
+        public bool contactFx;
+    }
+
     void ApplyLattice(float dt)
     {
         if (!latticeBuilt) BuildLattice();
-        SoftBodySettings s = settings;
-        Vector3 center = transform.position + VisualOffset;
-        Quaternion rot = transform.rotation;
-        float R = radius;
-        float floatW = Mathf.Clamp01(FloatWeight);
-        float grounded = contactWeight * (1f - floatW);
-        Vector3 n = supportNormal;
+        LatticeFrame f = BeginLatticeFrame(dt);
+        ApplyVelocityChange(ref f);
+        ApplyPendingKick(ref f);
+        AdvanceLandingTakeoff(ref f);
+        BuildLatticeGoals(ref f);
+        PrepareLatticeContacts(ref f);
+        IntegrateLattice(ref f);
+        float maxDisp = UpdateLatticeMemory(ref f);
+        UpdateLatticeNormalsAndCompression(ref f);
+
+        UpdateLatticeGrains(dt);
+
+        if (maxDisp < 1e-4f && grainMax < 1e-3f)
+        {
+            foreach (Target t in targets) if (!t.atRest) Restore(t);
+            return;
+        }
+
+        WriteLatticeTargets(ref f);
+    }
+
+    /// <summary>Karenin ortak değerleri ve düğümlerin katı pozu.</summary>
+    LatticeFrame BeginLatticeFrame(float dt)
+    {
+        var f = new LatticeFrame();
+        f.dt = dt;
+        f.s = settings;
+        f.center = transform.position + VisualOffset;
+        f.rot = transform.rotation;
+        f.R = radius;
+        f.floatW = Mathf.Clamp01(FloatWeight);
+        f.grounded = contactWeight * (1f - f.floatW);
+        f.n = supportNormal;
+        Quaternion rot = f.rot;
 
         for (int i = 0; i < nodeCount; i++)
         {
             nodeRigidN[i] = rot * nodeDir[i];
             nodeRigid[i] = nodeRigidN[i] * shellRadius;
         }
+        return f;
+    }
 
-        // 1) Hız değişimi: kütle, değişimin önündeki tarafta geride kalır (iniş: üst çöker; dash: ön sıkışır).
+    // 1) Hız değişimi: kütle, değişimin önündeki tarafta geride kalır (iniş: üst çöker; dash: ön sıkışır).
+    void ApplyVelocityChange(ref LatticeFrame f)
+    {
+        SoftBodySettings s = f.s;
+        float dt = f.dt;
         Vector3 v = rb.velocity;
+        f.v = v;
         if (!latticeHasPrev) { latticePrevVel = v; latticeHasPrev = true; }
         Vector3 dv = v - latticePrevVel - Physics.gravity * dt * (1f - contactWeight);
         latticePrevVel = v;
@@ -333,12 +384,16 @@ public partial class TemariSoftBody
             }
         }
         prevVelForImpact = v;
+    }
 
-        // Üst tanelerin gecikmeli çöküşü: kalan pay, süre boyunca yükseklikle ağırlıklı verilir.
+    /// <summary>Üst tanelerin gecikmeli çöküşü: kalan pay, süre boyunca yükseklikle ağırlıklı verilir.</summary>
+    void ApplyPendingKick(ref LatticeFrame f)
+    {
+        float dt = f.dt;
         if (latPendingTime > 0f)
         {
-            float f = Mathf.Min(1f, dt / latPendingTime);
-            Vector3 part = latPendingKick * f;
+            float fr = Mathf.Min(1f, dt / latPendingTime);
+            Vector3 part = latPendingKick * fr;
             latPendingKick -= part;
             latPendingTime -= dt;
             float pm = part.magnitude;
@@ -353,6 +408,13 @@ public partial class TemariSoftBody
             }
             if (latPendingTime <= 0f) latPendingKick = Vector3.zero;
         }
+    }
+
+    /// <summary>İniş yumuşaması (inişte 1, landingSoftTime içinde 0'a iner) ve kalkış tutunma süresi.</summary>
+    void AdvanceLandingTakeoff(ref LatticeFrame f)
+    {
+        SoftBodySettings s = f.s;
+        float dt = f.dt;
         // Yumuşama ağırlığı: inişte 1, landingSoftTime içinde 0'a (onaylı değerlere) iner.
         float landW = 0f;
         if (latLandTimer > 0f && s.landingSoftTime > 0f)
@@ -363,8 +425,17 @@ public partial class TemariSoftBody
         }
         bool takeoffActive = latTakeoffTimer > 0f;
         if (takeoffActive) latTakeoffTimer -= dt;
+        f.landW = landW;
+        f.takeoffActive = takeoffActive;
+    }
 
-        // 2) Hedef: hafıza + ağırlıkla çökme (alt sıkışır, üst bütün halinde iner) + hız yönünün arkasında uzama.
+    // 2) Hedef: hafıza + ağırlıkla çökme (alt sıkışır, üst bütün halinde iner) + hız yönünün arkasında uzama.
+    void BuildLatticeGoals(ref LatticeFrame f)
+    {
+        SoftBodySettings s = f.s;
+        Quaternion rot = f.rot;
+        float R = f.R, grounded = f.grounded;
+        Vector3 n = f.n, v = f.v;
         Vector3 tailDir = Vector3.zero;
         float tail = 0f;
         Vector3 vt = grounded > 0.5f ? v - Vector3.Project(v, n) : v;
@@ -404,7 +475,16 @@ public partial class TemariSoftBody
             float lowerW = Mathf.Lerp(1f, 0.08f + band, s.lowerSpreadBias * grounded);
             spreadWeight[i] = lowerW;
         }
+        f.vtm = vtm;
+    }
 
+    /// <summary>Etkin temas düzlemleri ve yapışma değerleri; 2b) yerel temas yayılması.</summary>
+    void PrepareLatticeContacts(ref LatticeFrame f)
+    {
+        SoftBodySettings s = f.s;
+        float dt = f.dt, R = f.R, floatW = f.floatW, vtm = f.vtm;
+        Vector3 center = f.center, v = f.v;
+        bool takeoffActive = f.takeoffActive;
         // Etkin temas düzlemleri.
         bool touching = Time.time - lastContactTime <= Time.fixedDeltaTime * 2f + 0.01f && floatW < 0.5f;
         int planes = touching ? contactCount : 0;
@@ -430,94 +510,133 @@ public partial class TemariSoftBody
         float softRelease = takeoffActive ? s.takeoffSoftRelease : 0f;
         if (contactFx) softRelease = Mathf.Max(softRelease, s.contactSoftRelease);
 
-        // 3) Alt adımlar: aşırı sönümlü yay, kohezyon, hacim, sınır, temas ve yapışma.
+        f.planes = planes;
+        f.margin = margin;
+        f.adhesionReach = adhesionReach;
+        f.adhesionPull = adhesionPull;
+        f.stickTime = stickTime;
+        f.softRelease = softRelease;
+        f.contactFx = contactFx;
+    }
+
+    // 3) Alt adımlar: aşırı sönümlü yay, kohezyon, hacim, sınır, temas ve yapışma.
+    void IntegrateLattice(ref LatticeFrame f)
+    {
+        SoftBodySettings s = f.s;
+        float dt = f.dt, landW = f.landW;
         int steps = Mathf.Clamp(Mathf.CeilToInt(dt / SubStep), 1, 6);
         float h = dt / steps;
         float kStiff = s.latticeStiffness * Mathf.Lerp(1f, s.landingStiffnessScale, landW);
         float cDamp = 2f * s.latticeDamping * Mathf.Lerp(1f, s.landingDampingScale, landW) * Mathf.Sqrt(kStiff);
-        float maxOff = s.maxOffset * R;
-        float pullStep = 1f - Mathf.Pow(1f - adhesionPull, h * 60f);
+        float maxOff = s.maxOffset * f.R;
+        float pullStep = 1f - Mathf.Pow(1f - f.adhesionPull, h * 60f);
         for (int step = 0; step < steps; step++)
         {
-            for (int i = 0; i < nodeCount; i++)
+            StepLatticeSprings(h, kStiff, cDamp);
+            if (s.cohesion > 0f) StepLatticeCohesion(s);
+            if (s.volumeStiffness > 0f) StepLatticeVolume(s);
+            StepLatticeContacts(ref f, h, maxOff, pullStep);
+        }
+    }
+
+    void StepLatticeSprings(float h, float kStiff, float cDamp)
+    {
+        for (int i = 0; i < nodeCount; i++)
+        {
+            Vector3 a = (nodeGoal[i] - nodeOff[i]) * kStiff - nodeVel[i] * cDamp;
+            nodeVel[i] += a * h;
+            nodeOff[i] += nodeVel[i] * h;
+        }
+    }
+
+    void StepLatticeCohesion(SoftBodySettings s)
+    {
+        for (int i = 0; i < nodeCount; i++)
+        {
+            Vector3 sum = Vector3.zero;
+            int a = nbrStart[i], b = nbrStart[i + 1];
+            for (int j = a; j < b; j++) sum += nodeOff[nbrIdx[j]];
+            nodeTmp[i] = nodeOff[i] + (sum / (b - a) - nodeOff[i]) * s.cohesion;
+        }
+        System.Array.Copy(nodeTmp, nodeOff, nodeCount);
+    }
+
+    void StepLatticeVolume(SoftBodySettings s)
+    {
+        float vol = 0f;
+        for (int f = 0; f < nodeTris.Length; f += 3)
+        {
+            int ia = nodeTris[f], ib = nodeTris[f + 1], ic = nodeTris[f + 2];
+            vol += Vector3.Dot(nodeRigid[ia] + nodeOff[ia], Vector3.Cross(nodeRigid[ib] + nodeOff[ib], nodeRigid[ic] + nodeOff[ic])) / 6f;
+        }
+        float weightSum = 0f;
+        for (int i = 0; i < nodeCount; i++) weightSum += spreadWeight[i] * (nodeHit[i] ? 0.1f : 1f);
+        float delta = (restVolume - vol) / (nodeArea * weightSum) * s.volumeStiffness;
+        for (int i = 0; i < nodeCount; i++)
+        {
+            Vector3 nn = nodeNrm[i].sqrMagnitude > 0.5f ? nodeNrm[i] : nodeRigidN[i];
+            nodeOff[i] += nn * (delta * spreadWeight[i] * (nodeHit[i] ? 0.1f : 1f));
+        }
+    }
+
+    /// <summary>Sınır, temas düzlemleri ve yapışma (bir alt adım).</summary>
+    void StepLatticeContacts(ref LatticeFrame f, float h, float maxOff, float pullStep)
+    {
+        SoftBodySettings s = f.s;
+        Vector3 center = f.center;
+        int planes = f.planes;
+        float margin = f.margin, adhesionReach = f.adhesionReach, stickTime = f.stickTime, softRelease = f.softRelease;
+        bool takeoffActive = f.takeoffActive, contactFx = f.contactFx;
+        for (int i = 0; i < nodeCount; i++)
+        {
+            if (nodeOff[i].sqrMagnitude > maxOff * maxOff) nodeOff[i] = nodeOff[i].normalized * maxOff;
+            Vector3 x = center + nodeRigid[i] + nodeOff[i];
+            bool hit = false;
+            for (int c = 0; c < planes; c++)
             {
-                Vector3 a = (nodeGoal[i] - nodeOff[i]) * kStiff - nodeVel[i] * cDamp;
-                nodeVel[i] += a * h;
-                nodeOff[i] += nodeVel[i] * h;
+                Vector3 pn = contactNormal[c];
+                float e = Vector3.Dot(x - contactPoint[c], pn) - margin;
+                if (e >= 0f) continue;
+                nodeOff[i] -= pn * e;
+                x -= pn * e;
+                float vn = Vector3.Dot(nodeVel[i], pn);
+                if (vn < 0f) nodeVel[i] -= pn * vn;
+                if (-e > nodePen[i]) nodePen[i] = -e;
+                hit = true;
+                if (pn.y > 0.5f) { nodeStick[i] = takeoffActive ? stickTime : s.adhesionTime; nodeAnchor[i] = x; nodeStickW[i] = 1f; }
+                else if (s.contactWallAdhesion > 0f) { nodeStick[i] = s.adhesionTime; nodeAnchor[i] = x; nodeStickW[i] = s.contactWallAdhesion; }
             }
-            if (s.cohesion > 0f)
+            if (hit) nodeHit[i] = true;
+            else if (nodeStick[i] > 0f)
             {
-                for (int i = 0; i < nodeCount; i++)
+                // Yapışma: alt yüzey kalkışta kısa süre yerde kalır; fazla uzarsa kopar.
+                Vector3 pull = nodeAnchor[i] - x;
+                if (pull.sqrMagnitude > adhesionReach * adhesionReach) nodeStick[i] = 0f;
+                else
                 {
-                    Vector3 sum = Vector3.zero;
-                    int a = nbrStart[i], b = nbrStart[i + 1];
-                    for (int j = a; j < b; j++) sum += nodeOff[nbrIdx[j]];
-                    nodeTmp[i] = nodeOff[i] + (sum / (b - a) - nodeOff[i]) * s.cohesion;
-                }
-                System.Array.Copy(nodeTmp, nodeOff, nodeCount);
-            }
-            if (s.volumeStiffness > 0f)
-            {
-                float vol = 0f;
-                for (int f = 0; f < nodeTris.Length; f += 3)
-                {
-                    int ia = nodeTris[f], ib = nodeTris[f + 1], ic = nodeTris[f + 2];
-                    vol += Vector3.Dot(nodeRigid[ia] + nodeOff[ia], Vector3.Cross(nodeRigid[ib] + nodeOff[ib], nodeRigid[ic] + nodeOff[ic])) / 6f;
-                }
-                float weightSum = 0f;
-                for (int i = 0; i < nodeCount; i++) weightSum += spreadWeight[i] * (nodeHit[i] ? 0.1f : 1f);
-                float delta = (restVolume - vol) / (nodeArea * weightSum) * s.volumeStiffness;
-                for (int i = 0; i < nodeCount; i++)
-                {
-                    Vector3 nn = nodeNrm[i].sqrMagnitude > 0.5f ? nodeNrm[i] : nodeRigidN[i];
-                    nodeOff[i] += nn * (delta * spreadWeight[i] * (nodeHit[i] ? 0.1f : 1f));
-                }
-            }
-            for (int i = 0; i < nodeCount; i++)
-            {
-                if (nodeOff[i].sqrMagnitude > maxOff * maxOff) nodeOff[i] = nodeOff[i].normalized * maxOff;
-                Vector3 x = center + nodeRigid[i] + nodeOff[i];
-                bool hit = false;
-                for (int c = 0; c < planes; c++)
-                {
-                    Vector3 pn = contactNormal[c];
-                    float e = Vector3.Dot(x - contactPoint[c], pn) - margin;
-                    if (e >= 0f) continue;
-                    nodeOff[i] -= pn * e;
-                    x -= pn * e;
-                    float vn = Vector3.Dot(nodeVel[i], pn);
-                    if (vn < 0f) nodeVel[i] -= pn * vn;
-                    if (-e > nodePen[i]) nodePen[i] = -e;
-                    hit = true;
-                    if (pn.y > 0.5f) { nodeStick[i] = takeoffActive ? stickTime : s.adhesionTime; nodeAnchor[i] = x; nodeStickW[i] = 1f; }
-                    else if (s.contactWallAdhesion > 0f) { nodeStick[i] = s.adhesionTime; nodeAnchor[i] = x; nodeStickW[i] = s.contactWallAdhesion; }
-                }
-                if (hit) nodeHit[i] = true;
-                else if (nodeStick[i] > 0f)
-                {
-                    // Yapışma: alt yüzey kalkışta kısa süre yerde kalır; fazla uzarsa kopar.
-                    Vector3 pull = nodeAnchor[i] - x;
-                    if (pull.sqrMagnitude > adhesionReach * adhesionReach) nodeStick[i] = 0f;
-                    else
+                    float k = pullStep * Mathf.Min(1f, nodeStick[i] / Mathf.Max(1e-4f, stickTime));
+                    if (contactFx) k *= nodeStickW[i];
+                    if (softRelease > 0f)
                     {
-                        float k = pullStep * Mathf.Min(1f, nodeStick[i] / Mathf.Max(1e-4f, stickTime));
-                        if (contactFx) k *= nodeStickW[i];
-                        if (softRelease > 0f)
-                        {
-                            // Kopma mesafesine yaklaşınca çekiş söner: tane yüzeyden yumuşakça ayrılır, geri fırlamaz.
-                            float r = pull.magnitude / Mathf.Max(1e-4f, adhesionReach);
-                            float fade = Mathf.Clamp01((r - 0.55f) / 0.45f);
-                            k *= 1f - softRelease * fade * fade * (3f - 2f * fade);
-                        }
-                        nodeOff[i] += pull * k;
-                        nodeStick[i] -= h;
+                        // Kopma mesafesine yaklaşınca çekiş söner: tane yüzeyden yumuşakça ayrılır, geri fırlamaz.
+                        float r = pull.magnitude / Mathf.Max(1e-4f, adhesionReach);
+                        float fade = Mathf.Clamp01((r - 0.55f) / 0.45f);
+                        k *= 1f - softRelease * fade * fade * (3f - 2f * fade);
                     }
+                    nodeOff[i] += pull * k;
+                    nodeStick[i] -= h;
                 }
             }
         }
+    }
 
-        // 4) Hafıza: deformasyonun bir kısmı topun uzayına yazılır ve yavaş silinir (top dönerken iz taşınır).
-        Quaternion inv = Quaternion.Inverse(rot);
+    // 4) Hafıza: deformasyonun bir kısmı topun uzayına yazılır ve yavaş silinir (top dönerken iz taşınır).
+    // Dönen değer: en büyük düğüm kayması (dinlenme kontrolü için).
+    float UpdateLatticeMemory(ref LatticeFrame f)
+    {
+        SoftBodySettings s = f.s;
+        float dt = f.dt, landW = f.landW;
+        Quaternion inv = Quaternion.Inverse(f.rot);
         float memAttack = 1f - Mathf.Exp(-dt / (s.residualAttackTime * Mathf.Lerp(1f, s.landingMemoryAttackScale, landW)));
         float memDecay = Mathf.Exp(-dt / s.residualRecoveryTime);
         float maxDisp = 0f;
@@ -531,16 +650,21 @@ public partial class TemariSoftBody
             float d2 = nodeOff[i].sqrMagnitude;
             if (d2 > maxDisp) maxDisp = d2;
         }
-        maxDisp = Mathf.Sqrt(maxDisp);
+        return Mathf.Sqrt(maxDisp);
+    }
 
-        // 5) Deforme normaller ve sıkışma (temas basıncı + kütle merkezine göre içe kayma).
+    // 5) Deforme normaller ve sıkışma (temas basıncı + kütle merkezine göre içe kayma).
+    void UpdateLatticeNormalsAndCompression(ref LatticeFrame f)
+    {
+        SoftBodySettings s = f.s;
+        float R = f.R;
         for (int i = 0; i < nodeCount; i++) nodeTmp[i] = Vector3.zero;
         Vector3 mean = Vector3.zero;
         for (int i = 0; i < nodeCount; i++) mean += nodeOff[i];
         mean /= nodeCount;
-        for (int f = 0; f < nodeTris.Length; f += 3)
+        for (int fi = 0; fi < nodeTris.Length; fi += 3)
         {
-            int ia = nodeTris[f], ib = nodeTris[f + 1], ic = nodeTris[f + 2];
+            int ia = nodeTris[fi], ib = nodeTris[fi + 1], ic = nodeTris[fi + 2];
             Vector3 a = nodeRigid[ia] + nodeOff[ia], b = nodeRigid[ib] + nodeOff[ib], c = nodeRigid[ic] + nodeOff[ic];
             Vector3 fn = Vector3.Cross(b - a, c - a);
             nodeTmp[ia] += fn; nodeTmp[ib] += fn; nodeTmp[ic] += fn;
@@ -561,16 +685,12 @@ public partial class TemariSoftBody
             nodePen[i] = Mathf.Max(nodeComp[i], (nodeComp[i] + sum / (b - a)) * 0.5f);
         }
         System.Array.Copy(nodePen, nodeComp, nodeCount);
+    }
 
-        UpdateLatticeGrains(dt);
-
-        if (maxDisp < 1e-4f && grainMax < 1e-3f)
-        {
-            foreach (Target t in targets) if (!t.atRest) Restore(t);
-            return;
-        }
-
-        // 6) Köşeler.
+    // 6) Köşeler: en çok yukarı bakan temas düzlemi zemin sayılır, her görünür hedef kafesle yazılır.
+    void WriteLatticeTargets(ref LatticeFrame f)
+    {
+        int planes = f.planes;
         Vector3 groundN = Vector3.up, groundP = Vector3.zero;
         bool hasGround = false;
         for (int c = 0; c < planes; c++)

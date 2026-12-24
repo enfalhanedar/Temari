@@ -468,6 +468,10 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Adım 3 (`fb2d9d8`): bölüm kilidi testleri (7); gerçek ilerleme kayıtları değişmedi.
     - Adım 4 (`7819c26`): skor hesabı `Arena/Challenge/ChallengeScoring.cs`'e çıkarıldı (davranış aynı: eski hesapla 316 milyon girdide 0 fark) ve 8 testle korunuyor; 53/53 geçti. Arena botunda 6 toplanabilir ve tam set bonusu beklenen puanları verdi. Yalnız arena kodu değişti.
     - **Bekliyor:** elle oyun testi (Challenge'da skor, bonuslar ve sonuç ekranı).
+  - **2026-12-24 T4 kafes adımlarının ayrılması (commit onayı bekliyor; elle oyun testi bekliyor).** Ayrıntı `CODE_REVIEW_TRACKER.md` T4, rapor `D:\Temari_Builds\PerfBaseline_20261223\T2_T4_INVESTIGATION.md` "T4 results". Yedek `../Blender/backups/Unity_before_t4_lattice_split_20261224_032708/`.
+    - Yalnız `TemariSoftBodyLattice.cs`: `ApplyLattice` adlandırılmış özel adımlara bölündü (`LatticeFrame`); gövdeler birebir, ayarlar ve P4 tane kodu değişmedi.
+    - Unity MCP: eski ve yeni kod 3.282 betikli karede bit düzeyinde aynı (0 fark); süre gürültü içinde. 53/53 test, arena/Level01/Level02 botları (elle değil) 0 hata, NavMesh EŞDEĞER, clean Development build 0 hata.
+    - **Bekliyor:** arenada pirinç topunun elle görünüm/his testi. T2 başlamadı.
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,
