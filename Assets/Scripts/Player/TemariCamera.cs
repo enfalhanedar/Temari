@@ -206,7 +206,9 @@ public class TemariCamera : MonoBehaviour
         {
             bool falling = targetBody != null ? targetBody.velocity.y < 0f : targetPivot.y < previousY;
             float smooth = falling && fallSmoothTime >= 0f ? fallSmoothTime : verticalSmoothTime;
-            float y = Mathf.SmoothDamp(previousY, targetPivot.y, ref pivotVelocityY, smooth);
+            // Donuk karede (Time.deltaTime 0) SmoothDamp zaten previousY döndürür; ama hedefle tam eşitse hızı 0/0 = NaN
+            // yazar ve bir sonraki karede kamera yüksekliği NaN olur (sahne yüklenip oyun Ready/Lost'ta ya da giriş kartı açıkken).
+            float y = Time.deltaTime > 0f ? Mathf.SmoothDamp(previousY, targetPivot.y, ref pivotVelocityY, smooth) : previousY;
             if (softVerticalLimit)
             {
                 // Gecikme maxLag'e asimptotik yaklaşır (tanh); sert kesme yok. Kamera hızı yeni konuma eşitlenir.
