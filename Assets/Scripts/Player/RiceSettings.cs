@@ -119,9 +119,9 @@ public class RiceSettings : ScriptableObject
     public Material aimLineMaterial;
     [Tooltip("Düşüş noktasındaki ensō halkasının materyali.")]
     public Material aimRingMaterial;
-    public Color aimColor = new Color(0.98f, 0.95f, 0.86f, 0.9f);
+    public Color aimColor = new Color(0.9098039f, 0.7843137f, 1f, 0.9f);          // #E8C8FF lavanta
     [Tooltip("Nişan bir hedefe kilitlendiğinde ya da yol bir hedefe çarpacaksa kullanılan renk.")]
-    public Color aimTargetColor = new Color(0.86f, 0.27f, 0.18f, 0.95f);
+    public Color aimTargetColor = new Color(1f, 0.7686275f, 0f, 0.95f);   // #FFC400 canlı altın sarısı
     [Min(0.01f)] public float aimLineWidth = 0.12f;
     [Tooltip("Noktalı çizgide iki nokta arası (m).")]
     [Min(0.05f)] public float aimDotSpacing = 0.45f;
