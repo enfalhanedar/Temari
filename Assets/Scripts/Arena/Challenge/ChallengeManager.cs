@@ -155,15 +155,12 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
         CollectibleDefinition d = c.Definition;
         if (d == null) return;
         CollectiblesFound++;
-        float mul = Preset.scoreMultiplier * EffectScoreMultiplier;
-        int points = Mathf.RoundToInt(d.score * mul);
+        float effect = EffectScoreMultiplier;
         string label = d.displayName;
         bool firstOfType = foundTypes.Add(d);
-        if (firstOfType && d.firstFindBonus > 0)
-        {
-            points += Mathf.RoundToInt(d.firstFindBonus * mul);
-            label += " · new!";
-        }
+        int points = ChallengeScoring.Collectible(d.score, d.firstFindBonus, firstOfType, Preset.scoreMultiplier, effect,
+                                                  out bool bonusAwarded);
+        if (bonusAwarded) label += " · new!";
         if (d.countsAsRareReward) RareFound++;
         AddScore(points, label);
         CollectibleCollected?.Invoke(c, points, firstOfType);
@@ -174,7 +171,7 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
         if (!FullSetAwarded && allTypes.Count > 1 && foundTypes.Count >= allTypes.Count)
         {
             FullSetAwarded = true;
-            AddScore(Mathf.RoundToInt(settings.fullSetBonus * Preset.scoreMultiplier), "Full set!");
+            AddScore(ChallengeScoring.FullSet(settings.fullSetBonus, Preset.scoreMultiplier), "Full set!");
             FullSetCompleted?.Invoke();
         }
     }
@@ -184,7 +181,7 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
         GameplayEffectController.Player != null ? GameplayEffectController.Player.GetStat(EffectStat.ScoreMultiplier) : 1f;
 
     void OnIngredient(Ingredient ingredient) =>
-        AddScore(Mathf.RoundToInt(settings.ingredientScore * Preset.scoreMultiplier * EffectScoreMultiplier),
+        AddScore(ChallengeScoring.Ingredient(settings.ingredientScore, Preset.scoreMultiplier, EffectScoreMultiplier),
                  ingredient != null ? ingredient.displayName : "Ingredient");
 
     void AddScore(int points, string label)
@@ -221,8 +218,8 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
         if (deliveryCounted) return;
         deliveryCounted = true;
         GameManager game = GameManager.Instance;
-        int time = game != null ? Mathf.RoundToInt(game.TimeLeft * Preset.timeBonusPerSecond) : 0;
-        int hearts = temariHealth != null ? temariHealth.Hearts * Preset.heartBonus : 0;
+        int time = game != null ? ChallengeScoring.DeliveryTime(game.TimeLeft, Preset.timeBonusPerSecond) : 0;
+        int hearts = temariHealth != null ? ChallengeScoring.DeliveryHearts(temariHealth.Hearts, Preset.heartBonus) : 0;
         DeliveryBonus = time + hearts;
         Score += DeliveryBonus;
         ScoreChanged?.Invoke(Score, DeliveryBonus, "Delivery bonus");
