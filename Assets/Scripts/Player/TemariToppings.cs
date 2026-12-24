@@ -20,6 +20,12 @@ public class TemariToppings : MonoBehaviour
     [Tooltip("Tarifte dishPrefab varsa kapatılacak eski top görseli. Boşsa bu objedeki MeshRenderer kullanılır.")]
     [SerializeField] Renderer placeholderBallRenderer;
 
+    /// <summary>
+    /// İsteğe bağlı kanca (varsayılan true = orijinal davranış). Challenge'ın akıllı topping sistemi
+    /// (ChallengeTemariToppings) parçaları kendisi yerleştirdiği için false yapar; o zaman toplama parçayı göstermez.
+    /// </summary>
+    public bool ShowOnCollect { get; set; } = true;
+
     Transform anchor;
     float radius = 0.5f;
     // Her malzeme için henüz gösterilmemiş parçalar.
@@ -135,6 +141,7 @@ public class TemariToppings : MonoBehaviour
 
     void ShowTopping(Ingredient ingredient)
     {
+        if (!ShowOnCollect) return;
         if (hiddenParts.TryGetValue(ingredient, out Queue<GameObject> queue) && queue.Count > 0)
             queue.Dequeue().SetActive(true);
     }
