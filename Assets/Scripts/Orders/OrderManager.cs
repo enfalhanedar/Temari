@@ -32,6 +32,18 @@ public class OrderManager : MonoBehaviour
     /// </summary>
     public Func<bool> CompletionGate { get; set; }
 
+    /// <summary>
+    /// İsteğe bağlı kanca (varsayılan false = orijinal davranış: fazla malzeme sayılmaz, pickup yerinde kalır).
+    /// Challenge Mode açar: tarifte olan ama zaten yeterince toplanmış bir malzeme yine alınır, sayıma eklenmez,
+    /// IngredientRepeated yayınlanır (puan ChallengeManager'dan gelir). Tarif ve tamamlanma değişmez.
+    /// </summary>
+    public bool AcceptRepeats { get; set; }
+    /// <summary>AcceptRepeats açıkken tarife zaten yetecek kadar sayılmış bir malzeme tekrar alındığında.</summary>
+    public event Action<Ingredient> IngredientRepeated;
+    /// <summary>AcceptRepeats ile alınan tekrarların sayısı (malzeme başına).</summary>
+    public int Repeats(Ingredient ingredient) => repeats.TryGetValue(ingredient, out int n) ? n : 0;
+    readonly Dictionary<Ingredient, int> repeats = new Dictionary<Ingredient, int>();
+
     readonly Dictionary<Ingredient, int> collected = new Dictionary<Ingredient, int>();
 
     /// <summary>Tarif ve ek koşul sağlandıysa siparişi tamamlar (tabak aktifleşir).</summary>
@@ -71,7 +83,13 @@ public class OrderManager : MonoBehaviour
 
         int need = Required(ingredient);
         int have = Collected(ingredient);
-        if (have >= need) return false;
+        if (have >= need)
+        {
+            if (!AcceptRepeats || need <= 0) return false;
+            repeats[ingredient] = Repeats(ingredient) + 1;
+            IngredientRepeated?.Invoke(ingredient);
+            return true;
+        }
 
         collected[ingredient] = have + 1;
         IngredientCollected?.Invoke(ingredient);
