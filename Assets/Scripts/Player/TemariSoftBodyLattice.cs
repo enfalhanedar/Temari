@@ -210,6 +210,18 @@ public partial class TemariSoftBody
     /// Kanca: bağlanmış bir noktanın bu karedeki dünya uzayı kafes kayması (köşelere yazılanla aynı ağırlıklı toplam;
     /// tane hareketi ve zemin güvenlik itmesi dahil değildir). Kafes yoksa sıfır. Ayırma yapmaz.
     /// </summary>
+    int activeContactPlanes;   // son kafes adımındaki etkin temas düzlemi sayısı (salt okunur kanca için)
+
+    /// <summary>Kanca (salt okunur): son kafes adımında pirinci yassılaştıran temas düzlemi sayısı (zemin, duvar). Kafes yoksa 0.</summary>
+    public int LatticeContactCount => LatticeReady ? activeContactPlanes : 0;
+
+    /// <summary>Kanca (salt okunur): i. temas düzlemi (dünya uzayı; nokta collider yüzeyinde, normal topa doğru).</summary>
+    public void GetLatticeContact(int i, out Vector3 point, out Vector3 normal)
+    {
+        point = contactPoint[i];
+        normal = contactNormal[i];
+    }
+
     public Vector3 LatticeDisplacement(int[] idx, float[] w, int slot)
     {
         if (!LatticeReady) return Vector3.zero;
@@ -548,6 +560,7 @@ public partial class TemariSoftBody
         // Etkin temas düzlemleri.
         bool touching = Time.time - lastContactTime <= Time.fixedDeltaTime * 2f + 0.01f && floatW < 0.5f;
         int planes = touching ? contactCount : 0;
+        activeContactPlanes = planes;
         float margin = Mathf.Max(0f, R - shellRadius);
         float speed = v.magnitude;
         float adhesionReach = s.adhesionReach * R;
