@@ -93,8 +93,17 @@ This work is on the local branch `se417/smart-toppings-r1`, created from main `e
   - Per-vertex (A): attachment stays within about 3–4 mm (p95) and layers never invert. At 15 ingredients it costs about +10 ms per frame and about 100 ms per pickup.
   - Rigid (B): nearly free, but it breaks the wraps and the layering.
   - Hybrid (C, ribbons per-vertex): fixes the wraps but not the layering.
-  - **The architecture is not chosen yet; it waits for the user.**
-  - In every mode, tall toppings go through the ground while the ball rolls, because the collider stays a sphere. How to handle this is an open decision.
+  - In every mode, tall toppings go through the ground while the ball rolls, because the collider stays a sphere.
+- **Approved architecture (2026-12-24): D2, sparse control points on the GPU, with contact compression.** Report: `D:\Temari_Builds\SmartToppings_R1_20261224\OPTION_D_RESULTS.md`.
+  - Each piece binds up to 64 lattice control points (32 by default). Each vertex follows its 4 nearest control points with Gaussian weights.
+  - The `Temari/ToppingDeform` shader applies the offsets; lighting matches Standard. `R1/Materials/Deform` holds copies of the R1 materials (**Temari > SE417 > Toppings > Rebuild R1 Deform Materials**).
+  - The R1 source meshes are unchanged. Runtime copies carry the weights in UV2/UV3.
+  - **Contact compression is visual only; physics and colliders are unchanged.** It reads the soft body contact planes through a read-only hook. Vertices squash above the plane, but never closer to the rice than 15 % of their thickness, so layer order is kept.
+  - Bindings are prewarmed when the arena starts: about 0.57 s in the Development build. They stay cached across Retry.
+  - **Development build (Medium, bot), 15 ingredients:** soft body step 1.65 ms (A: 10.8, baseline 1.67); topping update 0.22 ms.
+    - First pickup: 6.3 ms of topping work, later ones 0.5–0.9 ms.
+    - Upside-down ground contact: the lowest vertex sits at −30 mm with compression, −210 mm without.
+  - The other modes (A, B, C, D1) remain for measurement and fallback only.
 
 ## Decisions (revised plan, 2026-12-14)
 

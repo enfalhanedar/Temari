@@ -503,7 +503,13 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Geçici feature dalı, tek dal kuralına kullanıcının onayladığı bir istisnadır. Eski `feature/se417-smart-toppings` dalı değişmedi.
     - Varsayılan olarak kapalı: commit edilmiş `Challenge.asset`'te `toppingLayout` boş. Adventure değişmedi (Level01 botu: yarıçap 0,462594). Testler 96/96 geçti.
     - R1 varlıkları (`Assets/Art/Arena/Toppings`, `ToppingR1_Set.asset`) LFS kuralı kararlaştırılana kadar commit edilmez. R1 geometrisi değiştirilmez.
-    - Açık kararlar: deformasyon mimarisi (A/B/C), yuvarlanırken zemine giren topping'ler, LFS kuralı, Aşama 6 yerleşimi.
+    - **Mimari: D2 + temas sıkıştırması (2026-12-24, kullanıcı onayladı; yerelde commit edildi).** Seyrek kontrol noktaları GPU'da (`Temari/ToppingDeform`). Kaynak geometri değişmedi.
+      - Mesh bağları arena açılırken ön ısıtılır (Development build'de ~0,57 s; Retry'da tekrar kurulmaz).
+      - Diğer modlar yalnız ölçüm ve geri dönüş içindir. Yeni deformasyon denemesi ya da optimizasyon turu yalnız kritik bir sorun çıkarsa yapılır.
+      - Development build (Medium, bot): 15 malzemede soft body adımı A 10,8 / D2 1,65 ms (taban 1,67). D2 bağlanma ve katmanlarda A'ya yakın.
+      - Sıkıştırma, ters çevrilmiş topta zemine girişi −210'dan −30 mm'ye indiriyor. Rapor: `D:\Temari_Builds\SmartToppings_R1_20261224\OPTION_D_RESULTS.md`.
+    - LFS kuralı eklendi; R1 FBX/PNG'leri LFS'te (`1a77396`, `4708566`).
+    - Açık: 6, 9, 12 ve 15 malzemelik uyarlanabilir kompozisyonlar (Aşama 6 ve sonrası).
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,
