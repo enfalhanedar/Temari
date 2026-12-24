@@ -26,7 +26,7 @@ MonoBehaviour:
     splitVertices: 5041
     restsOn: []
   - key: Cucumber
-    ingredient: {fileID: 0}
+    ingredient: {fileID: 11400000, guid: 84fce0401de4c8e44a5f2139d88ca46d, type: 2}
     layer: 3
     variants:
     - {fileID: 1946990663854761118, guid: aeeadee8f40ae9e47a84d410ff549746, type: 3}
@@ -37,7 +37,7 @@ MonoBehaviour:
     splitVertices: 4449
     restsOn: []
   - key: Ikura
-    ingredient: {fileID: 0}
+    ingredient: {fileID: 11400000, guid: cb8b21803e905784c9aa9419be08ce92, type: 2}
     layer: 2
     variants:
     - {fileID: 8038449249702535633, guid: 7968d1840da93e045af7f74e03b92028, type: 3}
@@ -51,7 +51,7 @@ MonoBehaviour:
     - Tamago
     - Shiso
   - key: Kinpaku
-    ingredient: {fileID: 0}
+    ingredient: {fileID: 11400000, guid: 0c3f3b2713d609c4e856149e43435359, type: 2}
     layer: 2
     variants:
     - {fileID: 8367792390628411440, guid: bd71ac9a8628604489a5c5530d322327, type: 3}
@@ -65,7 +65,7 @@ MonoBehaviour:
     - Otoro
     - Salmon
   - key: Maguro
-    ingredient: {fileID: 0}
+    ingredient: {fileID: 11400000, guid: 363ef3f42305328458ccf203f47d6c05, type: 2}
     layer: 0
     variants:
     - {fileID: 8316781595290154943, guid: eb67a7ab3d306c545880ff2f96ff8e48, type: 3}
@@ -76,7 +76,7 @@ MonoBehaviour:
     splitVertices: 5387
     restsOn: []
   - key: Narutomaki
-    ingredient: {fileID: 0}
+    ingredient: {fileID: 11400000, guid: e575055fab876aa4ab381682d8c1943b, type: 2}
     layer: 3
     variants:
     - {fileID: 6966375504579802868, guid: 3b3c8011ad8cf9f44b335d8e00f54da7, type: 3}
@@ -98,7 +98,7 @@ MonoBehaviour:
     splitVertices: 3440
     restsOn: []
   - key: Octopus
-    ingredient: {fileID: 0}
+    ingredient: {fileID: 11400000, guid: acae042f3a4ad0840a229a60e4ec69e0, type: 2}
     layer: 0
     variants:
     - {fileID: 5329269902767068048, guid: 2592c002f82e53a498f34a8d551833a3, type: 3}
@@ -109,7 +109,7 @@ MonoBehaviour:
     splitVertices: 7730
     restsOn: []
   - key: Otoro
-    ingredient: {fileID: 0}
+    ingredient: {fileID: 11400000, guid: f9a693fda41f71e47a691916a352bf43, type: 2}
     layer: 0
     variants:
     - {fileID: 7732650004024333739, guid: 1d0d0d2ffca79094b9ce9ad52800c5e7, type: 3}
@@ -120,7 +120,7 @@ MonoBehaviour:
     splitVertices: 8305
     restsOn: []
   - key: Salmon
-    ingredient: {fileID: 0}
+    ingredient: {fileID: 11400000, guid: 3bbd6a851f000a44b8c9983ed96dbb01, type: 2}
     layer: 0
     variants:
     - {fileID: 5918526354413779127, guid: c8659187c3d9e1c46b00d7bb7945d9a4, type: 3}
@@ -131,7 +131,7 @@ MonoBehaviour:
     splitVertices: 8074
     restsOn: []
   - key: Shiso
-    ingredient: {fileID: 0}
+    ingredient: {fileID: 11400000, guid: 5d5d0ba144a496f49bd4caaa201c6a29, type: 2}
     layer: 1
     variants:
     - {fileID: 366908562216204849, guid: 1c2ca8f6403f2c8418d91f58cfc1ab70, type: 3}
@@ -161,7 +161,7 @@ MonoBehaviour:
     restsOn:
     - Avocado
   - key: Tamago
-    ingredient: {fileID: 0}
+    ingredient: {fileID: 11400000, guid: 64e0ffa22ba26e44586aa917d9edf603, type: 2}
     layer: 0
     variants:
     - {fileID: 333653212716386384, guid: d7e08398da78af54182ec50acbc2d266, type: 3}
@@ -172,7 +172,7 @@ MonoBehaviour:
     splitVertices: 4135
     restsOn: []
   - key: Unagi
-    ingredient: {fileID: 0}
+    ingredient: {fileID: 11400000, guid: 067b5b07e93add44d9f48ba2d919c1f8, type: 2}
     layer: 0
     variants:
     - {fileID: 8514852002299517950, guid: bb11a62c10d34d345b013024d57f3fde, type: 3}
@@ -183,7 +183,7 @@ MonoBehaviour:
     splitVertices: 1456
     restsOn: []
   - key: Uni
-    ingredient: {fileID: 0}
+    ingredient: {fileID: 11400000, guid: eb361cd0813b6d444a4168129f04dc61, type: 2}
     layer: 2
     variants:
     - {fileID: 8628862485634562940, guid: 72cc2b1f01df1e34a8c01e34a6dd489b, type: 3}
