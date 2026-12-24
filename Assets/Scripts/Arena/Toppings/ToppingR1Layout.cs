@@ -422,6 +422,121 @@ public static class ToppingR1Layout
         return Mathf.Clamp(need[Mathf.RoundToInt(Mathf.Clamp01(percentile) * (need.Count - 1))], 1f, maxLift);
     }
 
+    /// <summary>
+    /// Bir nokta kümesinin oturma hücreleri ve yarıçapları; SeatLift'in her çağrıda noktaları yeniden hücrelemesini önler.
+    /// Değerler SeatLift'in kendi hesabıyla birebir aynıdır (aynı vektörden aynı Cell ve magnitude).
+    /// </summary>
+    public sealed class SeatCells
+    {
+        public long[] cell;
+        public float[] r;
+        public int Count => r.Length;
+
+        public static SeatCells From(List<Vector3> pts)
+        {
+            var c = new SeatCells { cell = new long[pts.Count], r = new float[pts.Count] };
+            for (int i = 0; i < pts.Count; i++) { c.cell[i] = Cell(pts[i], SeatCell); c.r[i] = pts[i].magnitude; }
+            return c;
+        }
+    }
+
+    const float SeatCell = 2.5f;
+    // Hücre koordinatları |x|, |z| ≤ 72 (θ ≤ 180°, hücre 2,5°); komşular için ±1 pay. Boş hücre = −1 (yarıçaplar ≥ 0).
+    const int GridOff = 75, GridSize = 151;
+    static readonly float[] seatGrid = NewGrid();
+    static readonly List<int> seatTouched = new List<int>();
+    static float[] seatRadii = new float[2048], seatNeed = new float[2048];
+
+    static float[] NewGrid() { var g = new float[GridSize * GridSize]; for (int i = 0; i < g.Length; i++) g[i] = -1f; return g; }
+
+    static int GridIndex(long c)
+    {
+        int x = (int)(c >> 32) + GridOff, z = (int)(c & 0xffffffff) + GridOff;
+        return x < 0 || z < 0 || x >= GridSize || z >= GridSize ? -1 : x * GridSize + z;
+    }
+
+    static int GridIndex(int cx, int cz)
+    {
+        int x = cx + GridOff, z = cz + GridOff;
+        return x < 0 || z < 0 || x >= GridSize || z >= GridSize ? -1 : x * GridSize + z;
+    }
+
+    /// <summary>
+    /// Sıralı dizideki k. elemanın değeri (Array.Sort sonrası a[k] ile aynı değer); yalnız ilk n eleman, yerinde.
+    /// </summary>
+    static float Select(float[] a, int n, int k)
+    {
+        int lo = 0, hi = n - 1;
+        while (lo < hi)
+        {
+            float pivot = a[(lo + hi) >> 1];
+            int i = lo, j = hi;
+            while (i <= j)
+            {
+                while (a[i] < pivot) i++;
+                while (a[j] > pivot) j--;
+                if (i <= j) { float t = a[i]; a[i] = a[j]; a[j] = t; i++; j--; }
+            }
+            if (k <= j) hi = j;
+            else if (k >= i) lo = i;
+            else break;
+        }
+        return a[k];
+    }
+
+    /// <summary>SeatLift(top, support, …) ile aynı sonuç; noktalar önceden hücrelenmiş (destek birden çok kümenin birleşimi).</summary>
+    public static float SeatLift(SeatCells top, List<SeatCells> support, ToppingR1Set s, float percentile, float maxLift)
+    {
+        float[] grid = seatGrid;
+        List<int> touched = seatTouched;
+        try
+        {
+            foreach (SeatCells sc in support)
+                for (int i = 0; i < sc.r.Length; i++)
+                {
+                    int gi = GridIndex(sc.cell[i]);
+                    if (gi < 0) continue;
+                    float r = sc.r[i];
+                    float cur = grid[gi];
+                    if (cur < 0f) { touched.Add(gi); grid[gi] = r; }
+                    else if (r > cur) grid[gi] = r;
+                }
+            int n = top.r.Length;
+            if (n == 0) return 1f;
+            if (seatRadii.Length < n) { seatRadii = new float[n]; seatNeed = new float[n]; }
+            System.Array.Copy(top.r, seatRadii, n);
+            float under = Select(seatRadii, n, Mathf.RoundToInt(0.35f * (n - 1)));
+            int m = 0;
+            for (int i = 0; i < n; i++)
+            {
+                float r = top.r[i];
+                if (r > under || r < 1e-4f) continue;
+                long c0 = top.cell[i];
+                int g0 = GridIndex(c0);
+                float best = g0 >= 0 ? grid[g0] : -1f;
+                if (best < 0f)
+                {
+                    best = 0f;
+                    int cx = (int)(c0 >> 32), cz = (int)(c0 & 0xffffffff);
+                    for (int dx = -1; dx <= 1; dx++)
+                        for (int dz = -1; dz <= 1; dz++)
+                        {
+                            int gi = GridIndex(cx + dx, cz + dz);
+                            if (gi >= 0 && grid[gi] >= 0f) best = Mathf.Max(best, grid[gi]);
+                        }
+                }
+                if (best > 0f) seatNeed[m++] = (best + s.seatClearance) / r;
+            }
+            if (m < 5) return 1f;
+            return Mathf.Clamp(Select(seatNeed, m, Mathf.RoundToInt(Mathf.Clamp01(percentile) * (m - 1))), 1f, maxLift);
+        }
+        finally
+        {
+            foreach (int gi in touched) grid[gi] = -1f;
+            touched.Clear();
+        }
+    }
+
     static long Cell(Vector3 p, float cell)
     {
         Vector3 d = p.normalized;

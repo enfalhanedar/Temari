@@ -212,18 +212,26 @@ public static class ToppingR1TemplateLayout
         foreach (P p in all) if (!p.hostedFlag) p.pivot = Pivot(p.T, p.k, p.Fp.meanAngle, s);
         var order = all.FindAll(p => !p.hostedFlag);
         order.Sort((a, b) => { int c = a.priority.CompareTo(b.priority); return c != 0 ? c : string.CompareOrdinal(a.it.key, b.it.key); });
+        // Noktalar kök başına bir kez hücrelenir (yerleşmiş hali ve lift = 1 hali); sonuç önceki hesapla birebir aynıdır.
         var placed = new List<P>();
+        var finalCells = new Dictionary<P, ToppingR1Layout.SeatCells>();
+        var pts = new List<Vector3>();
+        ToppingR1Layout.SeatCells beltCells = beltPts.Count > 0 ? BeltCells(items, tpl, beltPts) : null;
+        var support = new List<ToppingR1Layout.SeatCells>();
         foreach (P p in order)
         {
-            var support = new List<Vector3>();
-            if (p.priority > 1 && beltPts.Count > 0 && Mathf.Abs(Lat(p.T)) - p.k * p.Fp.MaxSupport() < Mathf.Max(beltHi, -beltLo)) support.AddRange(beltPts);
+            support.Clear();
+            int supportCount = 0;
+            if (p.priority > 1 && beltPts.Count > 0 && Mathf.Abs(Lat(p.T)) - p.k * p.Fp.MaxSupport() < Mathf.Max(beltHi, -beltLo)) { support.Add(beltCells); supportCount += beltCells.Count; }
             foreach (P o in placed)
                 if (o.priority < p.priority && Vector3.Angle(o.T, p.T) < p.k * p.Fp.MaxSupport() + o.k * o.Fp.MaxSupport())
-                    AddPoints(o, support);
-            if (support.Count > 0)
+                {
+                    ToppingR1Layout.SeatCells oc = FinalCells(o, finalCells, pts);
+                    support.Add(oc); supportCount += oc.Count;
+                }
+            if (supportCount > 0)
             {
-                var top = new List<Vector3>();
-                float l0 = p.lift; p.lift = 1f; AddPoints(p, top); p.lift = l0;
+                float l0 = p.lift; p.lift = 1f; ToppingR1Layout.SeatCells top = CellsAt(p, pts); p.lift = l0;
                 p.lift = ToppingR1Layout.SeatLift(top, support, s, tpl.overlapSeatPercentile, tpl.maxOverlapLift);
             }
             placed.Add(p);
@@ -236,9 +244,10 @@ public static class ToppingR1TemplateLayout
             g.q = h.q * g.rel;
             g.k = h.k;
             g.pivot = Pivot(g.T, g.k, g.Fp.meanAngle, s);
-            var hostPts = new List<Vector3>(); AddPoints(h, hostPts);
-            var top = new List<Vector3>(); g.lift = 1f; AddPoints(g, top);
-            g.lift = ToppingR1Layout.SeatLift(top, hostPts, s);
+            support.Clear();
+            support.Add(FinalCells(h, finalCells, pts));
+            g.lift = 1f;
+            g.lift = ToppingR1Layout.SeatLift(CellsAt(g, pts), support, s, s.seatPercentile, s.maxSeatLift);
             report.hosted++;
         }
 
@@ -354,6 +363,79 @@ public static class ToppingR1TemplateLayout
         float sb = b.k * b.Fp.Support(b.Fp.Azimuth(Quaternion.Inverse(b.q) * ta));
         float extra = (a.it.layer == ToppingR1Layer.Underlay || b.it.layer == ToppingR1Layer.Underlay) ? tpl.underlayExtraOverlap : 0f;
         return d - sa - sb + extra;
+    }
+
+    /// <summary>Yerleşmiş kökün (son lift'iyle) hücreleri; kök başına bir kez hesaplanır.</summary>
+    static ToppingR1Layout.SeatCells FinalCells(P o, Dictionary<P, ToppingR1Layout.SeatCells> cache, List<Vector3> buf)
+    {
+        if (cache.TryGetValue(o, out ToppingR1Layout.SeatCells c)) return c;
+        c = CellsAt(o, buf);
+        cache[o] = c;
+        return c;
+    }
+
+    // ------------------------------------------------------------------ hücre önbelleği
+    // Toplamalar arasında köklerin çoğu aynı pozda kalır (şablon dönüşü, ölçek, pivot, lift). Aynı ayak izi ve bit düzeyinde
+    // aynı poz aynı noktaları ve hücreleri verir; bu yüzden önbellekten dönen değer yeniden hesaplanan değerle birebir aynıdır.
+
+    const int CellCacheLimit = 192;
+    static readonly Dictionary<CellKey, ToppingR1Layout.SeatCells> cellCache = new Dictionary<CellKey, ToppingR1Layout.SeatCells>();
+
+    readonly struct CellKey : System.IEquatable<CellKey>
+    {
+        readonly ToppingR1Footprint fp;
+        readonly int qx, qy, qz, qw, k, px, py, pz, lift;
+
+        public CellKey(ToppingR1Footprint fp, Quaternion q, float k, Vector3 pivot, float lift)
+        {
+            this.fp = fp;
+            qx = Bits(q.x); qy = Bits(q.y); qz = Bits(q.z); qw = Bits(q.w);
+            this.k = Bits(k); px = Bits(pivot.x); py = Bits(pivot.y); pz = Bits(pivot.z); this.lift = Bits(lift);
+        }
+
+        static int Bits(float f) => System.BitConverter.SingleToInt32Bits(f);
+
+        public bool Equals(CellKey o) => ReferenceEquals(fp, o.fp) && qx == o.qx && qy == o.qy && qz == o.qz && qw == o.qw
+            && k == o.k && px == o.px && py == o.py && pz == o.pz && lift == o.lift;
+        public override bool Equals(object obj) => obj is CellKey o && Equals(o);
+        public override int GetHashCode()
+        {
+            unchecked
+            {
+                int h = fp != null ? System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(fp) : 0;
+                h = h * 31 + qx; h = h * 31 + qy; h = h * 31 + qz; h = h * 31 + qw;
+                h = h * 31 + k; h = h * 31 + px; h = h * 31 + py; h = h * 31 + pz; h = h * 31 + lift;
+                return h;
+            }
+        }
+    }
+
+    /// <summary>Kökün o anki pozundaki (p.lift dahil) noktalarının hücreleri; önbellekten ya da bir kez hesaplanarak.</summary>
+    static ToppingR1Layout.SeatCells CellsAt(P p, List<Vector3> buf)
+    {
+        var key = new CellKey(p.Fp, p.q, p.k, p.pivot, p.lift);
+        if (cellCache.TryGetValue(key, out ToppingR1Layout.SeatCells c)) return c;
+        buf.Clear();
+        AddPoints(p, buf);
+        c = ToppingR1Layout.SeatCells.From(buf);
+        if (cellCache.Count >= CellCacheLimit) cellCache.Clear();
+        cellCache[key] = c;
+        return c;
+    }
+
+    /// <summary>Şerit noktalarının hücreleri; şerit kökü ve dönüşü aynıysa önbellekten.</summary>
+    static ToppingR1Layout.SeatCells BeltCells(List<ToppingR1Layout.Item> items, ToppingR1Templates tpl, List<Vector3> beltPts)
+    {
+        ToppingR1Footprint fp = null; Quaternion q = Quaternion.identity; int n = 0;
+        foreach (ToppingR1Layout.Item it in items)
+            if (it.layer == ToppingR1Layer.Ribbon) { fp = it.fp; q = Quaternion.AngleAxis(tpl.BeltYaw(it.key), Vector3.up); n++; }
+        if (n != 1) return ToppingR1Layout.SeatCells.From(beltPts);   // birden çok şerit kökü olmaz; olursa önbelleksiz
+        var key = new CellKey(fp, q, -1f, Vector3.zero, 1f);           // k = −1: kök noktalarından ayrı anahtar
+        if (cellCache.TryGetValue(key, out ToppingR1Layout.SeatCells c)) return c;
+        c = ToppingR1Layout.SeatCells.From(beltPts);
+        if (cellCache.Count >= CellCacheLimit) cellCache.Clear();
+        cellCache[key] = c;
+        return c;
     }
 
     static void AddPoints(P p, List<Vector3> dst)
