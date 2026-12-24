@@ -16,6 +16,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: df242b75de0f80b4581b16408deeca80, type: 2}
   - {fileID: 11400000, guid: 4f2c95a36969eec449e346181450323f, type: 2}
   - {fileID: 11400000, guid: e5bf8a0a28ba284489b8941d89381b23, type: 2}
+  r1: {fileID: 11400000, guid: 72676fd9ae12f2245a788516180a897f, type: 2}
   capacities:
     northPole: 2
     upperBand: 3
