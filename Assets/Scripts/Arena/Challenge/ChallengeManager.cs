@@ -110,7 +110,13 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
         if (settings.toppingLayout != null)
         {
             TemariController temari = FindObjectOfType<TemariController>();
-            if (temari != null && !temari.TryGetComponent(out ChallengeTemariToppings _))
+            // R1 kompozisyonları (Aşama 3, deneysel): toppingLayout.r1 atanınca prototip yerine R1 bileşeni kurulur.
+            if (temari != null && settings.toppingLayout.r1 != null)
+            {
+                if (!temari.TryGetComponent(out ChallengeR1Toppings _))
+                    temari.gameObject.AddComponent<ChallengeR1Toppings>().Bind(settings.toppingLayout.r1);
+            }
+            else if (temari != null && !temari.TryGetComponent(out ChallengeTemariToppings _))
                 temari.gameObject.AddComponent<ChallengeTemariToppings>().Bind(settings.toppingLayout);
         }
         // Pause → Settings ekranına SE417 seçenekleri (Invert Y, grafik, çözünürlük, tam ekran).

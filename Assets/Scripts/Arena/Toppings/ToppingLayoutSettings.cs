@@ -27,6 +27,10 @@ public class ToppingLayoutSettings : ScriptableObject
     [Tooltip("Sistemdeki kompozisyonlar. Sıra, aynı nadirlik ve öncelikteki kompozisyonların ve bölge içi yuvaların sırasıdır.")]
     public List<ToppingDefinition> catalogue = new List<ToppingDefinition>();
 
+    [Tooltip("İsteğe bağlı (Aşama 3, deneysel): atanırsa Temari 15 R1 kompozisyonları gösterilir (ChallengeR1Toppings); " +
+             "katalog ve bölge ayarları o zaman kullanılmaz. Boşsa prototip yolu aynı kalır.")]
+    public ToppingR1Set r1;
+
     [Header("Kapasite (benzersiz kompozisyon)")]
     public ToppingCapacities capacities = ToppingCapacities.Default;
 
