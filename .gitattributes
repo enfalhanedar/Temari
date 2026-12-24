@@ -60,3 +60,7 @@ Assets/Art/Arena/BlenderEdits/Meshes/*.asset  -merge -diff
 # Baked lighting of the arena (level owner only): lightmaps, probes, LightingData.
 Assets/Scenes/SE417_OpenArena/**  filter=lfs diff=lfs merge=lfs -text
 Assets/Scenes/SE417_OpenArena/**/*.meta  !filter !diff !merge text
+
+# Challenge topping assets (Temari 15 R1 package, imported by Temari > SE417 > Toppings > Import R1 Package).
+Assets/Art/Arena/Toppings/**/*.fbx  filter=lfs diff=lfs merge=lfs -text
+Assets/Art/Arena/Toppings/**/*.png  filter=lfs diff=lfs merge=lfs -text
