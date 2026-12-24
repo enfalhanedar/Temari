@@ -157,6 +157,7 @@ public partial class TemariSoftBody
         Matrix4x4 toBall = transform.worldToLocalMatrix;
         float shellLocal = shellRadius / Mathf.Max(1e-4f, transform.lossyScale.x);
         var scratchD = new float[nodeCount];
+        skinSigma = sigma; skinShellLocal = shellLocal; skinScratch = scratchD;   // RebindLatticeSkin aynı değerleri kullanır
         foreach (Target t in targets)
         {
             Matrix4x4 m = toBall * t.filter.transform.localToWorldMatrix;
@@ -176,6 +177,25 @@ public partial class TemariSoftBody
             Matrix4x4 m = toBall * riceTarget.filter.transform.localToWorldMatrix;
             for (int g = 0; g < n; g++) SkinPoint(m.MultiplyPoint3x4(grainRest[g]), shellLocal, sigma, grainSkinIdx, grainSkinW, g, scratchD);
         }
+    }
+
+    // Kurulumdaki bağ parametreleri (Rebind aynı değerlerle yeniden bağlar).
+    float skinSigma, skinShellLocal;
+    float[] skinScratch;
+
+    /// <summary>Rebind kancası: tek bir hedefin kafes bağını güncel dinlenme köşelerinden yeniden kurar.</summary>
+    void RebindLatticeSkin(Target t)
+    {
+        if (!latticeBuilt) return;   // kafes henüz kurulmadı: kurulunca güncel köşelerden bağlanır
+        Matrix4x4 m = transform.worldToLocalMatrix * t.filter.transform.localToWorldMatrix;
+        int n = t.rest.Length;
+        if (!skins.TryGetValue(t, out Skin s) || s.best.Length != n)
+        {
+            s = new Skin { idx = new int[n * SkinK], w = new float[n * SkinK], best = new int[n] };
+            skins[t] = s;
+        }
+        for (int i = 0; i < n; i++)
+            s.best[i] = SkinPoint(m.MultiplyPoint3x4(t.rest[i]), skinShellLocal, skinSigma, s.idx, s.w, i, skinScratch);
     }
 
     /// <summary>En yakın SkinK düğüme açısal Gauss ağırlığı; kabuğun içindeki noktalar daha az kayar. En yakın düğümü döndürür.</summary>

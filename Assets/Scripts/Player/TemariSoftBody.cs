@@ -177,6 +177,53 @@ public partial class TemariSoftBody : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// İsteğe bağlı kanca (yalnız çağıranı etkiler; kimse çağırmazsa davranış aynıdır). Kurulumdan sonra bir parçanın
+    /// dinlenme geometrisi değiştiğinde (Challenge topping'leri yeni bölgeye uyarlanınca) çağrılır: 'source' yeni dinlenme
+    /// mesh'idir. Dinlenme köşeleri, normaller, gürültü ve kafes bağı yeniden okunur. Parçanın transform'u çağrı anında
+    /// dinlenme pozunda olmalıdır. Pirinç parçası ve kurulumda olmayan parçalar desteklenmez (false döner; çağıran
+    /// mesh'i kendisi atar). Kurulumdan önce false döner: Initialize atanmış mesh'i zaten okur.
+    /// </summary>
+    public bool Rebind(MeshFilter filter, Mesh source)
+    {
+        if (!initialized || filter == null || source == null || !source.isReadable) return false;
+        Target t = null;
+        for (int i = 0; i < targets.Count; i++) if (targets[i].filter == filter) { t = targets[i]; break; }
+        if (t == null || t == riceTarget) return false;
+
+        t.original = source;
+        t.rest = source.vertices;
+        Vector3[] rn = source.normals;
+        t.restNormals = rn != null && rn.Length == t.rest.Length ? rn : null;
+        if (t.verts.Length != t.rest.Length || t.mesh.vertexCount != t.rest.Length)
+        {
+            if (t.mesh != null) Destroy(t.mesh);
+            t.mesh = Instantiate(source);
+            t.mesh.name = source.name + " (Soft)";
+            t.mesh.MarkDynamic();
+            t.verts = new Vector3[t.rest.Length];
+            t.normals = null;
+        }
+        if (t.restNormals != null && (t.normals == null || t.normals.Length != t.rest.Length)) t.normals = new Vector3[t.rest.Length];
+        Bounds b = source.bounds;
+        b.Expand(b.size.magnitude * 0.35f);
+        t.mesh.bounds = b;
+        t.mesh.SetVertices(t.rest);
+        if (t.restNormals != null) t.mesh.SetNormals(t.restNormals);
+        t.atRest = true;
+        filter.sharedMesh = isActiveAndEnabled ? t.mesh : t.original;
+
+        if (riceBuilt)
+        {
+            Matrix4x4 m = transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+            float inv = 1f / Mathf.Max(0.05f, radius);
+            if (t.noise == null || t.noise.Length != t.rest.Length) t.noise = new float[t.rest.Length];
+            for (int i = 0; i < t.rest.Length; i++) t.noise[i] = Noise(m.MultiplyPoint3x4(t.rest[i]) * inv);
+        }
+        RebindLatticeSkin(t);
+        return true;
+    }
+
     // ------------------------------------------------------------------ temas
 
     void OnCollisionEnter(Collision c)
