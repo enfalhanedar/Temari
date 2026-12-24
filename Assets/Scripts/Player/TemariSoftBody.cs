@@ -41,6 +41,7 @@ public partial class TemariSoftBody : MonoBehaviour
     readonly Dent[] dents = new Dent[MaxDents];
     bool riceBuilt;
     Target riceTarget;
+    int initialTargetCount;      // kurulumda toplanan parça sayısı (Register ile eklenenler bundan sonra)
     int[] grainOf;               // köşe -> tane (-1: çekirdek)
     Vector3[] grainRest;         // tane merkezi (mesh uzayı)
     Vector3[] grainNormal;       // tanenin sıkışma yönü (mesh uzayı)
@@ -167,6 +168,7 @@ public partial class TemariSoftBody : MonoBehaviour
             if (topping) { if (t.rest.Length > biggestPart) { biggestPart = t.rest.Length; partFilter = f; partTarget = t; } }
             else if (t.rest.Length > biggest) { biggest = t.rest.Length; radiusFilter = f; radiusTarget = t; }
         }
+        initialTargetCount = targets.Count;
         if (radiusTarget == null) { radiusFilter = partFilter; radiusTarget = partTarget; }   // yalnız parça varsa eski davranış
         if (radiusTarget != null)
         {
@@ -240,6 +242,80 @@ public partial class TemariSoftBody : MonoBehaviour
             if (t == riceTarget) return false;
             if (excluded && !t.atRest) Restore(t);
             t.excluded = excluded;
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// İsteğe bağlı kanca (kimse çağırmazsa davranış aynıdır). Kurulumdan sonra oluşturulan bir parçayı (Challenge
+    /// topping'i) köşe başına deformasyona ekler: dinlenme köşeleri, gürültü ve kafes bağı o anki transform'dan okunur
+    /// (çağrı anında parça dinlenme pozunda olmalıdır). Zaten kayıtlıysa Rebind gibi davranır. Pirinç tespiti ve görsel
+    /// yarıçap değişmez. Kurulumdan önce, mesh okunamıyorsa ya da parça yoksa false (kurulum parçayı zaten okur).
+    /// </summary>
+    public bool Register(MeshFilter filter)
+    {
+        if (!initialized || filter == null || filter.sharedMesh == null || !filter.sharedMesh.isReadable) return false;
+        for (int i = 0; i < targets.Count; i++) if (targets[i].filter == filter) return Rebind(filter, targets[i].original);
+        Mesh m = filter.sharedMesh;
+        var t = new Target { filter = filter, renderer = filter.GetComponent<Renderer>(), original = m };
+        t.mesh = Instantiate(m);
+        t.mesh.name = m.name + " (Soft)";
+        t.mesh.MarkDynamic();
+        t.rest = m.vertices;
+        t.restNormals = m.normals;
+        if (t.restNormals == null || t.restNormals.Length != t.rest.Length) t.restNormals = null;
+        t.verts = new Vector3[t.rest.Length];
+        t.normals = t.restNormals != null ? new Vector3[t.rest.Length] : null;
+        Bounds b = m.bounds;
+        b.Expand(b.size.magnitude * 0.35f);
+        t.mesh.bounds = b;
+        filter.sharedMesh = isActiveAndEnabled ? t.mesh : t.original;
+        targets.Add(t);
+        if (riceBuilt)
+        {
+            Matrix4x4 mb = transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+            float inv = 1f / Mathf.Max(0.05f, radius);
+            t.noise = new float[t.rest.Length];
+            for (int i = 0; i < t.rest.Length; i++) t.noise[i] = Noise(mb.MultiplyPoint3x4(t.rest[i]) * inv);
+        }
+        RebindLatticeSkin(t);
+        return true;
+    }
+
+    /// <summary>
+    /// Kanca (salt okunur): parçanın dinlenme köşelerini (mesh uzayı) verir. Yumuşak gövde mesh'i kopyasıyla değiştirdiği için
+    /// sharedMesh deforme olmuş olabilir. Kurulumdan önce ya da parça kayıtlı değilse false.
+    /// </summary>
+    public bool TryGetRestVertices(MeshFilter filter, List<Vector3> into)
+    {
+        if (!initialized || filter == null || into == null) return false;
+        foreach (Target t in targets)
+        {
+            if (t.filter != filter) continue;
+            into.Clear();
+            into.AddRange(t.rest);
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Kanca: Register ile eklenen bir parçayı çıkarır (orijinal mesh'e döner, kopya silinir). Kurulumdaki parçalar ve
+    /// pirinç için false. Parça yok edilmeden önce çağrılmalıdır.
+    /// </summary>
+    public bool Unregister(MeshFilter filter)
+    {
+        if (!initialized || filter == null) return false;
+        for (int i = 0; i < targets.Count; i++)
+        {
+            Target t = targets[i];
+            if (t.filter != filter) continue;
+            if (t == riceTarget || i < initialTargetCount) return false;
+            filter.sharedMesh = t.original;
+            if (t.mesh != null) { if (Application.isPlaying) Destroy(t.mesh); else DestroyImmediate(t.mesh); }
+            skins.Remove(t);
+            targets.RemoveAt(i);
             return true;
         }
         return false;

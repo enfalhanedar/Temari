@@ -106,5 +106,38 @@ namespace Temari.Tests
             Assert.IsFalse(sb.BindLatticePoint(Vector3.up, ids, ws, 0));
             Assert.AreEqual(Vector3.zero, sb.LatticeDisplacement(ids, ws, 0));
         }
+
+        [Test]
+        public void Register_AddsLatePart_UnregisterRestoresOriginal()
+        {
+            TemariSoftBody sb = Ball(out MeshFilter rice, out _, 60, 0.6f);
+            Initialize(sb);
+            GameObject late = Node("LateTopping", rice.transform.parent);
+            late.AddComponent<ToppingPart>();
+            MeshFilter f = Part("LateMesh", late.transform, Cloud(90, 0.55f));
+            Mesh original = f.sharedMesh;
+            var rest = new List<Vector3>();
+            Assert.IsFalse(sb.TryGetRestVertices(f, rest), "kayıtlı değilken dinlenme köşesi yok");
+            Assert.IsTrue(sb.Register(f));
+            Assert.AreSame(original, f.sharedMesh, "bileşen kapalıyken (test topu inaktif) orijinal mesh kalır");
+            Assert.IsTrue(sb.TryGetRestVertices(f, rest));
+            Assert.AreEqual(original.vertexCount, rest.Count);
+            Assert.AreEqual(0.5f, sb.VisualRadius, 1e-4f, "geç kayıt görsel yarıçapı değiştirmez");
+            Assert.IsTrue(sb.Register(f), "ikinci kayıt Rebind gibi davranır");
+            Assert.IsTrue(sb.Unregister(f));
+            Assert.AreSame(original, f.sharedMesh);
+            Assert.IsFalse(sb.Unregister(f));
+        }
+
+        [Test]
+        public void Unregister_RefusesRiceAndSetupParts()
+        {
+            TemariSoftBody sb = Ball(out MeshFilter rice, out MeshFilter topping, 60, 0.6f);
+            Assert.IsFalse(sb.Register(topping), "kurulumdan önce false");
+            Initialize(sb);
+            Assert.IsFalse(sb.Unregister(rice));
+            Assert.IsFalse(sb.Unregister(topping));
+            Assert.IsFalse(sb.Register(null));
+        }
     }
 }
