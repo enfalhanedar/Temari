@@ -4,13 +4,14 @@ using UnityEngine;
 using Debug = UnityEngine.Debug;
 
 /// <summary>
-/// SE417 Challenge: R1 topping kompozisyonlarını Temari'de gösterir (Aşama 3, deneysel; ToppingLayoutSettings.r1 atanınca
+/// SE417 Challenge: R1 topping kompozisyonlarını Temari'de gösterir (deneysel; ToppingLayoutSettings.r1 atanınca
 /// ChallengeManager ekler, sahnede bileşen yoktur).
-/// - Kompozisyon kökleri pirinç merkezinde, yazıldıkları yönde ve R1 ölçeğinde (pirinç yarıçapı = 1) kurulur; iç ofsetler
-///   korunur, geometri değiştirilmez. Birden fazla şerit tek eşleşen birleşik kökle (EQ_*) gösterilir.
+/// - Kompozisyon kökleri pirinç merkezinde ve R1 ölçeğinde (pirinç yarıçapı = 1) kurulur; iç ofsetler korunur, geometri
+///   değiştirilmez. Birden fazla şerit tek eşleşen birleşik kökle (EQ_*) gösterilir.
+/// - Yerleşim ToppingR1Layout'tur (Aşama 6+): beş bölge, katman eşleri, ortak açısal ölçek. Kökler yalnız pirinç merkezi
+///   etrafında döner, küçülür ya da dışa kalkar; poz değişince kök yeniden yerleşir ve bağları yeniden kurulur.
 /// - Sonuç yalnız toplanan kümeye bağlıdır (sıra ve tekrar değiştirmez). Puan bu bileşenin işi değildir.
-/// - Deformasyon ToppingR1Set.deformMode ile seçilir (A köşe başına, B parça başına katı, C hibrit); mimari kararı
-///   Aşama 3 ölçümlerinden sonra kullanıcı verir.
+/// - Deformasyon ToppingR1Set.deformMode ile seçilir; onaylı mimari D2 (SparseGpu) + temas sıkıştırmasıdır.
 /// Collider, Rigidbody, hareket, kamera ve top boyutu değişmez.
 /// </summary>
 [DefaultExecutionOrder(100)]   // TemariSoftBody.LateUpdate'ten sonra: katı parçalar o karenin kafesini okur
@@ -48,6 +49,7 @@ public class ChallengeR1Toppings : MonoBehaviour
     {
         public string key;
         public GameObject root;
+        public ToppingR1Pose pose;
         public readonly List<Piece> pieces = new List<Piece>();
     }
 
@@ -80,6 +82,10 @@ public class ChallengeR1Toppings : MonoBehaviour
     readonly Dictionary<string, GameObject> desired = new Dictionary<string, GameObject>();
     readonly List<string> wraps = new List<string>();
     readonly List<Vector3> tmp = new List<Vector3>();
+    readonly Dictionary<string, ToppingR1Pose> poses = new Dictionary<string, ToppingR1Pose>();
+    readonly List<ToppingR1Layout.Item> layoutItems = new List<ToppingR1Layout.Item>();
+    static readonly Dictionary<GameObject, ToppingR1Footprint> footprints = new Dictionary<GameObject, ToppingR1Footprint>();
+    static float footprintPercentile = -1f;
     readonly Stopwatch watch = new Stopwatch();
 
     static readonly Dictionary<Mesh, ToppingSparseBinding> sparseCache = new Dictionary<Mesh, ToppingSparseBinding>();
@@ -104,6 +110,12 @@ public class ChallengeR1Toppings : MonoBehaviour
     public ToppingDeformMode Mode => modeOverride ?? (set != null ? set.deformMode : ToppingDeformMode.PerVertex);
     public IReadOnlyList<Shown> Visible => shownList;
     public IReadOnlyCollection<string> CollectedKeys => collected;
+    /// <summary>Son yerleşim: anahtar başına poz (birleşik şerit kökü dahil).</summary>
+    public IReadOnlyDictionary<string, ToppingR1Pose> Poses => poses;
+    /// <summary>Son yerleşimin özeti (ölçek, enlemler, en kötü açısal pay).</summary>
+    public ToppingR1Layout.Report LastLayout { get; private set; }
+    /// <summary>Yerleşim hesabı + görünenlerin yeniden yerleştirilmesi, toplama başına.</summary>
+    public Timing LayoutTiming;
     /// <summary>Bir kompozisyonun kurulması (Instantiate + bağlama), toplama başına.</summary>
     public Timing ShowTiming;
     /// <summary>Katı parçaların son karedeki güncellemesi (ms).</summary>
@@ -148,6 +160,14 @@ public class ChallengeR1Toppings : MonoBehaviour
         return b;
     }
 
+    /// <summary>Prefab'ın açısal ayak izi (kök uzayı, R1 birimi; statik önbellek, Retry'da kalır).</summary>
+    public static ToppingR1Footprint Footprint(GameObject prefab, float percentile)
+    {
+        if (!Mathf.Approximately(percentile, footprintPercentile)) { footprints.Clear(); footprintPercentile = percentile; }
+        if (!footprints.TryGetValue(prefab, out ToppingR1Footprint f)) { f = ToppingR1Footprint.FromPrefab(prefab, percentile); footprints[prefab] = f; }
+        return f;
+    }
+
     public void Bind(ToppingR1Set r1)
     {
         set = r1;
@@ -177,13 +197,15 @@ public class ChallengeR1Toppings : MonoBehaviour
     {
         if (set == null) return;
         ToppingDeformMode mode = Mode;
-        if (mode != ToppingDeformMode.SparseCpu && mode != ToppingDeformMode.SparseGpu) return;
         var prefabs = new HashSet<GameObject>();
         foreach (ToppingR1Entry e in set.entries)
             if (e != null && e.variants != null) foreach (GameObject g in e.variants) if (g != null) prefabs.Add(g);
         foreach (ToppingR1Join j in set.joins) if (j != null && j.prefab != null) prefabs.Add(j.prefab);
         watch.Restart();
-        PrewarmSparse(prefabs, set.controlPoints, mode == ToppingDeformMode.SparseGpu);
+        // Yerleşim ayak izleri her modda; seyrek bağlar yalnız D1/D2'de.
+        foreach (GameObject g in prefabs) Footprint(g, set.footprintPercentile);
+        if (mode == ToppingDeformMode.SparseCpu || mode == ToppingDeformMode.SparseGpu)
+            PrewarmSparse(prefabs, set.controlPoints, mode == ToppingDeformMode.SparseGpu);
         watch.Stop();
         LastPrewarmMs = watch.Elapsed.TotalMilliseconds;
     }
@@ -298,10 +320,54 @@ public class ChallengeR1Toppings : MonoBehaviour
             }
         }
 
+        long bytes0 = System.GC.GetTotalMemory(false);
+        var lw = Stopwatch.StartNew();
+        desiredKeys.Sort(System.StringComparer.Ordinal);
+        layoutItems.Clear();
+        foreach (string k in desiredKeys)
+        {
+            ToppingR1Entry e = set.Find(k);
+            layoutItems.Add(new ToppingR1Layout.Item
+            {
+                key = k,
+                layer = e != null ? e.layer : ToppingR1Layer.Ribbon,   // birleşik şerit kökü
+                restsOn = e != null ? e.restsOn : null,
+                fp = Footprint(desired[k], set.footprintPercentile),
+            });
+        }
+        LastLayout = ToppingR1Layout.Solve(layoutItems, set, poses);
+
         for (int i = shownList.Count - 1; i >= 0; i--)
             if (!desired.ContainsKey(shownList[i].key)) Hide(shownList[i]);
+        foreach (Shown s in shownList)
+            if (poses.TryGetValue(s.key, out ToppingR1Pose pose) && !pose.Approximately(s.pose)) Place(s, pose, true);
+        lw.Stop();
+        LayoutTiming.Add(lw.Elapsed.TotalMilliseconds, System.GC.GetTotalMemory(false) - bytes0);
         foreach (string k in desiredKeys)
             if (!shown.ContainsKey(k)) Show(k, desired[k]);
+    }
+
+    /// <summary>
+    /// Kökü pozuna koyar: yalnız dönüş, düzgün ölçek ve konum (R1 geometrisi ve iç ofsetler değişmez).
+    /// rebind: kafes bağları yeni dinlenme pozuna göre yeniden kurulur.
+    /// </summary>
+    void Place(Shown s, ToppingR1Pose pose, bool rebind)
+    {
+        s.pose = pose;
+        float r = riceRadiusDish * set.radiusScale;
+        Transform rt = s.root.transform;
+        rt.localPosition = riceCenterDish + pose.pivot * (r * pose.lift);
+        rt.localRotation = pose.rotation;
+        rt.localScale = Vector3.one * (r * pose.lift * pose.scale);
+        if (!rebind) return;
+        foreach (Piece p in s.pieces)
+        {
+            if (p.registered && softBody != null) { softBody.Unregister(p.filter); p.registered = false; }
+            if (!p.sparse) { p.tr.localPosition = p.restLocalPos; p.tr.localRotation = p.restLocalRot; }
+            p.bound = false;
+            p.cpuDirty = true;
+        }
+        BindPending(s);
     }
 
     static GameObject Variant(ToppingR1Entry e, int v)
@@ -328,14 +394,11 @@ public class ChallengeR1Toppings : MonoBehaviour
         watch.Restart();
         GameObject root = Instantiate(prefab, dish);
         root.name = "R1_" + key;
-        Transform rt = root.transform;
-        rt.localPosition = riceCenterDish;
-        rt.localRotation = Quaternion.identity;
-        rt.localScale = Vector3.one * (riceRadiusDish * set.radiusScale);
+        var s = new Shown { key = key, root = root };
+        Place(s, poses.TryGetValue(key, out ToppingR1Pose pose) ? pose : ToppingR1Pose.Identity, false);
         foreach (Collider col in root.GetComponentsInChildren<Collider>(true)) { col.enabled = false; Destroy(col); }
         foreach (Rigidbody body in root.GetComponentsInChildren<Rigidbody>(true)) Destroy(body);
 
-        var s = new Shown { key = key, root = root };
         ToppingR1Entry entry = set.Find(key);
         bool ribbon = entry == null ? IsJoin(key) : entry.layer == ToppingR1Layer.Ribbon;
         ToppingDeformMode mode = Mode;

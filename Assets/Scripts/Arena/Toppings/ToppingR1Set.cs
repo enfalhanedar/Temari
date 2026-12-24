@@ -29,6 +29,10 @@ public class ToppingR1Entry
     [Tooltip("Yalnız bilgi: Placement.json ölçüleri (A varyantı).")]
     public float polarCapDegrees, maxRadius;
     public int splitVertices;
+    [Tooltip("Katman eşleri, tercih sırasıyla (R1 'layering' notlarından). Main: üstüne aynen oturduğu ana kompozisyon " +
+             "(ör. Shrimp → Avocado). Underlay: altına serildiği ana kompozisyonlar. Garnish: üstüne oturduğu kompozisyonlar. " +
+             "Eş yoksa kompozisyon kendi bölgesine yerleşir.")]
+    public string[] restsOn = new string[0];
 }
 
 [Serializable]
@@ -54,7 +58,7 @@ public class ToppingR1Set : ScriptableObject
     public List<ToppingR1Entry> entries = new List<ToppingR1Entry>();
     public List<ToppingR1Join> joins = new List<ToppingR1Join>();
 
-    [Header("Yerleşim (Aşama 3: yazıldığı yönde, katmanlı)")]
+    [Header("Yerleşim")]
     [Tooltip("Gösterilen varyant: 0 = A, 1 = B, 2 = C. Toplama sırasından bağımsızdır.")]
     [Range(0, 2)] public int variantIndex;
     [Tooltip("R1 birim yarıçapının karşılığı: pirinç dinlenme köşelerinin merkeze uzaklıklarının bu yüzdeliği. " +
@@ -62,6 +66,32 @@ public class ToppingR1Set : ScriptableObject
     [Range(0f, 1f)] public float riceRadiusPercentile = 0.99f;
     [Tooltip("Ölçülen pirinç yarıçapına çarpan (kompozisyonun pirince oturuşu bununla ayarlanır).")]
     [Range(0.8f, 1.3f)] public float radiusScale = 1f;
+
+    [Header("Kompozisyon (Aşama 6+: beş bölge, katmanlar, uyarlanabilir ölçek)")]
+    [Tooltip("Komşu kompozisyonlar, şerit ve kutup arasında bırakılan en az açı (derece).")]
+    [Range(0f, 15f)] public float regionGap = 3f;
+    [Tooltip("Kalabalık yarımkürede kompozisyonların açısal ölçeği bundan küçük olmaz (altında hafif örtüşme kabul edilir).")]
+    [Range(0.3f, 1f)] public float minFitScale = 0.55f;
+    [Tooltip("Ayak izi: kompozisyon merkezinden her yöndeki açısal uzanımın bu yüzdeliği (en uç tek köşeler sayılmaz).")]
+    [Range(0.8f, 1f)] public float footprintPercentile = 0.96f;
+    [Tooltip("Şerit bandının üst ve alt enlemi: şerit köşe enlemlerinin bu yüzdeliği.")]
+    [Range(0.8f, 1f)] public float beltPercentile = 0.98f;
+    [Tooltip("Küçültülen kompozisyonun merkezi, kenarlarının pirince gömülmesini dengelemek için bu oranda kaldırılır (0 = merkez yüzeyde).")]
+    [Range(0f, 1f)] public float shrinkCenterLift = 0.5f;
+    [Tooltip("Üst ve alt omuz halkalarının boylam kaydırması (derece). Alt halka ayrıca yarım aralık kaydırılır.")]
+    public float upperRingPhase = 0f, lowerRingPhase = 0f;
+    [Tooltip("Alt katman (shiso): eşinin ön yönüne doğru, eşin o yöndeki uzanımının bu oranı kadar kaydırılır (yaprak ucu görünsün).")]
+    [Range(0f, 1f)] public float underlayOffset = 0.45f;
+    [Tooltip("Alt katmanın eşine göre kendi ekseni etrafındaki dönüşü (derece).")]
+    public float underlayRoll = 30f;
+    [Tooltip("Garnitür eşinin ayak izinin bu oranı içinde kalır (gerekirse açısal olarak küçülür): kenardan taşan parçalar havada kalmaz.")]
+    [Range(0.3f, 1f)] public float garnishFit = 0.8f;
+    [Tooltip("Üste oturan katman: alt yüzey köşelerinin bu yüzdeliği desteğin üstünde kalacak kadar dışa kaldırılır.")]
+    [Range(0.3f, 1f)] public float seatPercentile = 0.75f;
+    [Tooltip("Oturma boşluğu (pirinç yarıçapı oranı).")]
+    [Range(0f, 0.05f)] public float seatClearance = 0.005f;
+    [Tooltip("Dışa kaldırma üst sınırı (pirinç merkezine göre ölçek).")]
+    [Range(1f, 1.5f)] public float maxSeatLift = 1.3f;
 
     [Header("Deformasyon")]
     [Tooltip("Onaylı: SparseGpu (D2). Deform materyali yoksa parça katı yola düşer ve Console'a uyarı yazılır.")]

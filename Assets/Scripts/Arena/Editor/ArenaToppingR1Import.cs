@@ -121,6 +121,7 @@ public static class ArenaToppingR1Import
             e.layer = Layer(a.layer);
             e.polarCapDegrees = a.polarCap; e.maxRadius = a.maxRadius; e.splitVertices = a.splitVertices;
             e.variants = g.OrderBy(v => v.id, StringComparer.Ordinal).Select(v => BuildPrefab(v, e.ingredient)).ToArray();
+            if (e.restsOn == null || e.restsOn.Length == 0) e.restsOn = DefaultRestsOn(g.Key);
         }
         foreach (Var j in man.joins)
         {
@@ -177,6 +178,25 @@ public static class ArenaToppingR1Import
         }
         set.deformSourceMaterials = src.ToArray();
         set.deformMaterials = dst.ToArray();
+    }
+
+    /// <summary>
+    /// R1 "layering" notlarından katman eşleri (tercih sırasıyla). Avocado: "beneath ebi" → Shrimp Avocado'nun üstünde.
+    /// Shiso: kendi 'compatible' listesi (Maguro, Salmon, Shrimp), sonra "rest above leaf"/"over shiso" diyenler.
+    /// Ikura: Salmon ("seat roe along the overlap"), Tamago, Shiso. Kinpaku: Maguro ("fit foil to upper cut"), Otoro, Salmon.
+    /// Uni: Shiso (Nori şerit olduğu için kullanılmaz). Asset'te dolu bir liste korunur.
+    /// </summary>
+    public static string[] DefaultRestsOn(string key)
+    {
+        switch (key)
+        {
+            case "Shrimp": return new[] { "Avocado" };
+            case "Shiso": return new[] { "Maguro", "Salmon", "Shrimp", "Unagi", "Otoro", "Avocado", "Octopus" };
+            case "Ikura": return new[] { "Salmon", "Tamago", "Shiso" };
+            case "Kinpaku": return new[] { "Maguro", "Otoro", "Salmon" };
+            case "Uni": return new[] { "Shiso" };
+            default: return new string[0];
+        }
     }
 
     static string[] JoinMembers(string id)
