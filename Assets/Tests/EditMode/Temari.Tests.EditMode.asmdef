@@ -1,0 +1,26 @@
+{
+    "name": "Temari.Tests.EditMode",
+    "rootNamespace": "",
+    "references": [
+        "Temari.Runtime",
+        "Temari.Editor",
+        "Temari.Tests.Support",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
