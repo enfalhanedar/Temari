@@ -1,0 +1,197 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 393ef3d01f8e27e479cbb855e68b052e, type: 3}
+  m_Name: ToppingR1_AstraTemplates
+  m_EditorClassIdentifier: 
+  source: Astra V3, Temari_Review.blend (Set06/09/12/15, original V3 placements),
+    extracted 2026-12-24
+  references:
+  - name: Set06
+    placements:
+    - key: Cucumber
+      variant: 0
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+    - key: Ikura
+      variant: 0
+      rotation: {x: 0.173113, y: 0.16254, z: 0.013624, w: 0.971302}
+    - key: Maguro
+      variant: 0
+      rotation: {x: -0.421868, y: -0.19936, z: 0.884466, w: 0.00174}
+    - key: Nori
+      variant: 0
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+    - key: Salmon
+      variant: 1
+      rotation: {x: 0.120198, y: 0.248514, z: 0.020114, w: 0.960931}
+    - key: Shiso
+      variant: 0
+      rotation: {x: 0.648519, y: -0.286205, z: 0.671562, w: 0.215671}
+  - name: Set09
+    placements:
+    - key: Avocado
+      variant: 0
+      rotation: {x: 0.938405, y: 0.122569, z: -0.04918, w: 0.319303}
+    - key: Cucumber
+      variant: 0
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+    - key: Ikura
+      variant: 0
+      rotation: {x: 0.016065, y: -0.052328, z: 0.006819, w: 0.998477}
+    - key: Maguro
+      variant: 0
+      rotation: {x: 0.102268, y: 0.870887, z: -0.368765, w: 0.308397}
+    - key: Narutomaki
+      variant: 0
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+    - key: Nori
+      variant: 0
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+    - key: Salmon
+      variant: 0
+      rotation: {x: 0.365107, y: 0.225088, z: 0.031943, w: 0.90278}
+    - key: Shiso
+      variant: 1
+      rotation: {x: -0.678342, y: 0.293048, z: -0.666604, w: 0.098052}
+    - key: Tamago
+      variant: 0
+      rotation: {x: 0.064057, y: -0.306298, z: 0.385444, w: 0.86805}
+  - name: Set12
+    placements:
+    - key: Avocado
+      variant: 0
+      rotation: {x: 0.919243, y: 0.140025, z: -0.048176, w: 0.364779}
+    - key: Cucumber
+      variant: 0
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+    - key: Ikura
+      variant: 0
+      rotation: {x: 0.016065, y: -0.052328, z: 0.006819, w: 0.998477}
+    - key: Maguro
+      variant: 2
+      rotation: {x: -0.020028, y: 0.923739, z: -0.382159, w: 0.016124}
+    - key: Narutomaki
+      variant: 0
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+    - key: Nori
+      variant: 0
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+    - key: Octopus
+      variant: 0
+      rotation: {x: 0.301559, y: 0.737843, z: -0.235603, w: 0.556005}
+    - key: Salmon
+      variant: 2
+      rotation: {x: 0.360933, y: 0.145549, z: 0.063642, w: 0.918963}
+    - key: Shiso
+      variant: 0
+      rotation: {x: 0.298566, y: -0.222978, z: 0.867097, w: 0.330578}
+    - key: Tamago
+      variant: 0
+      rotation: {x: 0.094101, y: -0.237247, z: 0.37923, w: 0.889406}
+    - key: Unagi
+      variant: 0
+      rotation: {x: 0.273631, y: 0.413415, z: -0.867845, w: 0.032536}
+    - key: Uni
+      variant: 0
+      rotation: {x: 0.982918, y: 0.007435, z: -0.182173, w: 0.025099}
+  - name: Set15
+    placements:
+    - key: Avocado
+      variant: 0
+      rotation: {x: 0.909172, y: 0.061124, z: 0.143999, w: 0.38592}
+    - key: Cucumber
+      variant: 0
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+    - key: Ikura
+      variant: 0
+      rotation: {x: 0.016065, y: -0.052328, z: 0.006819, w: 0.998477}
+    - key: Kinpaku
+      variant: 0
+      rotation: {x: -0.020028, y: 0.923739, z: -0.382159, w: 0.016124}
+    - key: Maguro
+      variant: 0
+      rotation: {x: -0.020028, y: 0.923739, z: -0.382159, w: 0.016124}
+    - key: Narutomaki
+      variant: 0
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+    - key: Nori
+      variant: 0
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+    - key: Octopus
+      variant: 0
+      rotation: {x: 0.301559, y: 0.737843, z: -0.235603, w: 0.556005}
+    - key: Otoro
+      variant: 2
+      rotation: {x: 0.705036, y: -0.201276, z: 0.602158, w: 0.31594}
+    - key: Salmon
+      variant: 0
+      rotation: {x: 0.360933, y: 0.145549, z: 0.063642, w: 0.918963}
+    - key: Shiso
+      variant: 0
+      rotation: {x: 0.298566, y: -0.222978, z: 0.867097, w: 0.330578}
+    - key: Shrimp
+      variant: 0
+      rotation: {x: 0.529916, y: 0.202791, z: -0.756798, w: 0.324534}
+    - key: Tamago
+      variant: 0
+      rotation: {x: 0.094101, y: -0.237247, z: 0.37923, w: 0.889406}
+    - key: Unagi
+      variant: 0
+      rotation: {x: -0.079308, y: -0.410658, z: 0.906498, w: 0.057714}
+    - key: Uni
+      variant: 0
+      rotation: {x: 0.982918, y: 0.007435, z: -0.182173, w: 0.025099}
+  beltYaw:
+  - key: EQ_nc
+    yaw: -22
+  upperLatitudeByCount:
+  - 78
+  - 60
+  - 48
+  - 47
+  lowerLatitudeByCount:
+  - 66
+  - 55
+  - 47
+  - 46
+  poleOccupiedCount: 2
+  naturalOverlap: 18
+  underlayExtraOverlap: 15
+  minScale: 0.85
+  hostedGarnishAngle: 25
+  maxHemisphereImbalance: 1
+  priorities:
+  - key: Shiso
+    priority: 0
+  - key: Avocado
+    priority: 2
+  - key: Salmon
+    priority: 3
+  - key: Otoro
+    priority: 3
+  - key: Maguro
+    priority: 3
+  - key: Unagi
+    priority: 3
+  - key: Tamago
+    priority: 4
+  - key: Octopus
+    priority: 4
+  - key: Shrimp
+    priority: 5
+  - key: Uni
+    priority: 6
+  - key: Ikura
+    priority: 7
+  - key: Kinpaku
+    priority: 8
+  overlapSeatPercentile: 0.5
+  maxOverlapLift: 1.05

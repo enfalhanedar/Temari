@@ -219,6 +219,7 @@ MonoBehaviour:
   variantIndex: 0
   riceRadiusPercentile: 0.99
   radiusScale: 1
+  templates: {fileID: 11400000, guid: a62a4b367ca468144ae8f6f2b25403f7, type: 2}
   regionGap: 3
   minFitScale: 0.55
   footprintPercentile: 0.96

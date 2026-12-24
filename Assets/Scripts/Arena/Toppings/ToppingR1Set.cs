@@ -67,6 +67,10 @@ public class ToppingR1Set : ScriptableObject
     [Tooltip("Ölçülen pirinç yarıçapına çarpan (kompozisyonun pirince oturuşu bununla ayarlanır).")]
     [Range(0.8f, 1.3f)] public float radiusScale = 1f;
 
+    [Tooltip("Astra V3 şablonları (Set06–Set15). Atanırsa yerleşim ve A/B/C varyantı şablonlardan uyarlanır (ToppingR1TemplateLayout); " +
+             "boşsa aşağıdaki eski kompozisyon yerleşimi ve variantIndex kullanılır.")]
+    public ToppingR1Templates templates;
+
     [Header("Kompozisyon (Aşama 6+: beş bölge, katmanlar, uyarlanabilir ölçek)")]
     [Tooltip("Komşu kompozisyonlar, şerit ve kutup arasında bırakılan en az açı (derece).")]
     [Range(0f, 15f)] public float regionGap = 3f;

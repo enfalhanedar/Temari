@@ -172,6 +172,10 @@ public static class ToppingR1Layout
         public ToppingR1Layer layer;
         public string[] restsOn;
         public ToppingR1Footprint fp;
+        /// <summary>İsteğe bağlı: A/B/C varyantlarının ayak izleri (şablon yerleşimi varyant seçer).</summary>
+        public ToppingR1Footprint[] variants;
+        /// <summary>Şerit ya da birleşik kök: temsil ettiği şerit malzemeleri.</summary>
+        public string[] members;
     }
 
     sealed class Cluster
@@ -204,7 +208,12 @@ public static class ToppingR1Layout
         public int upperCount, lowerCount, northGarnish, southGarnish;
         /// <summary>Komşular arası en küçük açısal pay (derece; negatif = ayak izi örtüşmesi).</summary>
         public float worstMargin = float.PositiveInfinity;
+        /// <summary>Şablon yerleşimi: seçilen Astra referansı, varyant değişimi, en küçük ölçek, eşinin üstünde taşınan garnitür.</summary>
+        public string template;
+        public int variantSwaps, hosted;
+        public float minScale = 1f;
         public override string ToString() =>
+            (template != null ? $"template {template}, swaps {variantSwaps}, hosted {hosted}, min k {minScale:0.00}; " : "") +
             $"belt {beltLo:0.0}..{beltHi:0.0}°, upper {upperCount}×k{upperScale:0.00} @{upperLatitude:0.0}°, lower {lowerCount}×k{lowerScale:0.00} @{lowerLatitude:0.0}°, " +
             $"poles N{northGarnish}/S{southGarnish}, worst margin {(float.IsPositiveInfinity(worstMargin) ? "—" : worstMargin.ToString("0.0") + "°")}";
     }
@@ -372,7 +381,11 @@ public static class ToppingR1Layout
     /// Üstteki katmanın alt yüzey köşelerinin seatPercentile'ı desteğin üstüne gelecek dışa kaldırma (pirinç merkezine göre ölçek).
     /// Destek, kutup çevresindeki açısal ızgarada hücre başına en yüksek yarıçaptır.
     /// </summary>
-    public static float SeatLift(List<Vector3> top, List<Vector3> support, ToppingR1Set s)
+    public static float SeatLift(List<Vector3> top, List<Vector3> support, ToppingR1Set s) =>
+        SeatLift(top, support, s, s.seatPercentile, s.maxSeatLift);
+
+    /// <summary>Yüzdelik ve üst sınırı verilen dışa kaldırma (şablon yerleşiminde örtüşen kenarlar için).</summary>
+    public static float SeatLift(List<Vector3> top, List<Vector3> support, ToppingR1Set s, float percentile, float maxLift)
     {
         const float cell = 2.5f;
         var grid = new Dictionary<long, float>();
@@ -406,7 +419,7 @@ public static class ToppingR1Layout
         }
         if (need.Count < 5) return 1f;
         need.Sort();
-        return Mathf.Clamp(need[Mathf.RoundToInt(s.seatPercentile * (need.Count - 1))], 1f, s.maxSeatLift);
+        return Mathf.Clamp(need[Mathf.RoundToInt(Mathf.Clamp01(percentile) * (need.Count - 1))], 1f, maxLift);
     }
 
     static long Cell(Vector3 p, float cell)

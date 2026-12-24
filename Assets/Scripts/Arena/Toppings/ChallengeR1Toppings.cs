@@ -49,6 +49,8 @@ public class ChallengeR1Toppings : MonoBehaviour
     {
         public string key;
         public GameObject root;
+        /// <summary>Gösterilen varyant ya da birleşim prefab'ı (şablon yerleşimi varyantı değiştirirse kök yeniden kurulur).</summary>
+        public GameObject prefab;
         public ToppingR1Pose pose;
         public readonly List<Piece> pieces = new List<Piece>();
     }
@@ -83,6 +85,7 @@ public class ChallengeR1Toppings : MonoBehaviour
     readonly List<string> wraps = new List<string>();
     readonly List<Vector3> tmp = new List<Vector3>();
     readonly Dictionary<string, ToppingR1Pose> poses = new Dictionary<string, ToppingR1Pose>();
+    readonly Dictionary<string, int> chosenVariants = new Dictionary<string, int>();
     readonly List<ToppingR1Layout.Item> layoutItems = new List<ToppingR1Layout.Item>();
     static readonly Dictionary<GameObject, ToppingR1Footprint> footprints = new Dictionary<GameObject, ToppingR1Footprint>();
     static float footprintPercentile = -1f;
@@ -324,21 +327,43 @@ public class ChallengeR1Toppings : MonoBehaviour
         var lw = Stopwatch.StartNew();
         desiredKeys.Sort(System.StringComparer.Ordinal);
         layoutItems.Clear();
+        bool templated = set.templates != null;
         foreach (string k in desiredKeys)
         {
             ToppingR1Entry e = set.Find(k);
-            layoutItems.Add(new ToppingR1Layout.Item
+            var item = new ToppingR1Layout.Item
             {
                 key = k,
                 layer = e != null ? e.layer : ToppingR1Layer.Ribbon,   // birleşik şerit kökü
                 restsOn = e != null ? e.restsOn : null,
                 fp = Footprint(desired[k], set.footprintPercentile),
-            });
+            };
+            if (templated)
+            {
+                if (e != null && e.layer != ToppingR1Layer.Ribbon && e.variants != null)
+                {
+                    item.variants = new ToppingR1Footprint[e.variants.Length];
+                    for (int vi = 0; vi < e.variants.Length; vi++) item.variants[vi] = e.variants[vi] != null ? Footprint(e.variants[vi], set.footprintPercentile) : null;
+                }
+                item.members = e != null ? new[] { k } : JoinMembers(k);
+            }
+            layoutItems.Add(item);
         }
-        LastLayout = ToppingR1Layout.Solve(layoutItems, set, poses);
+        if (templated)
+        {
+            LastLayout = ToppingR1TemplateLayout.Solve(layoutItems, set.templates, set, poses, chosenVariants);
+            foreach (string k in desiredKeys)
+            {
+                ToppingR1Entry e = set.Find(k);
+                if (e == null || e.layer == ToppingR1Layer.Ribbon || !chosenVariants.TryGetValue(k, out int cv)) continue;
+                GameObject p = Variant(e, cv);
+                if (p != null) desired[k] = p;
+            }
+        }
+        else LastLayout = ToppingR1Layout.Solve(layoutItems, set, poses);
 
         for (int i = shownList.Count - 1; i >= 0; i--)
-            if (!desired.ContainsKey(shownList[i].key)) Hide(shownList[i]);
+            if (!desired.TryGetValue(shownList[i].key, out GameObject want) || want != shownList[i].prefab) Hide(shownList[i]);
         foreach (Shown s in shownList)
             if (poses.TryGetValue(s.key, out ToppingR1Pose pose) && !pose.Approximately(s.pose)) Place(s, pose, true);
         lw.Stop();
@@ -394,7 +419,7 @@ public class ChallengeR1Toppings : MonoBehaviour
         watch.Restart();
         GameObject root = Instantiate(prefab, dish);
         root.name = "R1_" + key;
-        var s = new Shown { key = key, root = root };
+        var s = new Shown { key = key, root = root, prefab = prefab };
         Place(s, poses.TryGetValue(key, out ToppingR1Pose pose) ? pose : ToppingR1Pose.Identity, false);
         foreach (Collider col in root.GetComponentsInChildren<Collider>(true)) { col.enabled = false; Destroy(col); }
         foreach (Rigidbody body in root.GetComponentsInChildren<Rigidbody>(true)) Destroy(body);
@@ -421,6 +446,20 @@ public class ChallengeR1Toppings : MonoBehaviour
         BindPending(s);
         watch.Stop();
         ShowTiming.Add(watch.Elapsed.TotalMilliseconds, System.GC.GetTotalMemory(false) - bytes0);
+    }
+
+    string[] JoinMembers(string key)
+    {
+        foreach (ToppingR1Join j in set.joins) if (j != null && j.key == key) return j.members;
+        return new[] { key };
+    }
+
+    /// <summary>Gösterilen kökün varyant indeksi (birleşim ve şeritte 0).</summary>
+    public int ShownVariant(string key)
+    {
+        ToppingR1Entry e = set != null ? set.Find(key) : null;
+        if (e == null || e.variants == null || !shown.TryGetValue(key, out Shown s)) return 0;
+        return Mathf.Max(0, System.Array.IndexOf(e.variants, s.prefab));
     }
 
     bool IsJoin(string key)
