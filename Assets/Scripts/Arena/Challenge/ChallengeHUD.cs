@@ -90,6 +90,7 @@ public class ChallengeHUD : MonoBehaviour
         if (!challenge.Preset.requireRecipe) RelabelOrderSlip();
         HideSlipSeal();
         BuildPlateLabel(root);
+        gameObject.AddComponent<ChallengePlateMarker>().Build(root, skin, theme, challenge);
 
         challenge.ScoreChanged += OnScoreChanged;
         challenge.GoalsMet += Refresh;
