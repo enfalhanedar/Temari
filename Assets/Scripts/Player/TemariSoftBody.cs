@@ -132,7 +132,9 @@ public partial class TemariSoftBody : MonoBehaviour
             if (anchor != null) filters.AddRange(anchor.GetComponentsInChildren<MeshFilter>(true));
         }
 
-        int biggest = 0;
+        int biggest = 0, biggestPart = 0;
+        MeshFilter radiusFilter = null, partFilter = null;
+        Target radiusTarget = null, partTarget = null;
         foreach (MeshFilter f in filters)
         {
             Mesh m = f.sharedMesh;
@@ -158,16 +160,20 @@ public partial class TemariSoftBody : MonoBehaviour
             f.sharedMesh = t.mesh;
             targets.Add(t);
 
-            // Görsel yarıçap: en çok köşeli mesh'in (pirinç) merkeze en uzak noktası.
-            if (t.rest.Length > biggest)
-            {
-                biggest = t.rest.Length;
-                float r = 0f;
-                Matrix4x4 l = f.transform.localToWorldMatrix;
-                Vector3 c0 = transform.position + VisualOffset;
-                foreach (Vector3 v in t.rest) r = Mathf.Max(r, (l.MultiplyPoint3x4(v) - c0).magnitude);
-                radius = Mathf.Max(0.05f, r);
-            }
+            // Görsel yarıçap: en çok köşeli mesh'in (pirinç) merkeze en uzak noktası. Malzeme parçaları (ToppingPart altı)
+            // pirinçten daha çok köşeli olabilir (Challenge topping'leri): pirinç adayı varsa yalnız adaylar sayılır.
+            bool topping = f.GetComponentsInParent<ToppingPart>(true).Length > 0;
+            if (topping) { if (t.rest.Length > biggestPart) { biggestPart = t.rest.Length; partFilter = f; partTarget = t; } }
+            else if (t.rest.Length > biggest) { biggest = t.rest.Length; radiusFilter = f; radiusTarget = t; }
+        }
+        if (radiusTarget == null) { radiusFilter = partFilter; radiusTarget = partTarget; }   // yalnız parça varsa eski davranış
+        if (radiusTarget != null)
+        {
+            float r = 0f;
+            Matrix4x4 l = radiusFilter.transform.localToWorldMatrix;
+            Vector3 c0 = transform.position + VisualOffset;
+            foreach (Vector3 v in radiusTarget.rest) r = Mathf.Max(r, (l.MultiplyPoint3x4(v) - c0).magnitude);
+            radius = Mathf.Max(0.05f, r);
         }
     }
 
