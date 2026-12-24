@@ -509,7 +509,11 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
       - Development build (Medium, bot): 15 malzemede soft body adımı A 10,8 / D2 1,65 ms (taban 1,67). D2 bağlanma ve katmanlarda A'ya yakın.
       - Sıkıştırma, ters çevrilmiş topta zemine girişi −210'dan −30 mm'ye indiriyor. Rapor: `D:\Temari_Builds\SmartToppings_R1_20261224\OPTION_D_RESULTS.md`.
     - LFS kuralı eklendi; R1 FBX/PNG'leri LFS'te (`1a77396`, `4708566`).
-    - Açık: 6, 9, 12 ve 15 malzemelik uyarlanabilir kompozisyonlar (Aşama 6 ve sonrası).
+    - **Uyarlanabilir kompozisyonlar, Aşama 6–15 (2026-12-24; görsel onay bekliyor, yerel commit, push yok).** Ayrıntı `SE417_ARENA.md` "Adaptive compositions", rapor ve görüntüler `D:\Temari_Builds\SmartToppings_R1_20261224\COMPOSITIONS_RESULTS.md`. Yedek `../Blender/backups/Unity_before_r1_compositions_20261224_220221/`.
+      - `ToppingR1Layout`: beş bölge, `restsOn` katman eşleri (Shrimp → Avocado, Shiso altta, Ikura/Kinpaku üstte), ortak açısal ölçek (6: 0,78 … 15: 0,59). Kökler yalnız döner, küçülür ya da dışa kalkar; R1 geometrisi değişmedi. Aşama 3 aynı.
+      - Unity MCP (botlar, elle değil): 107/107 test, Level01 ve arena skoru (144) aynı, Console temiz. Development build alınmadı.
+      - Başlanmadı (kullanıcı kararı): harita toplanabilir yerleşimi, nadirlik, puan.
+      - Geçici: `ToppingCompositionCapture` (yalnız editör). `Challenge.asset` ve `ToppingLayout_Arena.asset` içindeki R1 ataması commit edilmez.
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,

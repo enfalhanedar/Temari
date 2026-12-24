@@ -104,6 +104,30 @@ This work is on the local branch `se417/smart-toppings-r1`, created from main `e
     - First pickup: 6.3 ms of topping work, later ones 0.5–0.9 ms.
     - Upside-down ground contact: the lowest vertex sits at −30 mm with compression, −210 mm without.
   - The other modes (A, B, C, D1) remain for measurement and fallback only.
+- **Adaptive compositions, stages 6–15 (2026-12-24; awaiting visual approval).** Report and captures: `D:\Temari_Builds\SmartToppings_R1_20261224\COMPOSITIONS_RESULTS.md`.
+  - `ToppingR1Layout` (pure data, no scene changes) places roots in five regions: north garnish, upper shoulder ring, equator wraps, lower shoulder ring and south garnish.
+  - Roots only rotate about the rice centre, shrink angularly, or lift outward. There is no mirroring, no duplication and no geometry change.
+  - **Layers** come from `ToppingR1Entry.restsOn` (defaults in `ArenaToppingR1Import.DefaultRestsOn`):
+    - Shrimp sits on Avocado.
+    - Shiso goes under its first present partner, offset and rolled so the leaf tip shows.
+    - Ikura and Kinpaku seat on top of their partner, lifted and fitted into its footprint.
+    - A garnish with no partner goes to a pole.
+  - The most-layered clusters are placed first, so they land on the upper hemisphere. Both hemispheres share one angular scale, set by `ToppingR1Set` "Kompozisyon" with a minimum of `minFitScale`.
+  - Stage 3 keeps the authored pose. When a pose changes, the root is re-placed and its D2 bindings are rebuilt; this happens only on pickup.
+  - **Bot results:**
+
+    | Stage | Scale k | Vertices |
+    |---|---:|---:|
+    | 6 | 0.78 | 23.8 k |
+    | 9 | 0.73 | 32.8 k |
+    | 12 | 0.65 | 48.8 k |
+    | 15 | 0.59 | 88.0 k |
+
+    - Non-partner roots do not overlap at stages 3–12. Stage 15 has edge contact only (≤ 6.3 % of the smaller footprint).
+    - Layout plus re-placement costs 3–8 ms per pickup in the editor.
+  - Tests: `ToppingR1LayoutTests` (6). The capture tool `ToppingCompositionCapture` (editor-only, run through `execute_code`) is temporary.
+  - Kinpaku looks dark with the original Standard material as well: a metallic material with no reflection probe. This is art scope and was not changed.
+  - Not started (user decision): map pickup placement, rarity and scoring.
 
 ## Decisions (revised plan, 2026-12-14)
 
