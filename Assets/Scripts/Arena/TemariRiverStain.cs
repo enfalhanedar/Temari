@@ -13,6 +13,7 @@ using UnityEngine;
 ///   pirincin ilk haline döner. Yeniden giriş tazeler.
 /// Malzeme parçalarına dokunulmaz (yalnız pirinç mesh'inin materyali değişir). Su yüzeyleri sahnedeki LiquidSurface'lerdir
 /// (Arena_River_Surface); yüzey ve geometrisi değişmez. ArenaPlayer tarafından oyun başında eklenir.
+/// Tane kaplaması RiceCoatingLayer'dadır (TemariSoyCoating ile ortak); burada su teması, olaylar ve zamanlama kalır.
 /// </summary>
 public class TemariRiverStain : MonoBehaviour
 {
@@ -20,26 +21,17 @@ public class TemariRiverStain : MonoBehaviour
     TemariSoftBody softBody;
     readonly List<Renderer> water = new List<Renderer>();
 
-    MeshFilter rice;
-    Mesh mesh;
+    RiceCoatingLayer coat;
     bool initialized, failed;
 
-    int[] vertexGroup;
-    Vector3[] groupCenter;
-    float[] groupReach;
-    float[] stain, wet, absorb, peak, dryTime, delay;
-    bool[] submerged;
-    byte[] noise;
-    Color32[] colors;
     Material[] coatMats;
     float colorTimer;
     readonly List<Vector3> vbuf = new List<Vector3>();
     Vector3[] gsum;
     int[] gcnt;
-    bool dirty, anySubmerged;
 
     /// <summary>Ortalama boya (0..1).</summary>
-    public float Coverage { get; private set; }
+    public float Coverage => coat != null ? coat.Coverage : 0f;
 
     // ---- Nehir teması olayları (ses, VFX ve oynanış efektleri için; boyamayı etkilemez) ----
     /// <summary>Topun alt kısmı şu an nehir suyunun içinde mi.</summary>
@@ -165,13 +157,13 @@ public class TemariRiverStain : MonoBehaviour
         }
 
         if (near) Contact(dt, waterY);
-        else if (anySubmerged) { System.Array.Clear(submerged, 0, submerged.Length); anySubmerged = false; }
+        else coat.ClearSubmerged();
         Dry(dt);
 
         colorTimer -= dt;
-        if (dirty && colorTimer <= 0f)
+        if (coat.dirty && colorTimer <= 0f)
         {
-            WriteColors();
+            coat.WriteColors();
             colorTimer = 1f / Mathf.Max(1f, settings.updateHz);
         }
     }
@@ -202,11 +194,7 @@ public class TemariRiverStain : MonoBehaviour
     {
         Transform anchor = transform.Find("ToppingAnchor");
         if (anchor == null) { failed = true; return; }
-        foreach (MeshFilter f in anchor.GetComponentsInChildren<MeshFilter>(true))
-        {
-            if (f.sharedMesh == null || f.GetComponentInParent<ToppingPart>() != null) continue;
-            if (rice == null || f.sharedMesh.vertexCount > rice.sharedMesh.vertexCount) rice = f;
-        }
+        MeshFilter rice = RiceCoatingLayer.FindRice(anchor);
         if (rice == null || !rice.sharedMesh.isReadable || settings.coatingShader == null)
         {
             Debug.LogWarning("TemariRiverStain: Pirinç mesh'i okunamıyor ya da shader atanmamış; nehir boyaması kapalı.", this);
@@ -214,33 +202,8 @@ public class TemariRiverStain : MonoBehaviour
             return;
         }
 
-        mesh = rice.sharedMesh;
-        if (softBody == null || !softBody.enabled)
-        {
-            mesh = Instantiate(mesh);
-            rice.sharedMesh = mesh;
-        }
-
-        BuildGroups(mesh);
-        colors = new Color32[mesh.vertexCount];
-        for (int i = 0; i < colors.Length; i++) colors[i] = new Color32(255, 255, noise[vertexGroup[i]], 255);
-        mesh.SetColors(colors);
-
-        Renderer r = rice.GetComponent<Renderer>();
-        Material[] mats = r.sharedMaterials;
-        coatMats = new Material[mats.Length];
-        for (int i = 0; i < mats.Length; i++)
-        {
-            Material src = mats[i];
-            if (src == null) continue;
-            var m = new Material(settings.coatingShader) { name = src.name + " (River)" };
-            if (src.HasProperty("_Color")) m.SetColor("_Color", src.GetColor("_Color"));
-            if (src.HasProperty("_MainTex") && src.GetTexture("_MainTex") != null) m.SetTexture("_MainTex", src.GetTexture("_MainTex"));
-            if (src.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", src.GetFloat("_Glossiness"));
-            if (src.HasProperty("_Metallic")) m.SetFloat("_Metallic", src.GetFloat("_Metallic"));
-            mats[i] = coatMats[i] = m;
-        }
-        r.sharedMaterials = mats;
+        coat = new RiceCoatingLayer(rice, softBody, 1704);
+        coatMats = coat.CloneMaterials(settings.coatingShader, " (River)");
         ApplyMaterialSettings();
         initialized = true;
     }
@@ -269,33 +232,6 @@ public class TemariRiverStain : MonoBehaviour
     }
 #endif
 
-    /// <summary>TemariSoyCoating ile aynı tane gruplaması (bağlı ve aynı konumdaki köşeler tek tane).</summary>
-    void BuildGroups(Mesh m)
-    {
-        Vector3[] verts = m.vertices;
-        int count = verts.Length;
-        vertexGroup = RiceGrainGroups.Build(m, verts, RiceGrainGroups.CoreMode.SeparateIfMultiSubmesh, out groupCenter);
-
-        int groups = groupCenter.Length;
-        groupReach = new float[groups];
-        stain = new float[groups]; wet = new float[groups]; absorb = new float[groups];
-        peak = new float[groups]; dryTime = new float[groups]; delay = new float[groups];
-        submerged = new bool[groups]; noise = new byte[groups];
-        for (int i = 0; i < count; i++)
-        {
-            int g = vertexGroup[i];
-            groupReach[g] = Mathf.Max(groupReach[g], (verts[i] - groupCenter[g]).magnitude);
-        }
-        var random = new System.Random(1704);
-        for (int g = 0; g < groups; g++)
-        {
-            absorb[g] = 0.6f + (float)random.NextDouble() * 0.5f;
-            noise[g] = (byte)random.Next(0, 256);
-            delay[g] = (float)random.NextDouble();
-            groupReach[g] *= 0.6f;
-        }
-    }
-
     // ------------------------------------------------------------------ boyama
 
     /// <summary>
@@ -304,72 +240,32 @@ public class TemariRiverStain : MonoBehaviour
     /// </summary>
     void Contact(float dt, float waterY)
     {
-        Matrix4x4 l2w = rice.transform.localToWorldMatrix;
-        float scale = rice.transform.lossyScale.x;
+        Transform rt = coat.rice.transform;
+        Matrix4x4 l2w = rt.localToWorldMatrix;
+        float scale = rt.lossyScale.x;
         float surface = waterY - settings.contactDepth;
-        mesh.GetVertices(vbuf);
+        coat.mesh.GetVertices(vbuf);
         float dip = settings.stainPerDip, perSecond = settings.stainPerSecond * dt;
-        if (gsum == null) { gsum = new Vector3[groupCenter.Length]; gcnt = new int[groupCenter.Length]; }
+        int[] vertexGroup = coat.vertexGroup;
+        float[] reach = coat.groupReach;
+        int groups = coat.groupCenter.Length;
+        if (gsum == null) { gsum = new Vector3[groups]; gcnt = new int[groups]; }
         System.Array.Clear(gsum, 0, gsum.Length); System.Array.Clear(gcnt, 0, gcnt.Length);
         for (int i = 0; i < vbuf.Count; i++) { int g = vertexGroup[i]; gsum[g] += vbuf[i]; gcnt[g]++; }
         var sum = gsum; var cnt = gcnt;
-        for (int g = 0; g < groupCenter.Length; g++)
+        for (int g = 0; g < groups; g++)
         {
             Vector3 w = l2w.MultiplyPoint3x4(sum[g] / Mathf.Max(1, cnt[g]));
-            bool inside = w.y - groupReach[g] * scale < surface;
-            if (inside)
-            {
-                float a = absorb[g];
-                float s = stain[g];
-                if (!submerged[g]) s += (1f - s) * dip * a;
-                s += (1f - s) * perSecond * a;
-                stain[g] = Mathf.Min(1f, s);
-                peak[g] = stain[g];
-                dryTime[g] = 0f;
-                wet[g] = 1f;
-                dirty = true;
-            }
-            submerged[g] = inside;
-            anySubmerged |= inside;
+            coat.Dip(g, w.y - reach[g] * scale < surface, dip, perSecond);
         }
     }
 
+    /// <summary>Sudan çıkan tane fadeSeconds içinde pirincin ilk haline döner (RiceCoatingLayer.Dry).</summary>
     void Dry(float dt)
     {
-        float total = Mathf.Max(0.1f, settings.fadeSeconds);
-        float variation = Mathf.Clamp(settings.fadeVariation, 0f, 0.8f);
-        float span = total * (1f - variation);
-        float wetFraction = Mathf.Clamp(settings.wetFadeFraction, 0.1f, 1f);
-        bool any = false;
-        for (int g = 0; g < wet.Length; g++)
-        {
-            if (submerged[g] || (stain[g] <= 0f && wet[g] <= 0f)) continue;
-            dryTime[g] += dt;
-            float p = Mathf.Clamp01((dryTime[g] - delay[g] * variation * total) / span);
-            if (p >= 1f) { stain[g] = 0f; wet[g] = 0f; peak[g] = 0f; }
-            else
-            {
-                float q = Mathf.Clamp01(p / wetFraction);
-                wet[g] = 1f - q * q * (3f - 2f * q);
-                stain[g] = peak[g] * (1f - p * p * (3f - 2f * p));
-            }
-            any = true;
-        }
-        if (any) dirty = true;
-    }
-
-    void WriteColors()
-    {
-        dirty = false;
-        float total = 0f;
-        for (int g = 0; g < stain.Length; g++) total += stain[g];
-        Coverage = stain.Length > 0 ? total / stain.Length : 0f;
-        for (int i = 0; i < colors.Length; i++)
-        {
-            int g = vertexGroup[i];
-            colors[i].r = (byte)(255f - stain[g] * 255f);
-            colors[i].g = (byte)(255f - wet[g] * 255f);
-        }
-        mesh.SetColors(colors);
+        coat.Dry(dt,
+            Mathf.Max(0.1f, settings.fadeSeconds),
+            Mathf.Clamp(settings.fadeVariation, 0f, 0.8f),
+            Mathf.Clamp(settings.wetFadeFraction, 0.1f, 1f));
     }
 }
