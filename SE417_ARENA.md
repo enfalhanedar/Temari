@@ -63,6 +63,39 @@ These are **approved design goals, not implemented features**, except score-only
 - **Readability:** collectibles are recognisable in the world through rarity-based glow, coordinated with the presentation teammate (VFX, materials).
 - **Accessories:** future cosmetic accessories are a separate system and are independent of toppings and their slots.
 
+### Smart toppings R1 integration (in progress, 2026-12-24)
+
+This work is on the local branch `se417/smart-toppings-r1`, created from main `e990103` and not pushed. It is a temporary feature branch, approved as an exception to the one-branch rule. The plan has five stages: 3 → 6 → 9 → 12 → 15 ingredients. Full results: `D:\Temari_Builds\SmartToppings_R1_20261224\STAGE3_RESULTS.md`.
+
+- **Kept from the approved direction:**
+  - R1 adaptive layered compositions.
+  - All three equatorial wraps go through the `EQ_*` join roots.
+  - Placement is deterministic: it depends only on the sorted unique set, so pickup order and repeats do not change it.
+  - R1 geometry is never decimated or modified. Only the runtime scale and placement adapt.
+- **Off by default.**
+  - In the committed `Challenge.asset`, `ChallengeSettings.toppingLayout` is empty.
+  - When a layout is assigned, `ToppingLayoutSettings.r1` selects `ChallengeR1Toppings`. Without `r1`, the prototype path runs.
+- **Scoring:**
+  - The formula is unchanged.
+  - With the topping system on, a repeat pickup scores the same as the first (`OrderManager.AcceptRepeats`).
+  - Rarity is only a placement priority. `Epic = 4` is appended to `CollectibleRarity` with an explicit rank (Rare < Epic < Legendary).
+  - Rarity and point balance are decided separately.
+- **Shared hooks** (backward compatible, unused in Adventure):
+  - `TemariToppings.ShowOnCollect`.
+  - `TemariSoftBody`: radius taken from the rice, `Rebind`, `SetExcluded`, `Register`/`Unregister`, `TryGetRestVertices`, and lattice sampling.
+  - The Level01 radius is unchanged (0.462594).
+- **Import:** **Temari > SE417 > Toppings > Import R1 Package**.
+  - Meshes: Read/Write on, MikkTSpace tangents, no mesh compression.
+  - Standard materials are built from `standard_maps`, and each prefab has a `ToppingPart` at its root.
+  - The R1 assets stay uncommitted until an LFS rule for `Assets/Art/Arena/Toppings/**` is decided.
+- **Scale:** the R1 unit radius is the 99th percentile of the rest rice radius. Undersides nestle into the rice by at most 1.4 % R, and nothing floats.
+- **Stage 3 results (editor bot measurements):**
+  - Per-vertex (A): attachment stays within about 3–4 mm (p95) and layers never invert. At 15 ingredients it costs about +10 ms per frame and about 100 ms per pickup.
+  - Rigid (B): nearly free, but it breaks the wraps and the layering.
+  - Hybrid (C, ribbons per-vertex): fixes the wraps but not the layering.
+  - **The architecture is not chosen yet; it waits for the user.**
+  - In every mode, tall toppings go through the ground while the ball rolls, because the collider stays a sphere. How to handle this is an open decision.
+
 ## Decisions (revised plan, 2026-12-14)
 
 - **One cohesive, organic open arena** with interconnected routes. No themed quadrants.

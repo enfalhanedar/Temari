@@ -499,6 +499,11 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Düzeltme yalnız tek satır: donuk karede SmoothDamp çağrılmaz, önceki yükseklik kalır (SmoothDamp'in zaten döndürdüğü değer). Kamera hissi, yumuşatma, kontroller ve pause aynı.
     - Unity MCP (botlar, elle değil): Challenge (menüden açılış, oynanış, pause'da Retry, zafer ve kayıp sonrası Retry, pause'da ana menüye dönüş), Level01 (giriş kartı, pause'da Retry, kayıp sonrası Retry) ve Level02 (giriş kartı donukken yükleme, pause'da Retry): 0 NaN kamera karesi, 0 NaN transform/renderer, 0 assertion/hata. 80/80 test.
     - "PlayerLoop called recursively" hataları normal oynanışta oluşmadı; editör test araçlarından kaynaklandığı düşünülüyor.
+  - **2026-12-24 Smart Toppings R1 entegrasyonu (Aşama 0 ve 3; yerel dal `se417/smart-toppings-r1`, push yok; mimari seçimi kullanıcıda).** Ayrıntı `SE417_ARENA.md` "Smart toppings R1 integration", rapor `D:\Temari_Builds\SmartToppings_R1_20261224\STAGE3_RESULTS.md`. Yedek `../Blender/backups/Unity_before_smart_toppings_r1_20261224_184935/`.
+    - Geçici feature dalı, tek dal kuralına kullanıcının onayladığı bir istisnadır. Eski `feature/se417-smart-toppings` dalı değişmedi.
+    - Varsayılan olarak kapalı: commit edilmiş `Challenge.asset`'te `toppingLayout` boş. Adventure değişmedi (Level01 botu: yarıçap 0,462594). Testler 96/96 geçti.
+    - R1 varlıkları (`Assets/Art/Arena/Toppings`, `ToppingR1_Set.asset`) LFS kuralı kararlaştırılana kadar commit edilmez. R1 geometrisi değiştirilmez.
+    - Açık kararlar: deformasyon mimarisi (A/B/C), yuvarlanırken zemine giren topping'ler, LFS kuralı, Aşama 6 yerleşimi.
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,
