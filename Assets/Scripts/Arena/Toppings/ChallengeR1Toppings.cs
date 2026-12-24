@@ -29,6 +29,19 @@ public class ChallengeR1Toppings : MonoBehaviour
         public readonly Vector3[] anchors = new Vector3[3];   // top uzayı (TemariSoftBody transform'u)
         public int[] idx;
         public float[] w;
+        // Seyrek kontrol noktaları (D1, D2)
+        public bool sparse, gpu;
+        public ToppingSparseBinding binding;
+        public Renderer renderer;
+        public int[] cIdx;
+        public float[] cW;
+        public readonly Vector4[] ctrl = new Vector4[ToppingSparseBinding.MaxControls];   // mesh uzayı kaymalar
+        public Vector3[] lastWorld;
+        public float[] thick;   // kontrol noktasının pirinç yüzeyinin üstündeki dinlenme kalınlığı (m, dünya)
+        public Mesh dynamicMesh;
+        public Vector3[] dynamicVerts;
+        public MaterialPropertyBlock block;
+        public bool cpuDirty = true;
     }
 
     public sealed class Shown
@@ -69,6 +82,19 @@ public class ChallengeR1Toppings : MonoBehaviour
     readonly List<Vector3> tmp = new List<Vector3>();
     readonly Stopwatch watch = new Stopwatch();
 
+    static readonly Dictionary<Mesh, ToppingSparseBinding> sparseCache = new Dictionary<Mesh, ToppingSparseBinding>();
+    static readonly int CtrlId = Shader.PropertyToID("_TCtrl");
+    static readonly int PlaneId0 = Shader.PropertyToID("_TContactPlane0"), PlaneId1 = Shader.PropertyToID("_TContactPlane1"),
+        BallId = Shader.PropertyToID("_TContactBall"), ContactParamsId = Shader.PropertyToID("_TContactParams");
+    readonly Vector3[] planeP = new Vector3[8], planeN = new Vector3[8];
+    int planeCount;
+    float planeBand;
+    Vector3 ballCentre;
+    float riceRadiusWorld, keepNow;
+    /// <summary>Yalnız ölçüm: korunacak kalınlık oranını asset'e yazmadan değiştirir (null = asset).</summary>
+    public float? KeepThicknessOverride { get; set; }
+    readonly List<Material> matBuf = new List<Material>();
+
     public ToppingR1Set Set => set;
     public bool Initialized => initialized;
     public Transform Dish => dish;
@@ -82,6 +108,45 @@ public class ChallengeR1Toppings : MonoBehaviour
     public Timing ShowTiming;
     /// <summary>Katı parçaların son karedeki güncellemesi (ms).</summary>
     public double LastRigidMs { get; private set; }
+    /// <summary>Seyrek parçaların son karedeki güncellemesi (kontrol noktaları + D1 köşe yazımı; ms).</summary>
+    public double LastSparseMs { get; private set; }
+    /// <summary>Son karede D1'in yeniden yüklediği mesh sayısı.</summary>
+    public int LastCpuUploads { get; private set; }
+    /// <summary>Yalnız ölçüm: temas sıkıştırmasını asset'e yazmadan açar ya da kapatır (null = asset).</summary>
+    public bool? CompressionOverride { get; set; }
+
+    /// <summary>Yalnız ölçüm ve test: kaynak mesh başına seyrek bağ önbelleğini boşaltır (ilk toplama maliyeti için).</summary>
+    public static void ClearSparseCache()
+    {
+        foreach (ToppingSparseBinding b in sparseCache.Values) b.Release();
+        sparseCache.Clear();
+    }
+
+    /// <summary>İsteğe bağlı ısınma: verilen prefab'lardaki mesh'lerin seyrek bağını önceden kurar (toplama anı maliyetini düşürür).</summary>
+    public static void PrewarmSparse(IEnumerable<GameObject> prefabs, int controls, bool gpu)
+    {
+        foreach (GameObject go in prefabs)
+        {
+            if (go == null) continue;
+            foreach (MeshFilter mf in go.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null || !mf.sharedMesh.isReadable) continue;
+                ToppingSparseBinding b = Binding(mf.sharedMesh, controls);
+                if (gpu) b.GpuMesh(mf.sharedMesh);
+            }
+        }
+    }
+
+    static ToppingSparseBinding Binding(Mesh source, int controls)
+    {
+        if (!sparseCache.TryGetValue(source, out ToppingSparseBinding b) || b.ControlCount != Mathf.Clamp(controls, 1, Mathf.Min(ToppingSparseBinding.MaxControls, source.vertexCount)))
+        {
+            b?.Release();
+            b = new ToppingSparseBinding(source.vertices, controls);
+            sparseCache[source] = b;
+        }
+        return b;
+    }
 
     public void Bind(ToppingR1Set r1)
     {
@@ -95,7 +160,33 @@ public class ChallengeR1Toppings : MonoBehaviour
         if (TryGetComponent(out TemariToppings toppings)) toppings.ShowOnCollect = false;
     }
 
-    void Start() => Subscribe();
+    void Start()
+    {
+        Subscribe();
+        Prewarm();
+    }
+
+    /// <summary>Son ön ısıtmanın süresi (ms; arena yüklenirken). Bağlar statik önbellekte kalır: Retry'da yeniden kurulmaz.</summary>
+    public double LastPrewarmMs { get; private set; }
+
+    /// <summary>
+    /// Seyrek modlarda (D1, D2) bütün varyant ve birleşim prefab'larının mesh bağlarını arena yüklenirken kurar;
+    /// böylece ilk toplamada bağ kurulmaz (takılma olmaz). Kaynak mesh'ler değişmez.
+    /// </summary>
+    public void Prewarm()
+    {
+        if (set == null) return;
+        ToppingDeformMode mode = Mode;
+        if (mode != ToppingDeformMode.SparseCpu && mode != ToppingDeformMode.SparseGpu) return;
+        var prefabs = new HashSet<GameObject>();
+        foreach (ToppingR1Entry e in set.entries)
+            if (e != null && e.variants != null) foreach (GameObject g in e.variants) if (g != null) prefabs.Add(g);
+        foreach (ToppingR1Join j in set.joins) if (j != null && j.prefab != null) prefabs.Add(j.prefab);
+        watch.Restart();
+        PrewarmSparse(prefabs, set.controlPoints, mode == ToppingDeformMode.SparseGpu);
+        watch.Stop();
+        LastPrewarmMs = watch.Elapsed.TotalMilliseconds;
+    }
 
     void Subscribe()
     {
@@ -253,6 +344,11 @@ public class ChallengeR1Toppings : MonoBehaviour
             if (mf.sharedMesh == null) continue;
             var p = new Piece { filter = mf, tr = mf.transform, restLocalPos = mf.transform.localPosition, restLocalRot = mf.transform.localRotation };
             p.halfAngle = HalfAngle(mf);
+            p.renderer = mf.GetComponent<Renderer>();
+            if (mode == ToppingDeformMode.SparseCpu || mode == ToppingDeformMode.SparseGpu)
+            {
+                if (SetupSparse(p, mode == ToppingDeformMode.SparseGpu)) { s.pieces.Add(p); continue; }
+            }
             p.perVertex = mode == ToppingDeformMode.PerVertex ||
                           (mode == ToppingDeformMode.Hybrid && ((ribbon && set.hybridRibbonsPerVertex) || p.halfAngle > set.hybridPerVertexDegrees));
             s.pieces.Add(p);
@@ -273,7 +369,10 @@ public class ChallengeR1Toppings : MonoBehaviour
     void Hide(Shown s)
     {
         foreach (Piece p in s.pieces)
+        {
             if (p.registered && softBody != null) softBody.Unregister(p.filter);
+            if (p.dynamicMesh != null) Destroy(p.dynamicMesh);
+        }
         Destroy(s.root);
         shown.Remove(s.key);
         shownList.Remove(s);
@@ -299,6 +398,23 @@ public class ChallengeR1Toppings : MonoBehaviour
         if (softBody == null || !softBody.IsInitialized) return;
         foreach (Piece p in s.pieces)
         {
+            if (p.sparse)
+            {
+                if (p.bound || !softBody.LatticeReady) continue;
+                int kk = TemariSoftBody.LatticeSkinK, mc = p.binding.ControlCount;
+                p.cIdx = new int[mc * kk];
+                p.cW = new float[mc * kk];
+                Matrix4x4 toBallSparse = transform.worldToLocalMatrix * p.tr.localToWorldMatrix;
+                for (int ci = 0; ci < mc; ci++) softBody.BindLatticePoint(toBallSparse.MultiplyPoint3x4(p.binding.controls[ci]), p.cIdx, p.cW, ci);
+                p.lastWorld = new Vector3[mc];
+                p.thick = new float[mc];
+                Vector3 cw0 = transform.position + softBody.VisualOffset;
+                float rr = riceRadiusDish * dish.lossyScale.x;
+                Matrix4x4 l2wS = p.tr.localToWorldMatrix;
+                for (int ci = 0; ci < mc; ci++) p.thick[ci] = Mathf.Max(0f, (l2wS.MultiplyPoint3x4(p.binding.controls[ci]) - cw0).magnitude - rr);
+                p.bound = true;
+                continue;
+            }
             if (p.perVertex)
             {
                 if (!p.registered) p.registered = softBody.Register(p.filter);
@@ -349,10 +465,168 @@ public class ChallengeR1Toppings : MonoBehaviour
         foreach (Shown s in shownList)
         {
             BindPending(s);
-            foreach (Piece p in s.pieces) if (p.bound) UpdateRigid(p);
+            foreach (Piece p in s.pieces) if (p.bound && !p.sparse) UpdateRigid(p);
         }
         watch.Stop();
         LastRigidMs = watch.Elapsed.TotalMilliseconds;
+        watch.Restart();
+        UpdateSparseAll();
+        watch.Stop();
+        LastSparseMs = watch.Elapsed.TotalMilliseconds;
+    }
+
+    // ------------------------------------------------------------------ seyrek kontrol noktaları (D1, D2)
+
+    bool SetupSparse(Piece p, bool gpu)
+    {
+        Mesh src = p.filter.sharedMesh;
+        if (!src.isReadable || p.renderer == null) return false;
+        p.sparse = true;
+        p.gpu = gpu;
+        p.binding = Binding(src, set.controlPoints);
+        if (gpu)
+        {
+            p.renderer.GetSharedMaterials(matBuf);
+            for (int i = 0; i < matBuf.Count; i++)
+            {
+                Material dm = set.DeformMaterial(matBuf[i]);
+                if (dm == null) { Debug.LogWarning("ChallengeR1Toppings: '" + (matBuf[i] != null ? matBuf[i].name : "?") + "' için deform materyali yok (Import R1 Package).", this); p.sparse = false; return false; }
+                matBuf[i] = dm;
+            }
+            p.renderer.sharedMaterials = matBuf.ToArray();
+            p.filter.sharedMesh = p.binding.GpuMesh(src);
+            p.block = new MaterialPropertyBlock();
+            System.Array.Clear(p.ctrl, 0, p.ctrl.Length);
+            p.block.SetVectorArray(CtrlId, p.ctrl);
+            p.renderer.SetPropertyBlock(p.block);
+        }
+        else
+        {
+            p.dynamicMesh = Instantiate(src);
+            p.dynamicMesh.name = src.name + " (Sparse CPU)";
+            p.dynamicMesh.MarkDynamic();
+            Bounds b = src.bounds;
+            b.Expand(b.size.magnitude * 0.35f);
+            p.dynamicMesh.bounds = b;
+            p.dynamicVerts = new Vector3[p.binding.rest.Length];
+            p.filter.sharedMesh = p.dynamicMesh;
+        }
+        return true;
+    }
+
+    void UpdateSparseAll()
+    {
+        LastCpuUploads = 0;
+        if (softBody == null || !softBody.LatticeReady) return;
+        planeCount = 0;
+        if (CompressionOverride ?? set.contactCompression)
+        {
+            int n = Mathf.Min(planeP.Length, softBody.LatticeContactCount);
+            for (int i = 0; i < n; i++) softBody.GetLatticeContact(i, out planeP[i], out planeN[i]);
+            planeCount = n;
+        }
+        planeBand = Mathf.Max(1e-4f, set.contactBand * softBody.VisualRadius);
+        ballCentre = transform.position + softBody.VisualOffset;
+        riceRadiusWorld = riceRadiusDish * dish.lossyScale.x;
+        keepNow = Mathf.Clamp01(KeepThicknessOverride ?? set.contactKeepThickness);
+        // D2: sıkıştırma köşe başına shader'da (en fazla iki düzlem: en dik zemin ve ilk duvar).
+        int gpuPlanes = Mathf.Min(2, planeCount);
+        Shader.SetGlobalVector(ContactParamsId, new Vector4(planeBand, keepNow, gpuPlanes, 0f));
+        Shader.SetGlobalVector(BallId, new Vector4(ballCentre.x, ballCentre.y, ballCentre.z, riceRadiusWorld));
+        if (gpuPlanes > 0) Shader.SetGlobalVector(PlaneId0, new Vector4(planeN[0].x, planeN[0].y, planeN[0].z, Vector3.Dot(planeN[0], planeP[0])));
+        if (gpuPlanes > 1) Shader.SetGlobalVector(PlaneId1, new Vector4(planeN[1].x, planeN[1].y, planeN[1].z, Vector3.Dot(planeN[1], planeP[1])));
+        foreach (Shown s in shownList)
+            foreach (Piece p in s.pieces)
+                if (p.sparse && p.bound) UpdateSparse(p);
+    }
+
+    void UpdateSparse(Piece p)
+    {
+        Matrix4x4 l2w = p.tr.localToWorldMatrix, w2l = p.tr.worldToLocalMatrix;
+        int m = p.binding.ControlCount;
+        float moved = 0f;
+        for (int c = 0; c < m; c++)
+        {
+            Vector3 rw = l2w.MultiplyPoint3x4(p.binding.controls[c]);
+            Vector3 pw = rw + softBody.LatticeDisplacement(p.cIdx, p.cW, c);
+            if (!p.gpu) pw = CompressPoint(pw, p.thick[c], Mathf.Min(planeCount, 8));
+            Vector3 dw = pw - rw;
+            moved = Mathf.Max(moved, (dw - p.lastWorld[c]).sqrMagnitude);
+            p.lastWorld[c] = dw;
+            p.ctrl[c] = w2l.MultiplyVector(dw);
+        }
+        if (p.gpu)
+        {
+            p.block.SetVectorArray(CtrlId, p.ctrl);
+            p.renderer.SetPropertyBlock(p.block);
+            return;
+        }
+        float th = set.cpuUpdateThreshold;
+        if (!p.cpuDirty && moved <= th * th) return;
+        p.cpuDirty = false;
+        p.binding.Evaluate(p.ctrl, p.dynamicVerts);
+        p.dynamicMesh.SetVertices(p.dynamicVerts);
+        LastCpuUploads++;
+    }
+
+    /// <summary>
+    /// Temas sıkıştırması (yalnız görsel): düzlemden yükseklik g, bant b içinde üstel olarak sıkıştırılır
+    /// (g' = b·e^((g−b)/b)); ama nokta pirinç yüzeyine kalınlığının keep oranından fazla yaklaşamaz
+    /// (g' ≥ taban). İki eşleme de g'de tekdüze olduğundan alttaki katman alttada kalır; topping pirince girmez.
+    /// </summary>
+    Vector3 CompressPoint(Vector3 pw, float thick, int planes)
+    {
+        if (planes == 0) return pw;
+        float keep = keepNow;
+        Vector3 dir = pw - ballCentre;
+        float len = dir.magnitude;
+        if (len < 1e-6f) return pw;
+        dir /= len;
+        Vector3 rice = pw - dir * thick;   // altındaki pirinç yüzeyi (yaklaşık)
+        for (int i = 0; i < planes; i++)
+        {
+            Vector3 n = planeN[i];
+            float g = Vector3.Dot(pw - planeP[i], n);
+            if (g >= planeBand) continue;
+            float target = planeBand * Mathf.Exp((g - planeBand) / planeBand);
+            // Taban: pirinç noktasından düzlem yönünde en fazla keep·kalınlık aşağıda.
+            float down = Mathf.Max(0f, -Vector3.Dot(dir, n));
+            float floor = Mathf.Max(Vector3.Dot(rice - planeP[i], n), 0f) - keep * thick * down;   // pirinç de düzlemin altına inmez
+            float gNew = Mathf.Max(g, Mathf.Min(target, Mathf.Max(floor, g)));
+            if (gNew > g) pw += n * (gNew - g);
+        }
+        return pw;
+    }
+
+    /// <summary>Yalnız ölçüm: parçanın görünen köşeleri (mesh uzayı). D2'de shader'ın hesabı CPU'da tekrarlanır.</summary>
+    public void ReadDeformed(Piece p, List<Vector3> into)
+    {
+        if (p.sparse && p.gpu)
+        {
+            var buf = new Vector3[p.binding.rest.Length];
+            p.binding.Evaluate(p.ctrl, buf);
+            int gp = Mathf.Min(2, planeCount);
+            if (gp > 0)
+            {
+                Matrix4x4 l2w = p.tr.localToWorldMatrix, w2l = p.tr.worldToLocalMatrix;
+                for (int i = 0; i < buf.Length; i++)
+                {
+                    float thick = Mathf.Max(0f, (l2w.MultiplyPoint3x4(p.binding.rest[i]) - ballCentre).magnitude - riceRadiusWorld);
+                    buf[i] = w2l.MultiplyPoint3x4(CompressPoint(l2w.MultiplyPoint3x4(buf[i]), thick, gp));
+                }
+            }
+            into.Clear();
+            into.AddRange(buf);
+            return;
+        }
+        p.filter.sharedMesh.GetVertices(into);
+    }
+
+    /// <summary>Yalnız ölçüm: seyrek parçaları bir kez günceller (süre ölçümü; D1 her seferinde yazar).</summary>
+    public void UpdateSparseOnce(bool forceCpu)
+    {
+        if (forceCpu) foreach (Shown s in shownList) foreach (Piece p in s.pieces) p.cpuDirty = true;
+        UpdateSparseAll();
     }
 
     /// <summary>Katı parça: bağ noktalarının kafes kaymasından öteleme ve dönüş (yalnız ölçek yok).</summary>
@@ -376,6 +650,6 @@ public class ChallengeR1Toppings : MonoBehaviour
     /// <summary>Yalnız ölçüm: katı parçaları bir kez günceller (süre ölçümü için).</summary>
     public void UpdateRigidOnce()
     {
-        foreach (Shown s in shownList) foreach (Piece p in s.pieces) if (p.bound) UpdateRigid(p);
+        foreach (Shown s in shownList) foreach (Piece p in s.pieces) if (p.bound && !p.sparse) UpdateRigid(p);
     }
 }

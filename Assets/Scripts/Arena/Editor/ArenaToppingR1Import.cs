@@ -129,12 +129,54 @@ public static class ArenaToppingR1Import
             tj.members = JoinMembers(j.id);
             tj.prefab = BuildPrefab(j, null);
         }
+        BuildDeformMaterials(set, mats.Values);
         set.entries.Sort((x, y) => string.CompareOrdinal(x.key, y.key));
         set.joins.Sort((x, y) => string.CompareOrdinal(x.key, y.key));
         EditorUtility.SetDirty(set);
         AssetDatabase.SaveAssets();
         log.AppendLine($"  {set.entries.Count} malzeme, {set.joins.Count} birleşik kök → {SetPath}");
         return log.ToString();
+    }
+
+    public const string DeformShaderName = "Temari/ToppingDeform";
+
+    [MenuItem("Temari/SE417/Toppings/Rebuild R1 Deform Materials")]
+    static void MenuDeform()
+    {
+        var set = AssetDatabase.LoadAssetAtPath<ToppingR1Set>(SetPath);
+        if (set == null) { Debug.LogWarning("R1 set yok: önce Import R1 Package."); return; }
+        var mats = AssetDatabase.FindAssets("t:Material", new[] { Root + "/Materials" })
+            .Select(g => AssetDatabase.GUIDToAssetPath(g)).Where(pth => !pth.Contains("/Deform/"))
+            .Select(pth => AssetDatabase.LoadAssetAtPath<Material>(pth)).ToList();
+        BuildDeformMaterials(set, mats);
+        EditorUtility.SetDirty(set);
+        AssetDatabase.SaveAssets();
+        Debug.Log("R1 deform materyalleri: " + set.deformMaterials.Length);
+    }
+
+    /// <summary>Seçenek D2: her R1 materyalinin Temari/ToppingDeform kopyası (aynı haritalar ve anahtar kelimeler).</summary>
+    public static void BuildDeformMaterials(ToppingR1Set set, IEnumerable<Material> sources)
+    {
+        Shader shader = Shader.Find(DeformShaderName);
+        if (shader == null) { Debug.LogWarning("R1 import: " + DeformShaderName + " bulunamadı."); return; }
+        EnsureFolder(Root + "/Materials/Deform");
+        var src = sources.Where(m => m != null).OrderBy(m => m.name, StringComparer.Ordinal).ToList();
+        var dst = new List<Material>();
+        foreach (Material s in src)
+        {
+            string path = Root + "/Materials/Deform/" + Safe(s.name) + "_Deform.mat";
+            var d = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (d == null) { d = new Material(shader); AssetDatabase.CreateAsset(d, path); }
+            d.shader = shader;
+            d.CopyPropertiesFromMaterial(s);
+            d.shaderKeywords = s.shaderKeywords;
+            d.globalIlluminationFlags = s.globalIlluminationFlags;
+            d.enableInstancing = false;
+            EditorUtility.SetDirty(d);
+            dst.Add(d);
+        }
+        set.deformSourceMaterials = src.ToArray();
+        set.deformMaterials = dst.ToArray();
     }
 
     static string[] JoinMembers(string id)

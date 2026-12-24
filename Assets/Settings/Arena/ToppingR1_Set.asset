@@ -189,6 +189,55 @@ MonoBehaviour:
   variantIndex: 0
   riceRadiusPercentile: 0.99
   radiusScale: 1
-  deformMode: 0
+  deformMode: 4
   hybridPerVertexDegrees: 60
   hybridRibbonsPerVertex: 1
+  controlPoints: 32
+  cpuUpdateThreshold: 0.0002
+  deformSourceMaterials:
+  - {fileID: 2100000, guid: 913c1cbd5ac743c46a91c27162743ea6, type: 2}
+  - {fileID: 2100000, guid: 7b1d79a03a145d04d982717921396f32, type: 2}
+  - {fileID: 2100000, guid: 7220e01ba49f6e649a9d27591f9a1625, type: 2}
+  - {fileID: 2100000, guid: 7a0b317c1b8000c44a1d2ee5b63d1864, type: 2}
+  - {fileID: 2100000, guid: 7c8a56b7e22ba20499b0c55b14ba9e16, type: 2}
+  - {fileID: 2100000, guid: 8d76055fe247eb249a86de8721d662c0, type: 2}
+  - {fileID: 2100000, guid: 811ce9789e52ecf40a68aba3a769713f, type: 2}
+  - {fileID: 2100000, guid: 9aea6ff4fd8da2e47aada4a579548d72, type: 2}
+  - {fileID: 2100000, guid: c4d0a8edc43546a4398a2d6c906bc32e, type: 2}
+  - {fileID: 2100000, guid: 07e619b8841314642aafd4ad26535b79, type: 2}
+  - {fileID: 2100000, guid: b1db34ffbd88c9e429eb96721df441ce, type: 2}
+  - {fileID: 2100000, guid: cd10276adba18a647a24f0e7e4aee5cb, type: 2}
+  - {fileID: 2100000, guid: 1f257567db2d23e40aeb9af3afdda2ee, type: 2}
+  - {fileID: 2100000, guid: f62f0ab4b1846d544ba0d51848fc7ec0, type: 2}
+  - {fileID: 2100000, guid: 90755c8803fb7a740904f91654455b3c, type: 2}
+  - {fileID: 2100000, guid: b89f95d1572f1d240892bcdbe6e2e47a, type: 2}
+  - {fileID: 2100000, guid: 20403be495304e143923e20003b31982, type: 2}
+  - {fileID: 2100000, guid: fcb2fe1e8ec8452489329549fa7fe409, type: 2}
+  - {fileID: 2100000, guid: 9251bd7117f29944f83193ce028d9da5, type: 2}
+  - {fileID: 2100000, guid: 16d11864035cc094fbf2ffa30265d13f, type: 2}
+  - {fileID: 2100000, guid: 1b3dc2c368479a24da765f6aadc6b95d, type: 2}
+  deformMaterials:
+  - {fileID: 2100000, guid: c61551cef366ede41b54ccb4913db75a, type: 2}
+  - {fileID: 2100000, guid: de1658027eaeb80498288bfd7e7df6d5, type: 2}
+  - {fileID: 2100000, guid: 6242de8af35364743ac82e94739bd859, type: 2}
+  - {fileID: 2100000, guid: 5480cc9f2d4359f468bf9431d1dd82d2, type: 2}
+  - {fileID: 2100000, guid: 1c1c9fc9ae218fb4385e15bf92bbc542, type: 2}
+  - {fileID: 2100000, guid: 9227c530379f934489ffe56bddbe93f2, type: 2}
+  - {fileID: 2100000, guid: 9f0ede86e61f22348ad304b4a2e77f7c, type: 2}
+  - {fileID: 2100000, guid: c241953cbebe1f349b703812e3ef5e59, type: 2}
+  - {fileID: 2100000, guid: 26c52a1a62251f24ab78fc96c46ab79d, type: 2}
+  - {fileID: 2100000, guid: 9f00995cf0c160f4cb7e316d8017e562, type: 2}
+  - {fileID: 2100000, guid: 42ea9c2580e44e842a60e58c79ecbc4d, type: 2}
+  - {fileID: 2100000, guid: 3af42537bb52e84418e4563bdc6e2520, type: 2}
+  - {fileID: 2100000, guid: 47b0485551326444a9e0f9a881f17bfc, type: 2}
+  - {fileID: 2100000, guid: 1cfa2164640c0ec4ba0a3629cd5b79c8, type: 2}
+  - {fileID: 2100000, guid: 9dc0ef3502ee73f41a69107963f95127, type: 2}
+  - {fileID: 2100000, guid: 8d9c2d0813eda374882b7393e70eda67, type: 2}
+  - {fileID: 2100000, guid: 553b1e71f0196ee44964bf757fd912f5, type: 2}
+  - {fileID: 2100000, guid: b3556bd1adbecc54dabfba21b8586ce6, type: 2}
+  - {fileID: 2100000, guid: 67979be1ba5588045838de0e1a9fbe9e, type: 2}
+  - {fileID: 2100000, guid: 1a121290835bfa54aa00040e4a17f219, type: 2}
+  - {fileID: 2100000, guid: 24dd82ec496bc934c98055e2daf271c7, type: 2}
+  contactCompression: 1
+  contactBand: 0.04
+  contactKeepThickness: 0.15

@@ -6,11 +6,15 @@ using UnityEngine;
 public enum ToppingR1Layer { Main, Underlay, Garnish, Ribbon }
 
 /// <summary>
-/// R1 parçalarının pirinç kafesine bağlanma yolu (Aşama 3 karşılaştırması; mimari henüz seçilmedi).
+/// R1 parçalarının pirinç kafesine bağlanma yolu. Onaylanan mimari (2026-12-24): SparseGpu (D2) + temas sıkıştırması.
+/// Diğer yollar Aşama 3 karşılaştırmasından kalır (yalnız ölçüm ve geri dönüş için).
 /// PerVertex (A): her köşe TemariSoftBody'de deforme edilir. PerPiece (B): her parça katı kalır, kafesteki üç bağ noktasına
 /// göre taşınır ve döndürülür. Hybrid (C): geniş açılı parçalar ve şeritler köşe başına, küçük parçalar katı.
+/// SparseCpu (D1) / SparseGpu (D2): parça başına en fazla 64 kontrol noktası kafese bağlanır; her köşe en yakın 4 kontrol
+/// noktasından ağırlıklandırılır (bağ kaynak mesh başına bir kez kurulur). D1 enterpolasyonu CPU'da, D2 vertex shader'da yapar.
+/// Yeni değerler yalnız sona eklenir (asset'lerde tamsayı olarak saklanır).
 /// </summary>
-public enum ToppingDeformMode { PerVertex, PerPiece, Hybrid }
+public enum ToppingDeformMode { PerVertex, PerPiece, Hybrid, SparseCpu, SparseGpu }
 
 [Serializable]
 public class ToppingR1Entry
@@ -59,12 +63,38 @@ public class ToppingR1Set : ScriptableObject
     [Tooltip("Ölçülen pirinç yarıçapına çarpan (kompozisyonun pirince oturuşu bununla ayarlanır).")]
     [Range(0.8f, 1.3f)] public float radiusScale = 1f;
 
-    [Header("Deformasyon (karşılaştırma)")]
-    public ToppingDeformMode deformMode = ToppingDeformMode.PerVertex;
+    [Header("Deformasyon")]
+    [Tooltip("Onaylı: SparseGpu (D2). Deform materyali yoksa parça katı yola düşer ve Console'a uyarı yazılır.")]
+    public ToppingDeformMode deformMode = ToppingDeformMode.SparseGpu;
     [Tooltip("Hybrid: parçanın merkezinden açısal yarı genişliği bunu aşarsa köşe başına deforme edilir (derece).")]
     [Range(5f, 90f)] public float hybridPerVertexDegrees = 60f;
     [Tooltip("Hybrid: şerit katmanı her zaman köşe başına.")]
     public bool hybridRibbonsPerVertex = true;
+
+    [Header("Seyrek kontrol noktaları (D1, D2)")]
+    [Tooltip("Parça başına kontrol noktası (en fazla 64; shader dizisi). Az köşeli parçalarda köşe sayısıyla sınırlıdır.")]
+    [Range(4, 64)] public int controlPoints = 32;
+    [Tooltip("D1: kontrol noktaları bundan az kıpırdadıysa (m, dünya) mesh yeniden yüklenmez.")]
+    [Min(0f)] public float cpuUpdateThreshold = 0.0002f;
+    [Tooltip("D2: R1 materyallerinin Temari/ToppingDeform kopyaları (Import R1 Package kurar; build'e shader varyantlarını taşır).")]
+    public Material[] deformSourceMaterials = new Material[0];
+    public Material[] deformMaterials = new Material[0];
+
+    [Header("Temas sıkıştırması (D1, D2; yalnız görsel)")]
+    [Tooltip("Zemine ya da duvara yaklaşan kontrol noktaları temas düzleminin üstünde yumuşakça sıkıştırılır. Fizik ve collider değişmez.")]
+    public bool contactCompression = true;
+    [Tooltip("Sıkıştırma bandı (görsel yarıçap oranı): düzleme bundan yakın noktalar banda üstel olarak sıkıştırılır.")]
+    [Range(0.005f, 0.2f)] public float contactBand = 0.04f;
+    [Tooltip("Sıkışan topping kalınlığının korunan oranı: nokta pirinç yüzeyine bundan fazla yaklaşmaz (pirince girmez, katman sırası korunur).")]
+    [Range(0f, 1f)] public float contactKeepThickness = 0.15f;
+
+    public Material DeformMaterial(Material source)
+    {
+        if (source == null || deformSourceMaterials == null || deformMaterials == null) return null;
+        for (int i = 0; i < deformSourceMaterials.Length && i < deformMaterials.Length; i++)
+            if (deformSourceMaterials[i] == source) return deformMaterials[i];
+        return null;
+    }
 
     public ToppingR1Entry Find(Ingredient ingredient)
     {
