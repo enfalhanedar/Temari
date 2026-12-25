@@ -89,6 +89,8 @@ MonoBehaviour:
   settings: {fileID: 11400000, guid: ba8ad28a432702f4bb920c6a2a39a6cf, type: 2}
   glowMaterial: {fileID: 2100000, guid: f5cc0c8f1ace0274f81263802f805fd5, type: 2}
   scaleModel: 1
+  showGroundRing: 1
+  showLight: 1
 --- !u!1001 &7247366393228380642
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -137,6 +139,18 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -3409364383524797745, guid: 2dad9e30d2973a04b9abacc5d66b6488, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: 4a7a2d486b0320d4daed41c7d3b5add0, type: 2}
+    - target: {fileID: 264294290930556898, guid: 2dad9e30d2973a04b9abacc5d66b6488, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: 279f8c6eb79a26240a1505fae68f8823, type: 2}
+    - target: {fileID: 264294290930556898, guid: 2dad9e30d2973a04b9abacc5d66b6488, type: 3}
+      propertyPath: m_Materials.Array.data[1]
+      value: 
+      objectReference: {fileID: 2100000, guid: 514759603daec8e4391a4588186961c1, type: 2}
     - target: {fileID: 919132149155446097, guid: 2dad9e30d2973a04b9abacc5d66b6488, type: 3}
       propertyPath: m_Name
       value: Visual

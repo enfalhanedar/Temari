@@ -44,7 +44,6 @@ MonoBehaviour:
   splatSeconds: 6
   splatSize: 5
   targetSplatScale: 0.6
-  splatSettleSeconds: 0.35
   maxSplats: 10
   clingSize: 3.4
   clingThickness: 0.3
@@ -57,7 +56,7 @@ MonoBehaviour:
   puddleSlowLinger: 0.4
   glueWindow: 2.5
   glueSeconds: 1.5
-  riceMaterial: {fileID: 2100000, guid: 98c7e0cc6de8f6f49932eab15af66450, type: 2}
+  riceMaterial: {fileID: 2100000, guid: 6e3edd39f56f9d94cb37c733274db1be, type: 2}
   aimLineMaterial: {fileID: 2100000, guid: 1becb69794f7ae648874378695f2be0e, type: 2}
   aimRingMaterial: {fileID: 2100000, guid: aab316e5fa9f11d458c9d3b9d5d72b6d, type: 2}
   aimColor: {r: 0.9098039, g: 0.78431374, b: 1, a: 0.9}

@@ -173,6 +173,7 @@ public static class ArenaToppingR1Import
             d.shaderKeywords = s.shaderKeywords;
             d.globalIlluminationFlags = s.globalIlluminationFlags;
             d.enableInstancing = false;
+            SoftCartoonSetupTool.Convert(d);
             EditorUtility.SetDirty(d);
             dst.Add(d);
         }

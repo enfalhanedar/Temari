@@ -15673,6 +15673,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   riceBall: {fileID: 11400000, guid: d3e52c520f1e5ae458bbcc448a74f694, type: 2}
+  aerialAbilities: {fileID: 0}
 --- !u!54 &920026407
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -25584,6 +25585,10 @@ PrefabInstance:
       propertyPath: m_LocalScale.z
       value: 1.2734941
       objectReference: {fileID: 0}
+    - target: {fileID: -7521700699775566868, guid: f47a1af6da52aec459e8b110fd7ceafd, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: 96ba8201a5a9be446ae27242a2e1b79b, type: 2}
     - target: {fileID: -4628939896373237464, guid: f47a1af6da52aec459e8b110fd7ceafd, type: 3}
       propertyPath: m_IsActive
       value: 0
@@ -25596,6 +25601,10 @@ PrefabInstance:
       propertyPath: m_LocalScale.z
       value: 1.273494
       objectReference: {fileID: 0}
+    - target: {fileID: 591621191865895771, guid: f47a1af6da52aec459e8b110fd7ceafd, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: 96ba8201a5a9be446ae27242a2e1b79b, type: 2}
     - target: {fileID: 919132149155446097, guid: f47a1af6da52aec459e8b110fd7ceafd, type: 3}
       propertyPath: m_Name
       value: Level01_Kitchen_Gameplay
