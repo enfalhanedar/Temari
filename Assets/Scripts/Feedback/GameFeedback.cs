@@ -28,6 +28,7 @@ public class GameFeedback : MonoBehaviour
         if (order != null)
         {
             order.IngredientCollected += OnCollected;
+            order.IngredientRepeated += OnCollected;     // aynı malzemenin sonraki toplanışları (Challenge)
             order.OrderCompleted += OnCompleted;
             order.OrderDelivered += OnDelivered;
         }
@@ -39,6 +40,7 @@ public class GameFeedback : MonoBehaviour
         if (order != null)
         {
             order.IngredientCollected -= OnCollected;
+            order.IngredientRepeated -= OnCollected;
             order.OrderCompleted -= OnCompleted;
             order.OrderDelivered -= OnDelivered;
         }

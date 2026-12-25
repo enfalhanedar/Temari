@@ -121,7 +121,11 @@ public class DokukinokoReactor : MonoBehaviour
         float dt = Mathf.Min(Time.deltaTime, 1f / 30f);   // oyun duraklayınca durur
         if (dt <= 0f || settings == null) return;
         if (sporeCooldown > 0f) sporeCooldown -= dt;
-        if (TouchingCluster()) Poison();
+        if (TouchingCluster())
+        {
+            Poison();
+            if (settings.muffleHearing) ArenaHearingMuffle.Trigger(settings);
+        }
 
         Vector2 targetBend = Vector2.zero;
         float targetSquash = 0f;

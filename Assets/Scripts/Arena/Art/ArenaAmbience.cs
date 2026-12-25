@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -6,6 +7,10 @@ using UnityEngine;
 public class ArenaAmbience : MonoBehaviour
 {
     public ArenaAmbienceSet set;
+
+    readonly List<AudioSource> sources = new List<AudioSource>();
+    readonly List<float> volumes = new List<float>();
+    float appliedGain = 1f;
 
     void Start()
     {
@@ -26,6 +31,17 @@ public class ArenaAmbience : MonoBehaviour
             src.rolloffMode = AudioRolloffMode.Linear;
             src.playOnAwake = false;
             src.Play();
+            sources.Add(src);
+            volumes.Add(l.volume);
         }
+    }
+
+    /// <summary>Önemli bir ses (ör. malzeme toplama) çalarken ortam sesleri de kısılır.</summary>
+    void Update()
+    {
+        float gain = FeedbackPlayer.DuckGain;
+        if (gain == appliedGain) return;
+        appliedGain = gain;
+        for (int i = 0; i < sources.Count; i++) sources[i].volume = volumes[i] * gain;
     }
 }

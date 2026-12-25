@@ -549,7 +549,7 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - `V16_Live_20261221b.json` exclude listesine `.001` ve `.002` eklendi; Apply Blender Edits eskileri geri getirmez. Değişiklik Blender'a çekilince kaldırılır. Blender değişmedi, senkron çalıştırılmadı. Policy git dışındadır; yedek `../Blender/backups/SE417_policy_before_west_quay_20261225/`.
     - Kopyalar `West quay.003`'ün mesh'ini paylaşır: `.003`'ün Blender'daki geometrisi değişip senkronlanırsa kopyalar da değişir.
     - Arena NavMesh yeniden bake edildi (6113 üçgen); Validate EŞDEĞER, 18/18, 36 rota aynı.
-  - **2026-12-25 son düzeltmeler: ses, yapraklar, sis, collider (commit bekliyor; elle oyun testi bekliyor).** Yedek `../Blender/backups/Unity_before_final_fixes_20261225_181742/`.
+  - **2026-12-25 son düzeltmeler: ses, yapraklar, sis, collider (commit `50cb009`, push yok; elle oyun testi bekliyor).** Yedek `../Blender/backups/Unity_before_final_fixes_20261225_181742/`.
     - Menü müziği ve tıklama sesi ortak prefab'lardadır (`Prefabs/UI/MenuMusic`, `UI_ClickPlayer`); iki menü sahnesinde de var. Ses değişikliği prefab'da yapılır. MainMenu müziği Adventure'da pause'da da çalar.
     - Yuvarlanma sesi neredeyse sessiz `roll.wav` yerine `Roll_Loop.wav`, üst düzey 0.35 (geçici, kulakla ayarlanacak).
     - Arena yaprakları: 32 üçgenli `Leaf_Petal_*_Low` mesh'leri (yalnız arena, sahne override'ı) ve 21 çift `_LOD1` yayıcısı kapalı. Yaprak maliyeti Medium'da ~6 → ~0,5 ms (editör). Level01/Level02 mesh'leri aynı.
@@ -557,6 +557,13 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - `FX_WaterfallMist` alt şelalenin dibine geri kondu (`SE417_ManualDressing` altında).
     - Görseli olmayan 3 `BambooGrove_31_TrunkCOL*` collider'ı kapatıldı ve senkron policy'sinde exclude edildi. NavMesh yeniden bake edildi (6114 üçgen, EŞDEĞER, 18/18).
     - `.DS_Store` repodan kaldırıldı ve `.gitignore`'a eklendi.
+  - **2026-12-25 ses geri bildirimi ve ağaç collider'ları (yerel commit, push yok; değerler geçici, elle dinleme bekliyor).**
+    - Aynı malzemenin sonraki toplanışlarında ses yoktu: `GameFeedback` artık `OrderManager.IngredientRepeated`'i de dinler (Adventure'da bu olay oluşmaz).
+    - `FeedbackCue.duck` (varsayılan 0): önemli ses çalarken öteki sesler, döngüler ve arena ortamı kısılır. Yalnız arenada toplama seslerinde 0.6; toplama ve mochi sesleri 2D.
+    - Suda yuvarlanma sesi susar (`TemariFeedback.RollMuted`), su sesi `riverLoop` olarak çalar; eskiden giriş ve çıkışta 30 s'lik klip tek seferlik çalınıyordu. Yuvarlanma üst düzeyi 0.12.
+    - Dokukinoko teması sesi geçici kısar ve boğar (`ArenaHearingMuffle`, değerler `ArenaInteractiveProps` › muffle*); AudioListener.volume değişmez. Bileşen açık kalır, kapatılmaz: AudioListener'daki `OnAudioFilterRead` bileşeni kapatılınca Unity son ses tamponunu tekrarlar (cızırtı).
+    - Ağaç gövdeleri: `SakuraFar_25_TrunkCOL` taşınmış ağacına hizalandı (eski yeri N4 Nori yanında görünmez engeldi), `SakuraFar_25 (1)` için collider eklendi, ağacı olmayan `SakuraFar_27_TrunkCOL` kapatıldı, `P3_Weeping_05__CliffTop_COL` hizalandı; policy'de exclude. Kin-Temari ağacın içinden arkasına (67.7, 1.4, −73.8) taşındı. NavMesh yeniden bake edildi.
+    - `BambooGrove_30` ve `_31` (gövde collider'larıyla) kullanıcı tarafından bilerek silindi; geri eklenmez, policy'de exclude.
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,

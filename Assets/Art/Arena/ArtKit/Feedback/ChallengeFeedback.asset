@@ -18,6 +18,7 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 0}
     effectLifetime: 3
   airDash:
@@ -26,6 +27,7 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 0}
     effectLifetime: 3
   airRestored:
@@ -34,6 +36,7 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 0}
     effectLifetime: 3
   mochiBounce:
@@ -41,18 +44,20 @@ MonoBehaviour:
     - {fileID: 8300000, guid: e3eb22cbc424f48b3818cf5685eb61ad, type: 3}
     volume: 1
     pitch: {x: 0.95, y: 1.05}
-    spatial: 1
+    spatial: 0
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 0}
     effectLifetime: 3
-  mochiFullSpeed: 12
+  mochiFullSpeed: 5
   collect:
     clips:
     - {fileID: 8300000, guid: 164e1022ba7d24c8b899757292df01ca, type: 3}
-    volume: 0.8
+    volume: 1
     pitch: {x: 0.95, y: 1.05}
-    spatial: 1
+    spatial: 0
     minInterval: 0.05
+    duck: 0.6
     effect: {fileID: 6917671890170621980, guid: fde200a49fff84b77abf38c44822e469, type: 3}
     effectLifetime: 2
   firstFind:
@@ -61,6 +66,7 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 0
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 0}
     effectLifetime: 3
   rareFound:
@@ -69,6 +75,7 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 0
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 0}
     effectLifetime: 3
   fullSet:
@@ -77,6 +84,7 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 0
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 0}
     effectLifetime: 3
   scoreGoalReached:
@@ -85,6 +93,7 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 0
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 0}
     effectLifetime: 3
   plateOpened:
@@ -93,30 +102,31 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 0
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 0}
     effectLifetime: 3
   riverEnter:
-    clips:
-    - {fileID: 8300000, guid: 4613a628caaf4432f9a43740ff8f3e78, type: 3}
+    clips: []
     volume: 1
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 0}
     effectLifetime: 1.5
   riverExit:
-    clips:
-    - {fileID: 8300000, guid: 4613a628caaf4432f9a43740ff8f3e78, type: 3}
+    clips: []
     volume: 1
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 0}
     effectLifetime: 1.5
   riverLoop:
-    clip: {fileID: 0}
-    volume: {x: 0, y: 0.6}
-    pitch: {x: 0.8, y: 1.3}
+    clip: {fileID: 8300000, guid: 4613a628caaf4432f9a43740ff8f3e78, type: 3}
+    volume: {x: 0.45, y: 0.9}
+    pitch: {x: 0.95, y: 1.1}
     fullSpeed: 8
   pauseOpen:
     clips:
@@ -125,6 +135,7 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 0
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 0}
     effectLifetime: 3
   pauseClose:
@@ -134,5 +145,6 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 0
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 0}
     effectLifetime: 3

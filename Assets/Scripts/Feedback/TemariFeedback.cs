@@ -14,6 +14,9 @@ public class TemariFeedback : MonoBehaviour
     AudioSource rollSource;
     int lastHearts = -1;
 
+    /// <summary>Yuvarlanma sesini susturur (ör. arenada suyun içindeyken). Varsayılan kapalı.</summary>
+    public bool RollMuted { get; set; }
+
     static FeedbackSettings Settings => FeedbackPlayer.Instance != null ? FeedbackPlayer.Instance.Settings : null;
 
     void Awake()
@@ -56,7 +59,7 @@ public class TemariFeedback : MonoBehaviour
     {
         if (rollSource == null || Settings == null) return;
         // Yuvarlanma sesi yalnızca yerdeyken; oyun duraklatılınca (timeScale 0) susar.
-        float speed01 = controller.IsGrounded && Time.timeScale > 0f ? controller.Speed / Settings.roll.fullSpeed : 0f;
+        float speed01 = controller.IsGrounded && !RollMuted && Time.timeScale > 0f ? controller.Speed / Settings.roll.fullSpeed : 0f;
         FeedbackPlayer.Instance.UpdateLoop(rollSource, Settings.roll, speed01);
     }
 

@@ -18,7 +18,15 @@ public class FeedbackPlayer : MonoBehaviour
 
     readonly List<AudioSource> voices = new List<AudioSource>();
     readonly Dictionary<FeedbackCue, float> lastPlayed = new Dictionary<FeedbackCue, float>();
+    readonly List<float> voiceVolumes = new List<float>();
     int nextVoice;
+
+    // Kısma: cue.duck > 0 olan bir ses çalarken öteki sesler ve döngüler geçici olarak kısılır.
+    AudioSource duckVoice;
+    float duckLevel = 1f, duckUntil = float.NegativeInfinity;
+
+    /// <summary>Şu anki kısma çarpanı (1: kısma yok). Ortam sesleri de bunu uygular.</summary>
+    public static float DuckGain { get; private set; } = 1f;
 
     void Awake()
     {
@@ -35,12 +43,24 @@ public class FeedbackPlayer : MonoBehaviour
             source.minDistance = settings.spatialDistance.x;
             source.maxDistance = settings.spatialDistance.y;
             voices.Add(source);
+            voiceVolumes.Add(0f);
         }
     }
 
     void OnDestroy()
     {
-        if (Instance == this) Instance = null;
+        if (Instance != this) return;
+        Instance = null;
+        DuckGain = 1f;
+    }
+
+    void Update()
+    {
+        if (DuckGain >= 1f && Time.unscaledTime >= duckUntil) return;
+        if (Time.unscaledTime < duckUntil) DuckGain = Mathf.MoveTowards(DuckGain, duckLevel, Time.unscaledDeltaTime / 0.05f);
+        else DuckGain = Mathf.MoveTowards(DuckGain, 1f, Time.unscaledDeltaTime / Mathf.Max(0.01f, settings.duckTiming.y));
+        for (int i = 0; i < voices.Count; i++)
+            if (voices[i] != duckVoice && voices[i].isPlaying) voices[i].volume = voiceVolumes[i] * DuckGain;
     }
 
     /// <summary>Sahnede FeedbackPlayer varsa cue'yu çalar; yoksa hiçbir şey yapmaz.</summary>
@@ -66,7 +86,16 @@ public class FeedbackPlayer : MonoBehaviour
                 source.transform.position = position;
                 source.spatialBlend = cue.spatial ? 1f : 0f;
                 source.pitch = Random.Range(cue.pitch.x, cue.pitch.y);
-                source.volume = cue.volume * Mathf.Clamp01(intensity) * settings.sfxVolume;
+                float volume = cue.volume * Mathf.Clamp01(intensity) * settings.sfxVolume;
+                voiceVolumes[voices.IndexOf(source)] = volume;
+                if (cue.duck > 0f)
+                {
+                    duckVoice = source;
+                    duckLevel = 1f - cue.duck;
+                    duckUntil = now + settings.duckTiming.x;
+                }
+                else if (source == duckVoice) duckVoice = null;   // kaynak yeniden kullanıldı
+                source.volume = source == duckVoice ? volume : volume * DuckGain;
                 source.clip = clip;
                 source.Play();
             }
@@ -104,7 +133,7 @@ public class FeedbackPlayer : MonoBehaviour
     {
         if (source == null || cue == null) return;
         float t = Mathf.Clamp01(speed01);
-        source.volume = Mathf.Lerp(cue.volume.x, cue.volume.y, t) * settings.sfxVolume;
+        source.volume = Mathf.Lerp(cue.volume.x, cue.volume.y, t) * settings.sfxVolume * DuckGain;
         source.pitch = Mathf.Lerp(cue.pitch.x, cue.pitch.y, t);
     }
 

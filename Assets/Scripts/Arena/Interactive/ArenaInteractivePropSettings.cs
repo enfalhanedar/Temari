@@ -97,4 +97,16 @@ public class ArenaInteractivePropSettings : ScriptableObject
     [Tooltip("Zehir yalnız gerçek temasta uygulanır: top, kümenin taban yarıçapı ve yüksekliğiyle tanımlı silindire bu pay " +
              "(m) içinde değince. Algılama küresi (mushroomSensePadding) yalnız eğilme ve spor içindir.")]
     [Min(0f)] public float poisonContactPadding = 0.05f;
+
+    [Header("Dokukinoko: geçici sağırlaşma (yalnız ses)")]
+    [Tooltip("Kapalıysa mantar teması sesi etkilemez.")]
+    public bool muffleHearing = true;
+    [Tooltip("Sağırlaşınca bütün seslerin düzeyi (1: kısılmaz).")]
+    [Range(0f, 1f)] public float muffleVolume = 0.45f;
+    [Tooltip("Sağırlaşınca duyulan en yüksek frekans (Hz). Düşük değer daha boğuk.")]
+    [Range(200f, 22000f)] public float muffleCutoff = 900f;
+    [Tooltip("Son temastan sonra tam sağırlık süresi (s).")]
+    [Min(0f)] public float muffleHold = 2f;
+    [Tooltip("Boğulma ve geri açılma süresi (s).")]
+    public Vector2 muffleFade = new Vector2(0.2f, 1.8f);
 }

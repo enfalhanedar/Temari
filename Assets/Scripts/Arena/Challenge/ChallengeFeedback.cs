@@ -13,7 +13,11 @@ public class ChallengeFeedback : MonoBehaviour
     TemariRiverStain river;
     GameManager game;
     AudioSource riverLoop;
+    TemariFeedback temariFeedback;
+    float riverFade;
     readonly List<MochiBounce> mochis = new List<MochiBounce>();
+
+    const float RiverFadeSeconds = 0.2f;     // kesilme sesi (klik) çıkmasın
 
     public void Bind(ChallengeFeedbackSettings s) => settings = s;
 
@@ -22,6 +26,7 @@ public class ChallengeFeedback : MonoBehaviour
         if (settings == null) { enabled = false; return; }
         challenge = ChallengeManager.Instance;
         temari = FindObjectOfType<TemariController>();
+        if (temari != null) temari.TryGetComponent(out temariFeedback);
         game = GameManager.Instance;
 
         if (challenge != null)
@@ -74,10 +79,14 @@ public class ChallengeFeedback : MonoBehaviour
 
     void Update()
     {
-        if (riverLoop == null || temari == null) return;
-        float speed01 = river != null && river.InRiver ? Mathf.Clamp01(temari.Speed / Mathf.Max(0.1f, settings.riverLoop.fullSpeed)) : 0f;
+        // Suyun içinde yuvarlanma sesi susar; yalnız su sesi duyulur.
+        bool inRiver = river != null && river.InRiver;
+        if (temariFeedback != null) temariFeedback.RollMuted = inRiver;
+        if (riverLoop == null || temari == null || FeedbackPlayer.Instance == null) return;
+        float speed01 = inRiver ? Mathf.Clamp01(temari.Speed / Mathf.Max(0.1f, settings.riverLoop.fullSpeed)) : 0f;
         FeedbackPlayer.Instance.UpdateLoop(riverLoop, settings.riverLoop, speed01);
-        if (river == null || !river.InRiver) riverLoop.volume = 0f;
+        riverFade = Time.timeScale > 0f ? Mathf.MoveTowards(riverFade, inRiver ? 1f : 0f, Time.deltaTime / RiverFadeSeconds) : 0f;
+        riverLoop.volume *= riverFade;
     }
 
     Vector3 PlayerPos => temari != null ? temari.transform.position : transform.position;

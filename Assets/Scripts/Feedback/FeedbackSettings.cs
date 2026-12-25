@@ -14,6 +14,8 @@ public class FeedbackCue
     public bool spatial = true;
     [Tooltip("İki çalış arasındaki en kısa süre (s). Üst üste binen tekrarları önler.")]
     [Min(0f)] public float minInterval = 0.05f;
+    [Tooltip("Bu ses çalarken öteki seslerin ne kadar kısılacağı (0: kısılmaz, 1: tamamen susar). Önemli sesler bastırılmasın diye.")]
+    [Range(0f, 1f)] public float duck = 0f;
     [Tooltip("Çalınacak parçacık efekti (Temari > Setup Feedback üretir). Boşsa efekt yok.")]
     public GameObject effect;
     [Tooltip("Efekt bu süre sonra silinir (s).")]
@@ -50,6 +52,8 @@ public class FeedbackSettings : ScriptableObject
     [Range(4, 32)] public int voices = 16;
     [Tooltip("3D seslerin tam duyulduğu ve artık duyulmadığı mesafeler (m).")]
     public Vector2 spatialDistance = new Vector2(3f, 35f);
+    [Tooltip("Kısma (cue.duck) bu süre tam uygulanır, sonra ikinci süre içinde geri açılır (s).")]
+    public Vector2 duckTiming = new Vector2(0.35f, 0.5f);
 
     [Header("Temari")]
     public FeedbackCue jump = new FeedbackCue();

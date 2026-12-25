@@ -16,6 +16,7 @@ MonoBehaviour:
   musicVolume: 0.7
   voices: 16
   spatialDistance: {x: 3, y: 35}
+  duckTiming: {x: 0.35, y: 0.5}
   jump:
     clips:
     - {fileID: 8300000, guid: b7bcc73f28b134eec9acfe35dd6b0c20, type: 3}
@@ -23,6 +24,7 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 0}
     effectLifetime: 3
   dash:
@@ -32,6 +34,7 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 0}
     effectLifetime: 3
   boost:
@@ -41,6 +44,7 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 0}
     effectLifetime: 3
   land:
@@ -49,6 +53,7 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 7328826837180406467, guid: 34c44f1666419fe45b478bc6b35bd7da, type: 3}
     effectLifetime: 1.5
   landMinSpeed: 3.5
@@ -60,6 +65,7 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 0}
     effectLifetime: 3
   riceHit:
@@ -68,6 +74,7 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 8233956668859834016, guid: 58b3d66624d678649910d6300b3c3549, type: 3}
     effectLifetime: 1
   damage:
@@ -77,6 +84,7 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 0
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 0}
     effectLifetime: 3
   respawn:
@@ -85,12 +93,13 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 0
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 0}
     effectLifetime: 3
   roll:
     clip: {fileID: 8300000, guid: f3aabf433476c44abb04b3da7dee0776, type: 3}
-    volume: {x: 0, y: 0.35}
-    pitch: {x: 1, y: 1.5}
+    volume: {x: 0, y: 0.12}
+    pitch: {x: 0.9, y: 1.15}
     fullSpeed: 8
   chopstickHit:
     clips: []
@@ -98,6 +107,7 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 4631738797178349880, guid: dd81130281f8803498fb1d2cb9daee33, type: 3}
     effectLifetime: 1
   wasabiNotice:
@@ -106,6 +116,7 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 0}
     effectLifetime: 3
   wasabiChase:
@@ -114,6 +125,7 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 0}
     effectLifetime: 3
   wasabiHit:
@@ -123,6 +135,7 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 7768303315032081677, guid: 49b5594281b8fe94e8e50551025c01dc, type: 3}
     effectLifetime: 1.5
   shrimpHop:
@@ -132,6 +145,7 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 0}
     effectLifetime: 3
   shrimpLand:
@@ -140,6 +154,7 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 0}
     effectLifetime: 3
   ingredientCollected:
@@ -147,10 +162,11 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 60d18f7c6dfd04fd28d185707001ecbb, type: 3}
     - {fileID: 8300000, guid: 60d18f7c6dfd04fd28d185707001ecbb, type: 3}
     - {fileID: 8300000, guid: 60d18f7c6dfd04fd28d185707001ecbb, type: 3}
-    volume: 0.8
+    volume: 1
     pitch: {x: 0.95, y: 1.05}
-    spatial: 1
+    spatial: 0
     minInterval: 0.05
+    duck: 0.6
     effect: {fileID: 7706602135733233825, guid: 14cad949043828f419785a8bcfe7c471, type: 3}
     effectLifetime: 2
   orderCompleted:
@@ -159,6 +175,7 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 0
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 0}
     effectLifetime: 3
   delivered:
@@ -167,6 +184,7 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 4482748895334407322, guid: 23152604837bab14c80302dc3c6d7c02, type: 3}
     effectLifetime: 4
   won:
@@ -176,6 +194,7 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 0
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 0}
     effectLifetime: 3
   lost:
@@ -185,6 +204,7 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 0
     minInterval: 0.05
+    duck: 0
     effect: {fileID: 0}
     effectLifetime: 3
   timerTick:
@@ -193,6 +213,7 @@ MonoBehaviour:
     pitch: {x: 0.95, y: 1.05}
     spatial: 0
     minInterval: 0.5
+    duck: 0
     effect: {fileID: 0}
     effectLifetime: 3
   timerWarningSeconds: 10
