@@ -667,3 +667,8 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
   - C → kapı drift'i,
   - kestirmeler.
 - **Yedekler** `../Blender/backups/` altında (en yenisi `Temari_Kitchen_v11_saved_before_git_push_20261212_204211.blend`, Unity: `Unity_Level01_before_v11_sync_20261212_200322/`). Kurtarma kaynakları masaüstündeki `Temari_Kitchen_45868_autosave*.blend` dosyaları; bunlar silinmez.
+  - **2026-12-25 Challenge dengesi ve UX düzeltmeleri (kullanıcı değerleri onayladı; yerel commit, push yok; elle oyun testi bekliyor).** Ayrıntı `SE417_ARENA.md` "Challenge balance audit and UX fixes". Yedek `../Blender/backups/Unity_before_challenge_ux_balance_20261225_042642/`.
+    - Hedefler 600 / 1000 / 1400 / 1800 (Easy → Impossible). Süre, kalp, çarpan ve bonuslar aynı. Impossible koruma süresi 1,5 s.
+    - Canlı karides Rare (75). Challenge'dan tam set bonusu kaldırıldı; Adventure değişmedi. Ham puan 3.335.
+    - Eski Treasures/Rare/Types sayaçları kaldırıldı; sonuç kartı sağda, süslenmiş Temari görünür. Metinler malzeme/suşi; pickup bildirimi ve tuş etiketleri netleşti.
+    - Doğrulama yalnız editörde (testler ve doğrudan çağrılarla ekran görüntüleri). Rota tahmini model hesabıdır (±%30), insan oyunu değildir.

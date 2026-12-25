@@ -1583,3 +1583,46 @@ Each point lists its position (x, z).
 ## Status
 
 See the "Güncel durum" section of `CLAUDE.md`.
+
+## Challenge balance audit and UX fixes (2026-12-25)
+
+Status: **applied** (values approved by the user). Verified in the editor only; no build, no human play.
+
+### Final values
+
+| | Target | Time | Hearts | Score multiplier | Time bonus /s | Heart bonus | Invulnerability |
+|---|---|---|---|---|---|---|---|
+| Easy | 600 | 300 s | 6 | 1.0 | 0.5 | 10 | 1.5 s |
+| Normal | 1000 | 240 s | 5 | 1.0 | 1.0 | 20 | 1.0 s |
+| Hard | 1400 | 200 s | 4 | 1.2 | 1.5 | 30 | 1.0 s |
+| Impossible | 1800 | 160 s | 3 | 1.5 | 2.0 | 50 | 1.5 s (was 0.75) |
+
+- Living Shrimp: Uncommon 45 -> **Rare 75** (popup colour follows the table; it has no bubble or ground ring by design). Topping layout unchanged.
+- The full-set bonus is removed from Challenge (it was unreachable). The `fullSet` cue field stays so the ArtKit asset is untouched; it is never played. Adventure recipes are unchanged.
+- Results card sits on the right with a lighter dim, so the decorated Temari stays visible.
+
+### UI changes
+
+Obsolete Treasures/Rare/Types counters removed from HUD and results; results show ingredient types (of 15), total pickups and Kin-Temari; treasure wording replaced in `Tutorial_Challenge.asset`; pickup popup is larger with an ink shadow; score card has no empty band; AIR JUMP / AIR DASH show keys; arena dash dial shows `[Ctrl] / [RMB]` (Adventure label unchanged).
+
+### Economy
+
+51 ingredients (15 types) 3085 + Kin-Temari 250 = **3335** base points (Hard 4002, Impossible 5003; points are rounded per pickup). Base points needed: Easy 600, Normal 1000, Hard 1167, Impossible 1200.
+
+Route model with Shrimp = 75 (straight-line estimate, not play; regular 6.5 m/s, skilled 8.5 m/s, no enemies, perfect map knowledge, +/-30 %). Base points collectable and delivered:
+
+| | Hard (200 s) regular / skilled | Impossible (160 s) regular / skilled |
+|---|---|---|
+| All pickups | 1430 / 1940 | 1200 / 1610 |
+| Without the waterfall | 1070 / 1505 | 845 / 1250 |
+| Without Skyblock | 1410 / 1860 | 1185 / 1560 |
+| Without Legendary | 1270 / 1705 | 1090 / 1435 |
+| Without all three | 1065 / 1455 | 825 / 1215 |
+
+In the model a skilled player can reach Hard and Impossible without any single mandatory route. Margins are thin: Impossible without the waterfall is 4 % above the need (1 % without all three), and a regular player on Hard without the waterfall is 8 % short.
+
+### Validation (2026-12-25)
+
+EditMode tests all passed. Editor Play Mode: the four presets read their values at runtime; Shrimp scores 75 / 75 / 90 / 112 and a repeat scores again; a Normal win and a Hard loss screen were produced by **direct calls** (collect, teleport to the plate, damage), so this is UI validation and not gameplay. Screenshots in `D:\Temari_Builds\Economy_20261225\ui\` (1920x1080 only). The earlier bot logs in that folder are supporting evidence, not human play.
+
+Not verified: manual play, elevated and hidden pickup reachability, living shrimp chase, castle return difficulty, other aspect ratios, performance, player build. A Shrimp collected alone sits low on the ball and is barely visible (existing R1 layout).
