@@ -74,9 +74,13 @@ public static class ArenaPickupGlowTool
                     so.FindProperty("showLight").boolValue = settings.showGroundLight;
                     so.ApplyModifiedPropertiesWithoutUndo();
                 }
+                var casting = settings.castShadows ? UnityEngine.Rendering.ShadowCastingMode.On
+                                                   : UnityEngine.Rendering.ShadowCastingMode.Off;
+                foreach (Renderer r in root.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = casting;
                 PrefabUtility.SaveAsPrefabAsset(root, path);
                 log.AppendLine($"- {System.IO.Path.GetFileName(path)}: {swapped} materyal, kabarcık {bubbleNote}, model {sizeNote}, " +
-                               $"halka {(settings.showGroundRing ? "açık" : "kapalı")}, zemin ışığı {(settings.showGroundLight ? "açık" : "kapalı")}");
+                               $"halka {(settings.showGroundRing ? "açık" : "kapalı")}, zemin ışığı {(settings.showGroundLight ? "açık" : "kapalı")}, " +
+                               $"gölge {(settings.castShadows ? "açık" : "kapalı")}");
             }
             finally { PrefabUtility.UnloadPrefabContents(root); }
         }

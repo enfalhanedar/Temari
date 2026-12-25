@@ -140,7 +140,7 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3564337522850192884}
   m_Enabled: 1
-  m_CastShadows: 1
+  m_CastShadows: 0
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
@@ -300,9 +300,17 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3706415256032838840, guid: eb67a7ab3d306c545880ff2f96ff8e48, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3706415256032838840, guid: eb67a7ab3d306c545880ff2f96ff8e48, type: 3}
       propertyPath: m_Materials.Array.data[0]
       value: 
       objectReference: {fileID: 2100000, guid: 5acd945dd17108b41a38eb645cfe6453, type: 2}
+    - target: {fileID: 5246079040249054074, guid: eb67a7ab3d306c545880ff2f96ff8e48, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 5246079040249054074, guid: eb67a7ab3d306c545880ff2f96ff8e48, type: 3}
       propertyPath: m_Materials.Array.data[0]
       value: 

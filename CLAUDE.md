@@ -233,6 +233,7 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
   - Level01 ile paylaşılan `KM_Bamboo`, `AM_BambooLeaf`, `KM_SakuraBark` değiştirilmez; arenada birebir kopyaları (`Art/Arena/Materials/Instanced/*_ArenaInstanced`) kullanılır. Sınır bambu prefab'ları da kopyaları kullanır.
   - Sakura yaprak kartları (G2) bilerek static batching'de kalır: `Temari/Foliage` kart titreşimini nesne uzayında eklediği için instancing'de titreşim ağaç ölçeğiyle küçülür.
   - **Apply Blender Edits, Rebuild Boundary Dressing ya da Build Bamboo Clump Prefabs'tan sonra** Apply Repeated Mesh Instancing yeniden çalıştırılır, sahne kaydedilir ve Validate "SONUÇ: tamam" vermelidir (bu araçlar yeni objelere `BatchingStatic` ve Level01 materyalini yazabilir). Validate, listede olmayan yeni tekrarlanan mesh'leri de raporlar.
+- **Arena uzak bitki gölgeleri (2026-12-25):** bitki LOD gruplarında lodBias 1'de ≥ 40 m'de başlayan LOD seviyeleri gölge düşürmez (`Settings/Arena/ArenaFoliageShadows.asset`, **Temari > SE417 > Rendering > Apply / Validate Distant Foliage Shadows**). Yakın seviyeler ve LOD0 ile paylaşılan renderer'lar değişmez; materyal, shader ve geometri aynı. Aynı araçlardan (Apply Blender Edits, Rebuild Boundary Dressing, Build Bamboo Clump Prefabs) sonra Apply yeniden çalıştırılır ve Validate "SONUÇ: tamam" vermelidir.
 
 ## Güncel durum (2026-12-24)
 
@@ -525,6 +526,12 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
         - Dört karidesin kovalanması, yakalanınca 45 puan + R1 Shrimp topping'i ve bölge sınırları (su, yamaç).
         - Kabarcık renkleri ve model parıltısının oyun kamerasında uzaktan okunurluğu; bloom ve soluklaşma.
         - Sonuç ekranı ve HUD'da hazine sayaçlarının (yalnız Kin-Temari) doğru görünmesi.
+  - **2026-12-25 düşük riskli render iyileştirmeleri (kullanıcı onayladı ve yerelde commit edildi, push yok; elle oyun testi bekliyor; karides gölgeleri ve LOD bias 2 bilerek korunur).** Yedek `../Blender/backups/Unity_before_shadow_vsync_opt_20261225_033625/`.
+    - Kabarcık pickup'ları gölge düşürmez (`ArenaPickupLook.castShadows` = false, Apply Pickup Glow). Canlı karidesler gölgesini korur.
+    - Uzak bitki LOD'larında gölge kapalı (689 renderer; bkz. "Arena uzak bitki gölgeleri").
+    - VSync kaliteden bağımsız: `GameSettings.VSync` (`temari.vsync`), SE417 ayarlarında "VSync: On / Off (Uncapped)". Seçim yokken kademenin değeri geçerli (eski davranış); editörde kaydedilir ama uygulanmaz. Adventure ekranları değişmedi.
+    - LOD bias 1.5 yalnız değerlendirildi (−0,2…−1,3 ms, uzak ağaçlarda erken LOD); Quality ayarları değişmedi. Post-processing, foliage shader ve geometri değişmedi.
+    - Ölçüm (editör, Ultra, 1920×1080, aynı kamera, 15 render medyanı): spawn manzarası ~37,7 → 35,5 ms, sakura korusu ~34,5 → 33,8 ms. 121/121 test.
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,

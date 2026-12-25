@@ -39,6 +39,7 @@ public class ToppingR1PickupTests
     {
         Material bubble = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/Blender/M_Bubble.mat");
         Assert.NotNull(bubble, "M_Bubble");
+        var look = AssetDatabase.LoadAssetAtPath<ArenaPickupLookSettings>("Assets/Settings/Arena/ArenaPickupLook.asset");
         foreach (ToppingR1Entry e in set.entries)
         {
             string path = ArenaToppingR1Pickups.PrefabPath(e.key);
@@ -57,7 +58,18 @@ public class ToppingR1PickupTests
 
             Transform b = p.transform.Find("Visual/Bubble");
             Assert.NotNull(b, e.key + ": Visual/Bubble yok");
-            Assert.AreSame(bubble, b.GetComponent<MeshRenderer>().sharedMaterial, e.key + ": kabarcık M_Bubble değil");
+            // Apply Pickup Glow (ArenaPickupLook) dışındaki anahtarlar M_Bubble'da kalır; diğerleri nadirlik renkli kabarcık alır.
+            bool styled = look != null && System.Array.IndexOf(look.excludedKeys, e.key) < 0;
+            Material bm = b.GetComponent<MeshRenderer>().sharedMaterial;
+            if (styled)
+            {
+                Assert.NotNull(bm, e.key + ": kabarcık materyali yok");
+                Assert.AreEqual("Temari/PickupBubble", bm.shader.name, e.key + ": kabarcık nadirlik shader'ında değil");
+                foreach (Renderer r in p.GetComponentsInChildren<Renderer>(true))
+                    Assert.AreEqual(look.castShadows, r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off,
+                                    e.key + ": " + r.name + " gölge ayarı ArenaPickupLook ile uyuşmuyor");
+            }
+            else Assert.AreSame(bubble, bm, e.key + ": kabarcık M_Bubble değil");
 
             Transform model = p.transform.Find("Visual/Model");
             Assert.NotNull(model, e.key + ": Visual/Model yok");
@@ -70,7 +82,14 @@ public class ToppingR1PickupTests
             for (int i = 0; i < a.Length; i++)
             {
                 Assert.AreSame(src[i].sharedMesh, a[i].sharedMesh, e.key + ": mesh değişmiş");
-                CollectionAssert.AreEqual(src[i].GetComponent<Renderer>().sharedMaterials, a[i].GetComponent<Renderer>().sharedMaterials, e.key + ": materyal değişmiş");
+                Material[] sm = src[i].GetComponent<Renderer>().sharedMaterials, am = a[i].GetComponent<Renderer>().sharedMaterials;
+                Assert.AreEqual(sm.Length, am.Length, e.key + ": materyal sayısı değişmiş");
+                for (int m = 0; m < sm.Length; m++)
+                {
+                    // Pickup modelleri R1 materyalinin "_Pickup" kopyasını kullanabilir (emisyon); R1 kaynak materyali değişmez.
+                    if (styled && am[m] != null && sm[m] != null && am[m].name == sm[m].name + "_Pickup") continue;
+                    Assert.AreSame(sm[m], am[m], e.key + ": materyal değişmiş");
+                }
             }
         }
     }

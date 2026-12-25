@@ -23,6 +23,8 @@ public static class SE417SettingsOptions
                                 () => GameSettings.InvertY = !GameSettings.InvertY);
         invert.gameObject.SetActive(false);
         view.InstallGraphicsOption();   // ortak seçenek (Adventure ile aynı), aynı sırada
+        view.AddOption(() => "VSync: " + (GameSettings.VSync ? "On" : "Off (Uncapped)"),
+                       () => GameSettings.VSync = !GameSettings.VSync);   // kaliteden bağımsız; Off = sınırsız kare hızı
         view.AddOption(() => { Vector2Int r = GameSettings.Resolution; return $"Resolution: {r.x} x {r.y}"; }, NextResolution);
         view.AddOption(() => "Fullscreen: " + (GameSettings.Fullscreen ? "On" : "Off"),
                        () => GameSettings.Fullscreen = !GameSettings.Fullscreen);

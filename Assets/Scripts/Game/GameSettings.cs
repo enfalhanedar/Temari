@@ -28,6 +28,7 @@ public static class GameSettings
     {
         QualityLevelChanging?.Invoke();
         QualitySettings.SetQualityLevel(level, true);
+        ApplyFrameRate();   // kademe vSyncCount'u kendi değeriyle yazar; oyuncunun VSync seçimi kademeden bağımsızdır
         QualityLevelChanged?.Invoke();
     }
 
@@ -67,6 +68,35 @@ public static class GameSettings
             SetQuality(value);
             Changed?.Invoke();
         }
+    }
+
+    const string VSyncKey = "temari.vsync";              // 1 açık, 0 kapalı (kare hızı sınırsız)
+
+    /// <summary>Oyuncu VSync için bir seçim yaptı mı? Yapmadıysa kademenin kendi vSyncCount'u geçerlidir (eski davranış).</summary>
+    public static bool HasVSyncChoice => PlayerPrefs.HasKey(VSyncKey);
+
+    /// <summary>
+    /// VSync, grafik kalitesinden bağımsız. Kapalıyken kare hızı sınırsızdır (vSyncCount 0, targetFrameRate -1).
+    /// Seçim yokken geçerli kademenin değerini gösterir ve hiçbir şey yazmaz. Editörde kaydedilir ama uygulanmaz:
+    /// editörde QualitySettings'e yazmak proje ayarını değiştirir (Game görünümünün kendi VSync düğmesi geçerlidir).
+    /// </summary>
+    public static bool VSync
+    {
+        get => HasVSyncChoice ? PlayerPrefs.GetInt(VSyncKey, 1) != 0 : QualitySettings.vSyncCount > 0;
+        set { PlayerPrefs.SetInt(VSyncKey, value ? 1 : 0); ApplyFrameRate(); Changed?.Invoke(); }
+    }
+
+    /// <summary>VSync seçiminin karşılığı: (vSyncCount, targetFrameRate). Kapalı = sınırsız.</summary>
+    public static (int vSyncCount, int targetFrameRate) FrameRateFor(bool vSync) => vSync ? (1, -1) : (0, -1);
+
+    static void ApplyFrameRate()
+    {
+        if (!HasVSyncChoice) return;
+#if !UNITY_EDITOR
+        var (count, target) = FrameRateFor(VSync);
+        QualitySettings.vSyncCount = count;
+        Application.targetFrameRate = target;
+#endif
     }
 
     public static bool Fullscreen
@@ -133,6 +163,7 @@ public static class GameSettings
     {
 #if !UNITY_EDITOR
         if (PlayerPrefs.HasKey(QualityKey) && QualityLevel != QualitySettings.GetQualityLevel()) SetQuality(QualityLevel);
+        else ApplyFrameRate();
 #endif
     }
 }

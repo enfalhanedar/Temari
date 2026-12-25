@@ -22,6 +22,9 @@ public class ArenaPickupLookSettings : ScriptableObject
     public bool showGroundRing = false;
     [Tooltip("Kapalıysa zemini aydınlatan nokta ışık kurulmaz (PickupBeacon.showLight).")]
     public bool showGroundLight = false;
+    [Tooltip("Kapalıysa pickup'ın kabarcık ve model renderer'ları gölge düşürmez (gölge haritası maliyeti; saydam kabarcığın " +
+             "gölgesi zaten okunmaz). Gölge almaya devam ederler.")]
+    public bool castShadows = false;
 
     [Header("Model boyutu (kabarcık boyutu ve collider değişmez)")]
     [Tooltip("Modelin en uzak noktasının kabarcık merkezine uzaklığı / kabarcık yarıçapı. 1 = kabarcığa değer.")]
