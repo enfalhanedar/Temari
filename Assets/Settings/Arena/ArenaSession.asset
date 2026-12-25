@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: ArenaSession
   m_EditorClassIdentifier: 
   fallY: -6
-  freeRoam: 1
+  freeRoam: 0
   freeRoamOpenPlate: 0
   showFreeRoamLabel: 1
   editorReturnMenuScene: MainMenu

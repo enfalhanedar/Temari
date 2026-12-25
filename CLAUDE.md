@@ -568,6 +568,7 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
   - **2026-12-25 oyuncu efektleri (yalnız arena; değerler geçici, elle oyun testi bekliyor).** `ArenaPlayerVfx`, ayar `Settings/Arena/ArenaPlayerVfx.asset` (`ArenaPlayer.asset › playerVfx`; boşsa kapalı), görseller `Art/Arena/VFX`. Yalnız görünüm.
     - Yere çarpınca pirinç taneleri; Dokukinoko zehrinde düz mor, göz boşlukları saydam kurukafa ve duman; vuruşta kızarma ve kırmızı kızgınlık işareti (düşmede çıkmaz); toplamada nadirlik renginde yalnız sade yıldız parıltıları (kullanıcı abartısız istedi, halkayı beğenmedi).
     - Kızarma: Soft Cartoon shader'larında `_DamageTint` (varsayılan 0, görünüm aynı); yalnız property block ile yazılır.
+    - `ArenaSession.freeRoam` kapatıldı (2026-12-25): arena editörde doğrudan açılınca da hasar ve süre çalışır. Serbest gezinti için geçici olarak açılır.
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,
