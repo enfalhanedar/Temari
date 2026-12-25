@@ -17,6 +17,7 @@ public class ChallengeResultsPanel : MonoBehaviour
 {
     // Yerleşim ve zamanlama (yalnız görsel).
     const float CardWidth = 660f;
+    const float CardRightMargin = 48f, DimAlpha = 0.18f;
     const float CountSeconds = 1.15f;
     const float CountDelay = 0.3f;
     const float ChipWidth = 106f;   // döküm kalemleri kartın iç genişliğine sığar
@@ -163,6 +164,10 @@ public class ChallengeResultsPanel : MonoBehaviour
     {
         // Daha ferah kart (yalnız Challenge; Adventure sonuç kartı aynı prefab'dan ama bu bileşen orada yok).
         card.sizeDelta = new Vector2(CardWidth, card.sizeDelta.y);
+        // Kart sağa yaslanır ve arka karartma hafifler: ortadaki süslenmiş Temari sonuçların yanında görünür kalır.
+        card.anchorMin = card.anchorMax = card.pivot = new Vector2(1f, 0.5f);
+        card.anchoredPosition = new Vector2(-CardRightMargin, 0f);
+        if (card.parent != null && card.parent.TryGetComponent(out Image dim)) dim.color = new Color(dim.color.r, dim.color.g, dim.color.b, DimAlpha);
         // Kart yüksekliği ~%10 daha kısa: yalnız boşluklar (kart aralığı, alt boşluk, buton satır yüksekliği); yazı ve ikon boyutu aynı.
         if (card.TryGetComponent(out VerticalLayoutGroup cardLayout))
         {
