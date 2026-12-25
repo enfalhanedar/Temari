@@ -17,7 +17,8 @@ MonoBehaviour:
   voices: 16
   spatialDistance: {x: 3, y: 35}
   jump:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: b7bcc73f28b134eec9acfe35dd6b0c20, type: 3}
     volume: 0.8
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
@@ -25,7 +26,8 @@ MonoBehaviour:
     effect: {fileID: 0}
     effectLifetime: 3
   dash:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: bcd3d38e24fe740a0b89ae8f3e2c78fe, type: 3}
     volume: 0.8
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
@@ -33,7 +35,8 @@ MonoBehaviour:
     effect: {fileID: 0}
     effectLifetime: 3
   boost:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 0f5ba5dad740c4787856bb7d57fc6b8c, type: 3}
     volume: 0.8
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
@@ -51,7 +54,8 @@ MonoBehaviour:
   landMinSpeed: 3.5
   landFullSpeed: 10
   riceThrow:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 78790df4aa3c3473d89a6b7934b933b3, type: 3}
     volume: 0.8
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
@@ -67,8 +71,9 @@ MonoBehaviour:
     effect: {fileID: 8233956668859834016, guid: 58b3d66624d678649910d6300b3c3549, type: 3}
     effectLifetime: 1
   damage:
-    clips: []
-    volume: 0.8
+    clips:
+    - {fileID: 8300000, guid: 3b79a650f323443b78b864fc9e86a88e, type: 3}
+    volume: 0.7
     pitch: {x: 0.95, y: 1.05}
     spatial: 0
     minInterval: 0.05
@@ -112,8 +117,9 @@ MonoBehaviour:
     effect: {fileID: 0}
     effectLifetime: 3
   wasabiHit:
-    clips: []
-    volume: 0.8
+    clips:
+    - {fileID: 8300000, guid: 3b79a650f323443b78b864fc9e86a88e, type: 3}
+    volume: 0.7
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
     minInterval: 0.05
@@ -136,7 +142,8 @@ MonoBehaviour:
     effect: {fileID: 0}
     effectLifetime: 3
   ingredientCollected:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 60d18f7c6dfd04fd28d185707001ecbb, type: 3}
     volume: 0.8
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
