@@ -4,10 +4,10 @@ using UnityEngine;
 /// <summary>
 /// SE417 arenası: topun görsel efektleri. ArenaPlayer oyun başında ekler; yalnız olayları dinler, oynanışa dokunmaz.
 /// - Yere çarpma (TemariController.Landed): düşüş hızına göre pirinç taneleri saçılır.
-/// - Dokukinoko zehri (GameplayEffectController): etkinken toptan mor kurukafalar ve duman çıkar.
+/// - Dokukinoko zehri (GameplayEffectController): etkinken toptan mor kurukafalar ve duman çıkar, top hafif morarır.
 /// - Hasar (TemariHealth.HeartsChanged): top kısa süre kızarır, kırmızı kızgınlık işareti belirir. Düşmede (Respawned) iptal edilir.
 /// - Toplama (OrderManager / ChallengeManager): nadirlik renginde yıldız parıltıları, topla birlikte gider.
-/// Parçacık sistemleri bir kez kurulur (havuz). Kızarma Soft Cartoon shader'larının _DamageTint değeridir ve yalnız
+/// Parçacık sistemleri bir kez kurulur (havuz). Kızarma ve morarma Soft Cartoon shader'larının _DamageTint değeridir ve yalnız
 /// MaterialPropertyBlock ile yazılır: materyaller, köşe renkleri (nehir/soya boyası) ve kafes değişmez.
 /// </summary>
 [DefaultExecutionOrder(200)]    // TemariCamera ve ChallengeR1Toppings.LateUpdate'ten sonra (o da property block yazar)
@@ -40,11 +40,14 @@ public class ArenaPlayerVfx : MonoBehaviour
     MaterialPropertyBlock block, angerBlock;
     readonly List<Renderer> tinted = new List<Renderer>();
     readonly List<bool> hadBlock = new List<bool>();
+    bool recollect;
 
     public void Bind(ArenaPlayerVfxSettings s) => settings = s;
 
     /// <summary>Kızarmanın şu anki gücü (0: yok).</summary>
     public float DamageTintAmount { get; private set; }
+    /// <summary>Zehir morarmasının şu anki gücü (0: yok).</summary>
+    public float PoisonTintAmount { get; private set; }
 
     float Radius => ball != null ? ball.radius * transform.lossyScale.x : 0.6f;
 
@@ -170,8 +173,6 @@ public class ArenaPlayerVfx : MonoBehaviour
         bool lost = lastHearts >= 0 && hearts < lastHearts;
         lastHearts = hearts;
         if (!lost) return;
-        ClearTint();
-        CollectTinted();
         tintAge = 0f;
         angerAge = 0f;
     }
@@ -179,35 +180,47 @@ public class ArenaPlayerVfx : MonoBehaviour
     /// <summary>Düşme de kalp götürür ama kimse vurmamıştır: kızarma ve işaret yalnız vuruşta görünür.</summary>
     void OnRespawned()
     {
-        ClearTint();
+        tintAge = -1f;
         HideAnger();
     }
 
     void CollectTinted()
     {
+        recollect = false;
         foreach (Renderer r in GetComponentsInChildren<Renderer>())
         {
-            if (!(r is MeshRenderer) || r.sharedMaterial == null || !r.sharedMaterial.HasProperty(DamageTintId)) continue;
+            if (!(r is MeshRenderer) || r.sharedMaterial == null || !r.sharedMaterial.HasProperty(DamageTintId) || tinted.Contains(r)) continue;
             tinted.Add(r);
             hadBlock.Add(r.HasPropertyBlock());
         }
     }
 
+    /// <summary>Zehir (mor, sürdükçe) ve hasar (kırmızı, kısa) renklerini tek değerde birleştirir; hasar öne çıkar.</summary>
     void UpdateTint(float dt)
     {
-        if (tintAge < 0f) return;
-        tintAge += dt;
-        float hold = settings.damageTintTiming.x, fade = Mathf.Max(0.01f, settings.damageTintTiming.y);
-        float k = 1f - Mathf.Clamp01((tintAge - hold) / fade);
-        if (k <= 0f) { ClearTint(); return; }
-        DamageTintAmount = settings.damageTint * Mathf.SmoothStep(0f, 1f, k);
-        WriteTint(DamageTintAmount);
+        float damage = 0f;
+        if (tintAge >= 0f)
+        {
+            tintAge += dt;
+            float k = 1f - Mathf.Clamp01((tintAge - settings.damageTintTiming.x) / Mathf.Max(0.01f, settings.damageTintTiming.y));
+            damage = settings.damageTint * Mathf.SmoothStep(0f, 1f, k);
+            if (k <= 0f) tintAge = -1f;
+        }
+        DamageTintAmount = damage;
+        float fade = Mathf.Max(0.01f, poisoned ? settings.poisonTintFade.x : settings.poisonTintFade.y);
+        PoisonTintAmount = Mathf.MoveTowards(PoisonTintAmount, poisoned ? settings.poisonTint : 0f, settings.poisonTint * dt / fade);
+        if (settings.poisonTint <= 0f) PoisonTintAmount = 0f;
+
+        float poison = PoisonTintAmount * (1f - damage), amount = damage + poison;
+        if (amount <= 0f) { ClearTint(); return; }
+        if (tinted.Count == 0 || recollect) CollectTinted();
+        Color c = Color.Lerp(settings.poisonColor, settings.damageColor, damage / amount);
+        c.a = amount;
+        WriteTint(c);
     }
 
-    void WriteTint(float amount)
+    void WriteTint(Color c)
     {
-        Color c = settings.damageColor;
-        c.a = amount;
         foreach (Renderer r in tinted)
         {
             if (r == null) continue;
@@ -219,14 +232,12 @@ public class ArenaPlayerVfx : MonoBehaviour
 
     void ClearTint()
     {
-        if (tintAge < 0f) return;
-        WriteTint(0f);
+        if (tinted.Count == 0) return;
+        WriteTint(Color.clear);
         for (int i = 0; i < tinted.Count; i++)
             if (tinted[i] != null && !hadBlock[i]) tinted[i].SetPropertyBlock(null);
         tinted.Clear();
         hadBlock.Clear();
-        tintAge = -1f;
-        DamageTintAmount = 0f;
     }
 
     void HideAnger()
@@ -264,6 +275,7 @@ public class ArenaPlayerVfx : MonoBehaviour
 
     void OnIngredient(Ingredient ingredient)
     {
+        recollect = true;       // zehirliyken eklenen topping de boyansın
         Color color = settings.collectColor;
         if (settings.rarityColors != null && settings.rarityColors.TryGetDisplay(ingredient, out _, out Color rarity)) color = rarity;
         CollectBurst(color);

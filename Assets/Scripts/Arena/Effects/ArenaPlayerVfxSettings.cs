@@ -44,6 +44,11 @@ public class ArenaPlayerVfxSettings : ScriptableObject
     public Vector2 poisonRise = new Vector2(1.1f, 1.9f);
     [Tooltip("Kurukafa ve dumanın topun hızına uyma oranı (1: topla birlikte gider).")]
     [Range(0f, 1f)] public float poisonFollow = 0.75f;
+    public Color poisonColor = new Color(0.56f, 0.22f, 0.86f, 1f);
+    [Tooltip("Zehir sürdükçe topun morarma gücü (0: yok, 1: tamamen mor).")]
+    [Range(0f, 1f)] public float poisonTint = 0.3f;
+    [Tooltip("Morarma ve eski renge dönme süresi (s).")]
+    public Vector2 poisonTintFade = new Vector2(0.4f, 0.8f);
 
     [Header("Hasar: kızarma ve kızgınlık işareti (düşmede çıkmaz)")]
     public Material angerMaterial;

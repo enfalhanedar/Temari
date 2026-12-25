@@ -33,6 +33,9 @@ MonoBehaviour:
   smokeColor: {r: 0.62, g: 0.36, b: 0.86, a: 0.75}
   poisonRise: {x: 1.1, y: 1.9}
   poisonFollow: 0.75
+  poisonColor: {r: 0.56, g: 0.22, b: 0.86, a: 1}
+  poisonTint: 0.5
+  poisonTintFade: {x: 0.4, y: 0.8}
   angerMaterial: {fileID: 2100000, guid: c6d8385cc51faf04ca14f72537c58dc4, type: 2}
   damageColor: {r: 0.95, g: 0.12, b: 0.08, a: 1}
   damageTint: 0.5
