@@ -37,8 +37,9 @@ MonoBehaviour:
     effect: {fileID: 0}
     effectLifetime: 3
   mochiBounce:
-    clips: []
-    volume: 0.8
+    clips:
+    - {fileID: 8300000, guid: e3eb22cbc424f48b3818cf5685eb61ad, type: 3}
+    volume: 1
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
     minInterval: 0.05
@@ -71,7 +72,8 @@ MonoBehaviour:
     effect: {fileID: 0}
     effectLifetime: 3
   fullSet:
-    clips: []
+    clips:
+    - {fileID: 0}
     volume: 0.8
     pitch: {x: 0.95, y: 1.05}
     spatial: 0
@@ -112,22 +114,14 @@ MonoBehaviour:
     minInterval: 0.05
     effect: {fileID: 0}
     effectLifetime: 1.5
-  riverExit:
-    clips:
-    - {fileID: 8300000, guid: 4613a628caaf4432f9a43740ff8f3e78, type: 3}
-    volume: 0.8
-    pitch: {x: 0.95, y: 1.05}
-    spatial: 1
-    minInterval: 0.05
-    effect: {fileID: 0}
-    effectLifetime: 1.5
   riverLoop:
     clip: {fileID: 0}
     volume: {x: 0, y: 0.6}
     pitch: {x: 0.8, y: 1.3}
     fullSpeed: 8
   pauseOpen:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: cec6a3bb8a81e4769aa96a9b211a7987, type: 3}
     volume: 0.8
     pitch: {x: 0.95, y: 1.05}
     spatial: 0
@@ -135,7 +129,8 @@ MonoBehaviour:
     effect: {fileID: 0}
     effectLifetime: 3
   pauseClose:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: cec6a3bb8a81e4769aa96a9b211a7987, type: 3}
     volume: 0.8
     pitch: {x: 0.95, y: 1.05}
     spatial: 0

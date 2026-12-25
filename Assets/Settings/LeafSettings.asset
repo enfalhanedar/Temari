@@ -50,20 +50,20 @@ MonoBehaviour:
   spin: 2.2
   flutterStrength: 0.45
   flutterFrequency: 0.45
-  leavesPerTreePerSecond: 2.6
-  maxPerTree: 40
+  leavesPerTreePerSecond: 1
+  maxPerTree: 30
   treeLeafSize: {x: 0.12, y: 0.2}
   cardTreeReferenceArea: 36
   cardTreeMaxDensity: 12
   cardTreeMaxLeaves: 400
   cardTreeLeafScale: 1.5
   fallSpeed: {x: 0.45, y: 0.75}
-  windInfluence: 0.35
+  windInfluence: 0.3
   menuRate: 14
   menuLeafSize: {x: 0.2, y: 0.34}
   menuLifetime: {x: 7, y: 10}
   windDirection: {x: 1, y: 0, z: 0.35}
-  windBase: 0.35
+  windBase: 0.3
   gustStrength: 0.9
   gustPeriod: 7
   directionWander: 20

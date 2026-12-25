@@ -31,11 +31,17 @@ public class InkButton : MonoBehaviour, IPointerEnterHandler, ISelectHandler, ID
     /// <summary>İkon (stil kullanan butonlarda; yoksa null).</summary>
     public Image Icon => icon;
 
+  
     void Awake()
+   {
+    Button.transition = Selectable.Transition.None;
+    Button.onClick.AddListener(() =>
     {
-        Button.transition = Selectable.Transition.None;
-        Button.onClick.AddListener(() => { if (isActiveAndEnabled) StartCoroutine(UiAnim.Punch(transform, 1.08f, 0.15f)); });
+        UiClickPlayer.PlayClick();
+        if (isActiveAndEnabled) StartCoroutine(UiAnim.Punch(transform, 1.08f, 0.15f));
+    });
     }
+    
 
     void OnEnable()
     {
@@ -78,6 +84,7 @@ public class InkButton : MonoBehaviour, IPointerEnterHandler, ISelectHandler, ID
     public void OnPointerEnter(PointerEventData e)
     {
         if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(gameObject);
+        UiClickPlayer.PlayHover();
     }
 
     public void OnSelect(BaseEventData e) => selected = true;
