@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16d202df9a1968f48b46c988572981a7, type: 3}
+  m_Name: MenuPlayground
+  m_EditorClassIdentifier: 
+  firstDropDelay: 2.5
+  dropInterval: {x: 4, y: 7}
+  minActive: 6
+  dropX: {x: 0.5, y: 8}
+  dropHeight: 9
+  dropZ: {x: -2.6, y: 1.8}
+  nudgeSpeed: {x: 1.2, y: 2.4}
+  nudgeInterval: {x: 2, y: 4.5}
+  leaveSpeed: 4.5
+  recycleViewportMargin: 0.3
+  recycleBelow: -5
+  grabStiffness: 14
+  grabMaxSpeed: 22
+  throwMaxSpeed: 13
+  grabZ: {x: -5.5, y: 3.5}
+  squashPerSpeed: 0.035
+  maxSquash: 0.28
+  squashStiffness: 260
+  squashDamping: 15
+  stretchPerSpeed: 0.012
+  maxStretch: 0.12
+  shrimpFleeRadius: 2.2
+  shrimpHopDistance: 1.7
+  shrimpHopHeight: 0.9
+  shrimpHopSeconds: 0.36
+  shrimpIdleHop: {x: 1.8, y: 4}
+  shrimpArea: {x: 3.1, y: -0.2, z: 3.6, w: 2}
+  wasabiSpeed: 1.1
+  wasabiHopHeight: 0.16
+  wasabiHopsPerSecond: 2.2
+  wasabiSquash: 0.12
+  wasabiPause: {x: 1.2, y: 3}
+  wasabiArea: {x: 5, y: 2.9, z: 1.7, w: 0.6}
+  cameraDrift: {x: 0.9, y: 0.22, z: 0.45}
+  cameraDriftSeconds: {x: 26, y: 17, z: 34}
+  cameraTargetFollow: 0.35
+  cameraPointerParallax: 0.18
