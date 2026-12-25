@@ -27,7 +27,6 @@ public class ChallengeFeedback : MonoBehaviour
         if (challenge != null)
         {
             challenge.CollectibleCollected += OnCollected;
-            challenge.FullSetCompleted += OnFullSet;
             challenge.ScoreGoalReached += OnScoreGoal;
             challenge.GoalsMet += OnGoalsMet;
         }
@@ -59,7 +58,6 @@ public class ChallengeFeedback : MonoBehaviour
         if (challenge != null)
         {
             challenge.CollectibleCollected -= OnCollected;
-            challenge.FullSetCompleted -= OnFullSet;
             challenge.ScoreGoalReached -= OnScoreGoal;
             challenge.GoalsMet -= OnGoalsMet;
         }
@@ -93,7 +91,6 @@ public class ChallengeFeedback : MonoBehaviour
         else if (firstOfType) FeedbackPlayer.Play(settings.firstFind, c.transform.position);
     }
 
-    void OnFullSet() => FeedbackPlayer.Play(settings.fullSet, PlayerPos);
     void OnScoreGoal() => FeedbackPlayer.Play(settings.scoreGoalReached, PlayerPos);
     void OnGoalsMet() => FeedbackPlayer.Play(settings.plateOpened, PlayerPos);
     void OnAirJump() => FeedbackPlayer.Play(settings.airJump, PlayerPos);

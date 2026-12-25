@@ -25,9 +25,6 @@ public static class ChallengeScoring
     public static int Ingredient(int ingredientScore, float presetMultiplier, float effectMultiplier) =>
         Mathf.RoundToInt(ingredientScore * presetMultiplier * effectMultiplier);
 
-    /// <summary>Tam set bonusu: yalnız preset çarpanı (efekt çarpanı uygulanmaz).</summary>
-    public static int FullSet(int fullSetBonus, float presetMultiplier) =>
-        Mathf.RoundToInt(fullSetBonus * presetMultiplier);
 
     /// <summary>Teslim bonusunun süre kısmı: kalan saniye × saniye başına puan, yuvarlanır.</summary>
     public static int DeliveryTime(float timeLeft, float timeBonusPerSecond) =>

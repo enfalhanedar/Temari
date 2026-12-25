@@ -24,9 +24,6 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
     public int CollectiblesTotal { get; private set; }
     public int RareFound { get; private set; }
     public int RareTotal { get; private set; }
-    public int TypesFound => foundTypes.Count;
-    public int TypesTotal => allTypes.Count;
-    public bool FullSetAwarded { get; private set; }
     /// <summary>Puan tablosundaki malzemelerden toplanan pickup sayısı (tekrarlar dahil) ve farklı tür sayısı.</summary>
     public int IngredientPickupsCollected { get; private set; }
     public int IngredientTypesCollected => gatheredIngredients.Count;
@@ -41,8 +38,6 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
     public int TreasurePoints { get; private set; }
     /// <summary>Sipariş malzemelerinden (ileride topping puanları da buraya ya da ayrı bir kalemine eklenir).</summary>
     public int IngredientPoints { get; private set; }
-    /// <summary>Tam set bonusu.</summary>
-    public int FullSetPoints { get; private set; }
     /// <summary>Teslim bonusunun süre ve kalp kısımları.</summary>
     public int DeliveryTimePoints { get; private set; }
     public int DeliveryHeartPoints { get; private set; }
@@ -66,13 +61,10 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
     public event Action<ChallengeCollectible, int, bool> CollectibleCollected;
     /// <summary>Skor hedefine ilk kez ulaşıldı (tarif eksik olabilir).</summary>
     public event Action ScoreGoalReached;
-    /// <summary>Dört türün hepsi bulundu (tam set bonusu).</summary>
-    public event Action FullSetCompleted;
 
     bool scoreGoalAnnounced;
 
     readonly HashSet<CollectibleDefinition> foundTypes = new HashSet<CollectibleDefinition>();
-    readonly HashSet<CollectibleDefinition> allTypes = new HashSet<CollectibleDefinition>();
     readonly List<ChallengeWasabiSpawn> spawns = new List<ChallengeWasabiSpawn>();
     bool goalsAnnounced;
 
@@ -103,7 +95,6 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
             c.gameObject.SetActive(on);
             if (!on) continue;
             CollectiblesTotal++;
-            allTypes.Add(c.Definition);
             if (c.Definition.countsAsRareReward) RareTotal++;
         }
         ChallengeCollectible.Collected += OnCollected;
@@ -214,13 +205,6 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
         if (d.grantedEffect != null && GameplayEffectController.Player != null)
             GameplayEffectController.Player.Apply(d.grantedEffect, d);
 
-        if (!FullSetAwarded && allTypes.Count > 1 && foundTypes.Count >= allTypes.Count)
-        {
-            FullSetAwarded = true;
-            int bonus = ChallengeScoring.FullSet(settings.fullSetBonus, Preset.scoreMultiplier);
-            if (AddScore(bonus, "Full set!")) FullSetPoints += bonus;
-            FullSetCompleted?.Invoke();
-        }
     }
 
     /// <summary>Etkin oynanış efektlerinin skor çarpanı (efekt yoksa 1). Teslim bonusuna uygulanmaz.</summary>
@@ -338,7 +322,6 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
         }
         Part("Kin-Temari", TreasurePoints);
         Part("Ingredients", IngredientPoints);
-        Part("Full set", FullSetPoints);
         if (withDelivery && (DeliveryTimePoints != 0 || DeliveryHeartPoints != 0))
         {
             sb.Append('\n');

@@ -26,6 +26,7 @@ public class ChallengeFeedbackSettings : ScriptableObject
     public FeedbackCue firstFind = new FeedbackCue { spatial = false };
     [Tooltip("Nadir ödül (Kin-Temari).")]
     public FeedbackCue rareFound = new FeedbackCue { spatial = false };
+    // Tam set bonusu kaldırıldı (2026-12-25): çalınmaz. ArtKit asset alanı korunur.
     public FeedbackCue fullSet = new FeedbackCue { spatial = false };
 
     [Header("Hedefler")]

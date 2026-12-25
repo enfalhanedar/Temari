@@ -125,7 +125,6 @@ namespace Temari.Tests
             Assert.NotNull(ch);
             Assert.NotNull(ch.ingredientScores, "Challenge.asset › ingredientScores atanmamış");
             Assert.AreEqual(30, ch.ingredientScore, "eski ingredientScore değişmedi (tablo dışı malzemeler)");
-            Assert.AreEqual(100, ch.fullSetBonus, "tam set bonusu değişmedi");
         }
 
         [Test]

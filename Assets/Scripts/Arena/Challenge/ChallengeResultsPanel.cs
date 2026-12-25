@@ -19,7 +19,7 @@ public class ChallengeResultsPanel : MonoBehaviour
     const float CardWidth = 660f;
     const float CountSeconds = 1.15f;
     const float CountDelay = 0.3f;
-    const float ChipWidth = 106f;   // beş kalem (tam set dahil) kartın iç genişliğine sığar
+    const float ChipWidth = 106f;   // döküm kalemleri kartın iç genişliğine sığar
     const float BarWidth = 440f;
     const float CardSpacing = 6f;
     const int CardBottomPadding = 32;
@@ -96,7 +96,6 @@ public class ChallengeResultsPanel : MonoBehaviour
         Clear(chipRow);
         if (challenge.TreasurePoints > 0) Chip(skin.iconCoin, skin.gold, challenge.TreasurePoints, "Kin-Temari");
         Chip(skin.iconBowl, skin.vermilion, challenge.IngredientPoints, "Ingredients");
-        if (challenge.FullSetPoints > 0) Chip(skin.iconFan, skin.matcha, challenge.FullSetPoints, "Full set");
         if (won)
         {
             Chip(skin.iconClock, skin.ink, challenge.DeliveryTimePoints, "Time");

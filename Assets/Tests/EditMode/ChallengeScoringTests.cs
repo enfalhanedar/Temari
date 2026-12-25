@@ -57,13 +57,6 @@ namespace Temari.Tests
         }
 
         [Test]
-        public void FullSet_UsesPresetOnly()
-        {
-            Assert.AreEqual(100, ChallengeScoring.FullSet(100, 1f));
-            Assert.AreEqual(150, ChallengeScoring.FullSet(100, 1.5f));
-        }
-
-        [Test]
         public void Delivery_TimeIsRoundedAndHeartsMultiply()
         {
             Assert.AreEqual(181, ChallengeScoring.DeliveryTime(120.4f, 1.5f));   // 180,6 → 181
