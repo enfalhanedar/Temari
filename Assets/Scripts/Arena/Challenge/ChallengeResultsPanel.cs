@@ -94,7 +94,7 @@ public class ChallengeResultsPanel : MonoBehaviour
         recordSeal.gameObject.SetActive(false);
 
         Clear(chipRow);
-        Chip(skin.iconCoin, skin.gold, challenge.TreasurePoints, "Treasures");
+        if (challenge.TreasurePoints > 0) Chip(skin.iconCoin, skin.gold, challenge.TreasurePoints, "Kin-Temari");
         Chip(skin.iconBowl, skin.vermilion, challenge.IngredientPoints, "Ingredients");
         if (challenge.FullSetPoints > 0) Chip(skin.iconFan, skin.matcha, challenge.FullSetPoints, "Full set");
         if (won)
@@ -105,10 +105,10 @@ public class ChallengeResultsPanel : MonoBehaviour
 
         Clear(counterRow);
         // Tarif sayacı yalnız tarif isteyen preset'te (skorla kazanılan Challenge'da malzemeler tariften bağımsızdır).
-        if (!won && challenge.Preset.requireRecipe) Counter(skin.iconBowl, skin.vermilion, "Ingredients", challenge.IngredientsCollected, challenge.IngredientsTotal);
-        Counter(skin.iconCoin, skin.gold, "Treasures", challenge.CollectiblesFound, challenge.CollectiblesTotal);
-        Counter(skin.iconCoin, skin.vermilion, "Rare", challenge.RareFound, challenge.RareTotal);
-        if (won) Counter(skin.iconFan, skin.matcha, "Types", challenge.TypesFound, challenge.TypesTotal);   // tam set (yelpaze) ile aynı ikon; kalp sakurası yalnız Hearts
+        if (!won && challenge.Preset.requireRecipe) Counter(skin.iconBowl, skin.vermilion, "Order", challenge.IngredientsCollected, challenge.IngredientsTotal);
+        Counter(skin.iconFan, skin.matcha, "Ingredient types", challenge.IngredientTypesCollected, challenge.IngredientTypesTotal);
+        Counter(skin.iconBowl, skin.vermilion, "Ingredients", challenge.IngredientPickupsCollected, 0);
+        if (challenge.CollectiblesTotal > 0) Counter(skin.iconCoin, skin.gold, "Kin-Temari", challenge.CollectiblesFound, challenge.CollectiblesTotal);
 
         ShowScore(shownScore);
     }
@@ -267,9 +267,11 @@ public class ChallengeResultsPanel : MonoBehaviour
         RectTransform line = ReverieUi.Row("Line", col, 7f, TextAnchor.MiddleCenter);
         Image ic = ReverieUi.Img("Icon", line, icon, tint);
         ReverieUi.Size(ic, 22f, 22f);
-        TMP_Text count = ReverieUi.Label(skin, "Count", line, $"{have}<size=70%><color=#{ColorUtility.ToHtmlStringRGBA(skin.inkSoft)}> / {total}</color></size>", 21f, skin.ink, true);
+        TMP_Text count = ReverieUi.Label(skin, "Count", line, total > 0
+            ? $"{have}<size=70%><color=#{ColorUtility.ToHtmlStringRGBA(skin.inkSoft)}> / {total}</color></size>"
+            : have.ToString(), 21f, skin.ink, true);
         Bar(col, 112f, 5f, out Image fill);
-        fill.color = tint;
+        fill.color = total > 0 ? tint : Color.clear;
         fill.rectTransform.anchorMax = new Vector2(total > 0 ? Mathf.Clamp01(have / (float)total) : 0f, 1f);
         TMP_Text cap = ReverieUi.Label(skin, "Caption", col, caption.ToUpperInvariant(), 11.5f, skin.inkSoft, false, TextAlignmentOptions.Center);
         cap.fontStyle = FontStyles.Bold; cap.characterSpacing = 6f;

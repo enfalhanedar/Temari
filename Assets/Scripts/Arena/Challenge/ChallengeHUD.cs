@@ -20,7 +20,7 @@ public class ChallengeHUD : MonoBehaviour
 
     ChallengeManager challenge;
     TemariController temari;
-    TMP_Text scoreText, goalText, popupText, difficultyText;
+    TMP_Text scoreText, goalText, popupText, popupBack, difficultyText;
     UiSkin skin;
     RectTransform progressFill;
     CanvasGroup popupGroup;
@@ -68,8 +68,8 @@ public class ChallengeHUD : MonoBehaviour
 
         if (temari != null && temari.HasAerialAbilities)
         {
-            BuildPips(root, "Air Jump", temari.MaxAirJumps, new Vector2(-90f, 34f), jumpPips);
-            BuildPips(root, "Air Dash", temari.MaxAirDashes, new Vector2(90f, 34f), dashPips);
+            BuildPips(root, "Air Jump", "[Space]", temari.MaxAirJumps, new Vector2(-90f, 34f), jumpPips);
+            BuildPips(root, "Air Dash", "[Ctrl/RMB]", temari.MaxAirDashes, new Vector2(90f, 34f), dashPips);
         }
 
         // Ortada kısa duyuru (skor hedefi, tam set, tabak açıldı): washi kart üstünde mürekkep yazı (her zeminde okunur).
@@ -160,7 +160,7 @@ public class ChallengeHUD : MonoBehaviour
         popupRow.SetParent(root, false);
         popupRow.anchorMin = popupRow.anchorMax = popupRow.pivot = new Vector2(1f, 1f);
         popupRow.anchoredPosition = new Vector2(-36f, below);
-        popupRow.sizeDelta = new Vector2(0f, 24f * 1.6f);
+        popupRow.sizeDelta = new Vector2(0f, 28f * 1.6f);
         var row = popupRow.gameObject.AddComponent<HorizontalLayoutGroup>();
         row.childAlignment = TextAnchor.MiddleRight;
         row.spacing = 6f;
@@ -178,7 +178,15 @@ public class ChallengeHUD : MonoBehaviour
         popupIconLayout = popupIcon.gameObject.AddComponent<LayoutElement>();
         popupIcon.gameObject.SetActive(false);
 
-        popupText = Text(popupRow, "Text", new Vector2(1f, 1f), Vector2.zero, 24f, theme.headingFont, theme.sakura);
+        popupText = Text(popupRow, "Text", new Vector2(1f, 1f), Vector2.zero, 28f, theme.headingFont, theme.sakura);
+        // Panel yok: yazının arkasına mürekkep renginde kaydırılmış bir kopya (her zeminde okunur).
+        popupBack = Text(popupRow, "TextShadow", new Vector2(1f, 1f), Vector2.zero, 28f, theme.headingFont, theme.ink);
+        popupBack.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+        popupBack.rectTransform.SetAsFirstSibling();
+        popupBack.outlineWidth = 0.3f;
+        var iconShadow = popupIcon.gameObject.AddComponent<Shadow>();
+        iconShadow.effectColor = new Color(theme.ink.r, theme.ink.g, theme.ink.b, 0.85f);
+        iconShadow.effectDistance = new Vector2(2f, -2f);
     }
 
     void ShowPopup(string text, Color color, Sprite icon, float iconSize, float seconds)
@@ -196,6 +204,10 @@ public class ChallengeHUD : MonoBehaviour
         popupDuration = popupTimer = seconds;
         popupGroup.alpha = 1f;
         LayoutRebuilder.ForceRebuildLayoutImmediate(popupRow);
+        RectTransform front = popupText.rectTransform, back = popupBack.rectTransform;
+        popupBack.text = text;
+        back.anchorMin = front.anchorMin; back.anchorMax = front.anchorMax; back.pivot = front.pivot;
+        back.sizeDelta = front.sizeDelta; back.anchoredPosition = front.anchoredPosition + new Vector2(2f, -2.5f);
     }
 
     /// <summary>
@@ -354,11 +366,11 @@ public class ChallengeHUD : MonoBehaviour
             orderPart = $"Order {have}/{order.Recipe.TotalCount}   ";
         }
         // Tabak açılınca tek duyuru ortadaki karttır; burada sayılar kalır.
-        goalText.text = $"{orderPart}Treasures {challenge.CollectiblesFound}/{challenge.CollectiblesTotal}   Rare {challenge.RareFound}/{challenge.RareTotal}";
+        goalText.text = orderPart;
         goalText.color = theme.paper;
     }
 
-    /// <summary>Sağ üstte skor kartı: zorluk, skor / hedef, ilerleme çubuğu, hazineler. Kartın alt kenarını döndürür.</summary>
+    /// <summary>Sağ üstte skor kartı: zorluk, skor / hedef, ilerleme çubuğu. Kartın alt kenarını döndürür.</summary>
     float BuildScoreCard(RectTransform root)
     {
         const float top = -92f, width = 300f;
@@ -385,12 +397,8 @@ public class ChallengeHUD : MonoBehaviour
         progressFill.anchorMin = Vector2.zero; progressFill.anchorMax = new Vector2(0f, 1f);
         progressFill.offsetMin = progressFill.offsetMax = Vector2.zero;
 
-        RectTransform gap = new GameObject("Gap", typeof(RectTransform)).GetComponent<RectTransform>();
-        gap.SetParent(card, false);
-        ReverieUi.Size(gap, -1f, 4f);
-        goalText = ReverieUi.Label(skin, "Status", card, "", 17f, skin.ink, false, TextAlignmentOptions.MidlineRight);
-        ReverieUi.Size(goalText, inner, 22f);
 
+        MovePaperBehind(card);
         LayoutRebuilder.ForceRebuildLayoutImmediate(card);
         return top - card.rect.height - 10f;
     }
@@ -407,10 +415,6 @@ public class ChallengeHUD : MonoBehaviour
         progressFill.anchorMax = new Vector2(k, 1f);
         progressFill.GetComponent<Image>().color = met ? skin.matcha : skin.sakura;
 
-        // Sipariş sayısı fişte durur; burada yalnız hazineler. Tabak açılınca tek duyuru ortadaki karttır; teslim hedefini
-        // hedef kartı tutar.
-        goalText.text = $"Treasures {challenge.CollectiblesFound}/{challenge.CollectiblesTotal}   ·   Rare {challenge.RareFound}/{challenge.RareTotal}";
-        goalText.color = new Color(skin.ink.r, skin.ink.g, skin.ink.b, 0.88f);
     }
 
     void Update()
@@ -436,10 +440,10 @@ public class ChallengeHUD : MonoBehaviour
         for (int i = 0; i < pips.Count; i++) pips[i].color = i < left ? theme.paper : theme.inkFaded;
     }
 
-    void BuildPips(RectTransform root, string label, int count, Vector2 pos, List<Image> into)
+    void BuildPips(RectTransform root, string label, string key, int count, Vector2 pos, List<Image> into)
     {
         TMP_Text t = Text(root, label, new Vector2(0.5f, 0f), pos + new Vector2(0f, 26f), 16f, theme.bodyFont, theme.paper);
-        t.text = label.ToUpperInvariant();
+        t.text = label.ToUpperInvariant() + "  " + key;
         for (int i = 0; i < count; i++)
         {
             var img = new GameObject(label + " Pip" + i, typeof(RectTransform)).AddComponent<Image>();

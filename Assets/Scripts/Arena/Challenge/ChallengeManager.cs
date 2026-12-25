@@ -27,6 +27,11 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
     public int TypesFound => foundTypes.Count;
     public int TypesTotal => allTypes.Count;
     public bool FullSetAwarded { get; private set; }
+    /// <summary>Puan tablosundaki malzemelerden toplanan pickup sayısı (tekrarlar dahil) ve farklı tür sayısı.</summary>
+    public int IngredientPickupsCollected { get; private set; }
+    public int IngredientTypesCollected => gatheredIngredients.Count;
+    public int IngredientTypesTotal => settings.ingredientScores != null ? settings.ingredientScores.ingredients.Length : 0;
+    readonly HashSet<Ingredient> gatheredIngredients = new HashSet<Ingredient>();
     public bool ScoreGoalMet => Preset == null || Score >= Preset.targetScore;
     public bool RecipeGoalMet => Preset == null || !Preset.requireRecipe || (OrderManager.Instance != null && OrderManager.Instance.RecipeCollected);
     public int DeliveryBonus { get; private set; }
@@ -225,6 +230,11 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
     void OnIngredient(Ingredient ingredient)
     {
         int points = ChallengeScoring.Ingredient(IngredientBaseScore(ingredient), Preset.scoreMultiplier, EffectScoreMultiplier);
+        if (ingredient != null && settings.ingredientScores != null && settings.ingredientScores.Contains(ingredient))
+        {
+            IngredientPickupsCollected++;
+            gatheredIngredients.Add(ingredient);
+        }
         // ScoreChanged dinleyicileri (HUD bildirimi) puanın hangi malzemeden geldiğini buradan okur.
         ScoringIngredient = ingredient;
         try { if (AddScore(points, ingredient != null ? ingredient.displayName : "Ingredient")) IngredientPoints += points; }
@@ -326,7 +336,7 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
             if (sb.Length > lineStart) sb.Append("   ·   ");
             sb.Append(name).Append(" +").Append(points);
         }
-        Part("Treasures", TreasurePoints, true);
+        Part("Kin-Temari", TreasurePoints);
         Part("Ingredients", IngredientPoints);
         Part("Full set", FullSetPoints);
         if (withDelivery && (DeliveryTimePoints != 0 || DeliveryHeartPoints != 0))
@@ -377,13 +387,13 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
             case GameState.Won:
                 title = "Challenge Cleared!";
                 // Görsel özet (ChallengeResultsPanel) skor, rekor, döküm ve sayaçları gösterir; metin yalnız başlık ve alt yazı.
-                if (ResultSkin != null) { subtitle = Preset.displayName + (RareFound > 0 ? " · Rare treasure found!" : ""); return true; }
-                subtitle = $"{Preset.displayName} · Goal {Preset.targetScore} points" + (RareFound > 0 ? " · Rare treasure found!" : "");
+                if (ResultSkin != null) { subtitle = Preset.displayName + (RareFound > 0 ? " · Kin-Temari found!" : ""); return true; }
+                subtitle = $"{Preset.displayName} · Goal {Preset.targetScore} points" + (RareFound > 0 ? " · Kin-Temari found!" : "");
                 string best = BestLine(true);
                 stats = $"<size=135%>Score  <b>{Score}</b></size>\n" +
                         (best.Length > 0 ? best + "\n" : "") +
                         $"<size=90%>{Breakdown(true)}</size>\n" +
-                        $"<size=90%>Treasures {CollectiblesFound}/{CollectiblesTotal}   ·   Rare {RareFound}/{RareTotal}   ·   Types {TypesFound}/{TypesTotal}</size>";
+                        $"<size=90%>Ingredient types {IngredientTypesCollected}/{IngredientTypesTotal}   ·   Ingredients {IngredientPickupsCollected}</size>";
                 return true;
             case GameState.Lost:
                 bool timeUp = GameManager.Instance != null && GameManager.Instance.TimeLeft <= 0f;
@@ -392,8 +402,8 @@ public class ChallengeManager : MonoBehaviour, EndScreenView.ITextProvider
                 if (ResultSkin != null) return true;
                 stats = $"<size=135%>Score  <b>{Score}</b> / {Preset.targetScore}</size>\n" +
                         $"<size=90%>{Breakdown(false)}</size>\n" +
-                        "<size=90%>" + (Preset.requireRecipe ? $"Order {OrderHave()}/{OrderTotal()}" : $"Ingredients {OrderHave()}/{OrderTotal()}") +
-                        $"   ·   Treasures {CollectiblesFound}/{CollectiblesTotal}   ·   Rare {RareFound}/{RareTotal}</size>\n" +
+                        "<size=90%>" + (Preset.requireRecipe ? $"Order {OrderHave()}/{OrderTotal()}   ·   " : "") +
+                        $"Ingredient types {IngredientTypesCollected}/{IngredientTypesTotal}   ·   Ingredients {IngredientPickupsCollected}</size>\n" +
                         BestLine(false);
                 return true;
         }

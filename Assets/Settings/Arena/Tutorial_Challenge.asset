@@ -19,12 +19,12 @@ MonoBehaviour:
   introPrompt: Press [Enter] to begin
   introSteps:
   - title: Gather
-    text: Roll through treasures\nto score points
+    text: Roll over ingredients\nto score points
     icon: {fileID: 21300000, guid: 9ae738c5e163e2f4a9538aeb0d41c164, type: 3}
   - title: Toppings
-    text: 'Ingredients add bonus points
+    text: 'Every ingredient adds points
 
-      and top your Temari'
+      and build your sushi'
     icon: {fileID: 21300000, guid: 0c354420de75b00478454226cdbc2b86, type: 3}
   - title: Serve
     text: Roll onto the castle plate\nbefore time runs out
@@ -33,14 +33,14 @@ MonoBehaviour:
   objectiveHeader: Objective
   objectives:
   - key: gather
-    text: "Gather treasures and order ingredients\n{left} more points \xB7 {order}
+    text: "Gather ingredients for your sushi\n{left} more points \xB7 {order}
       ingredients left"
   - key: order
     text: 'Score goal met!
 
       Find {order} more order ingredients'
   - key: score
-    text: 'Gather treasures and toppings
+    text: 'Gather ingredients for your sushi
 
       {left} more points to open the castle
       plate'
@@ -117,8 +117,8 @@ MonoBehaviour:
     priority: 46
     persistent: 1
   - id: treasure
-    title: Treasure
-    text: Roll through treasures to score points
+    title: Ingredients
+    text: Explore to find ingredients and score points
     trigger: 2
     triggerKey: treasure
     radius: 8
@@ -131,7 +131,7 @@ MonoBehaviour:
     persistent: 1
   - id: ingredient
     title: Toppings
-    text: Ingredients add bonus points and top your Temari
+    text: Every ingredient scores and builds your sushi
     trigger: 2
     triggerKey: ingredient
     radius: 8
@@ -192,7 +192,7 @@ MonoBehaviour:
   showHelp: 1
   skin: {fileID: 11400000, guid: c87f21055811f8b4da5f9a071c8ae42f, type: 2}
   helpTitle: Help
-  helpGoal: Collect treasures and toppings to reach {target} points, then roll onto
+  helpGoal: Gather ingredients to build your sushi and reach {target} points, then roll onto
     the castle plate before time runs out.
   helpHints:
   - treasure

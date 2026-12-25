@@ -46,7 +46,9 @@ public class AbilityView : MonoBehaviour
     {
         if (theme == null) return;
         if (dashBackground != null && !string.IsNullOrEmpty(dashLabel))
-            Label("DashLabel", (RectTransform)dashBackground.transform, (RectTransform)dashBackground.transform, dashLabel);
+            // Arenada (hava yetenekleri) dash sağ tıkla da yapılır; Adventure etiketi aynı kalır.
+            Label("DashLabel", (RectTransform)dashBackground.transform, (RectTransform)dashBackground.transform,
+                  temari.HasAerialAbilities ? dashLabel + " / [RMB]" : dashLabel);
         if (riceBacks.Count > 0 && !string.IsNullOrEmpty(riceLabel))
         {
             var right = (RectTransform)riceBacks[0].transform;
