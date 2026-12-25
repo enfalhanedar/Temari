@@ -148,12 +148,12 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
   3. Unity'de refresh → **Temari > Kitchen > Build Level** → sahneyi kaydet.
   - Obje adları sabittir; Unity FBX parçalarını adla eşler. `_COL` objeleri collider'dır.
   - **Eski Momentum haritası build'de ayıklanır (P9):** Build Level'ın kapattığı `Level01_Map`, `Level01_Hazards` ve `Terrain_Ground` kayıtlı sahnede ve editörde kalır; yalnız player build'inde `LegacyBuildStrip` onları build kopyasından çıkarır (`Settings/Level01LegacyBuildStrip.asset`). Bu köklere dokunan bir değişiklikten sonra **Temari > Build > Validate Level01 Legacy Build Strip** "SONUÇ: tamam" vermelidir; koşul tutmazsa build eski davranışla sürer ve Console'a uyarı düşer. Clean olmayan bir build önbellekteki eski veriyi kullanabilir; ölçüm için Clean Build alınır.
-- **Adventure static batching build adımı (P2):** MainMenu ve Level02'deki hareketsiz `Level01_Map` geometrisi yalnız player build'inde, sahnenin build kopyasında birleştirilir (`StaticBatchBuildStep`, `Settings/AdventureStaticBatching.asset`). Kayıtlı sahnelerde statik bayrak yoktur ve yazılmaz; editör ve Play Mode eskisi gibi.
+- **Adventure static batching build adımı (P2):** Level02'deki hareketsiz `Level01_Map` geometrisi yalnız player build'inde, sahnenin build kopyasında birleştirilir (`StaticBatchBuildStep`, `Settings/AdventureStaticBatching.asset`). Kayıtlı sahnelerde statik bayrak yoktur ve yazılmaz; editör ve Play Mode eskisi gibi.
   - Hareketli, animasyonlu, etkileşimli, transparan, `Temari/*` shader'lı ve çalışma anında mesh'i okunan objeler dışlanır.
   - **Aday sayısı birebir doğrulanır:** her sahnede kurallardan geçen renderer sayısı tam olarak ayardaki `expectedRendererCount` (şu an 492) olmalıdır. Bir eksik ya da fazla olursa o sahnede hiçbir şey birleştirilmez, build eski davranışla sürer ve Console'a uyarı düşer. Bu sahnelerde haritaya obje, script ya da referans eklenince **Temari > Build > Validate Static Batching Build Step** "SONUÇ: tamam" vermelidir; sayı bilerek değiştiyse önce görüntü ve oynanış kontrol edilir, sonra ayar güncellenir.
   - **Clean Build gerekir:** clean olmayan build önbellekteki sahne verisini kullanıp adımı atlayabilir; ölçüm ve teslim build'leri Clean Build ile alınır.
   - **Unity sürümü sınırlaması:** 2022.3.49f1, build sırasında (`IProcessSceneWithReport`) yazılan `BatchingStatic` bayrağını uygulamıyor (clean build'de 0 renderer batch'lendi); bu yüzden adım `StaticBatchingUtility.Combine` kullanır. Unity sürümü değişirse (ör. CVE için 62f2+) bir clean build'de birleştirmenin hâlâ çalıştığı (Console'da "491 renderer … static batch'e alındı" ve oyunda `isPartOfStaticBatch`) yeniden doğrulanır.
-  - Level01 ve SE417_MainMenu bilerek listede değildir; eklenmeleri kullanıcı onayı ister.
+  - MainMenu 2026-12-25'te listeden çıktı (eski harita kaldırıldı, yeni menü ortamı zaten birleşik mesh kullanır). Level01 ve SE417_MainMenu bilerek listede değildir; eklenmeleri kullanıcı onayı ister.
 - **Manuel Unity düzenlemeleri:** Build Level bunları korur (`LevelBuildLedger`). Blender değişmeden önce **Temari > Kitchen > Export Scene Edits** çalıştırılır (`../Blender/sync/Level01_Kitchen_unity_edits.json`), ardından `temari_apply_unity_edits.py` `run(save=False)`. Son senkron: 2026-12-09, 0 fark.
 - **Bot testi (execute_code, C# 6):**
   - Döngü `EditorApplication.update` ile kurulur; top `rb.AddForce` ile sürülür.
@@ -532,6 +532,12 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - VSync kaliteden bağımsız: `GameSettings.VSync` (`temari.vsync`), SE417 ayarlarında "VSync: On / Off (Uncapped)". Seçim yokken kademenin değeri geçerli (eski davranış); editörde kaydedilir ama uygulanmaz. Adventure ekranları değişmedi.
     - LOD bias 1.5 yalnız değerlendirildi (−0,2…−1,3 ms, uzak ağaçlarda erken LOD); Quality ayarları değişmedi. Post-processing, foliage shader ve geometri değişmedi.
     - Ölçüm (editör, Ultra, 1920×1080, aynı kamera, 15 render medyanı): spawn manzarası ~37,7 → 35,5 ms, sakura korusu ~34,5 → 33,8 ms. 121/121 test.
+  - **2026-12-25 etkileşimli 3B menü ortamı (görünüm kullanıcı onaylı, değiştirilmez; yerel commit, push yok; elle oyun testi bekliyor).** Yedek `../Blender/backups/Unity_before_menu_playground_20261225/` (eski menüler, prototip sahnesi, kaynak prefab'lar ve tek seferlik bake aracı `Prototype/MenuBakeTemp.cs.txt`).
+    - `MainMenu` ve `SE417_MainMenu` aynı `Prefabs/MenuPlayground/MenuEnvironment.prefab`'ı kullanır; canvas'lar ve navigasyon değişmedi. Kod `Assets/Scripts/UI/Playground`, değerler `Settings/MenuPlayground.asset`. Prototip sahnesi projeden kaldırıldı.
+    - Mutfak ve Temari'ler birleşik mesh/atlastır (`Art/UI/MenuPlayground`, LFS): kamera ve güneşten görünmeyen üçgenler atılmıştır. Kamera kadrajı, güneş yönü ya da Level01 mutfağı değişirse yeniden bake gerekir.
+    - Prefab kökündeki `ArenaEnvironment` (profilsiz) yalnız ortam ışığını kurar; kaldırılırsa oyundan dönünce menü karanlık kalır.
+    - Alan derinliği Medium altında kapanır (`depthOfFieldMinQuality`).
+    - Unity MCP (bot, elle değil): Challenge pause/kayıp/zafer, Level01/Level02 pause ve SE417 dönüşleri yeni menüye iner; 120/120 test. Build alınmadı.
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,
