@@ -564,6 +564,7 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Dokukinoko teması sesi geçici kısar ve boğar (`ArenaHearingMuffle`, değerler `ArenaInteractiveProps` › muffle*); AudioListener.volume değişmez. Bileşen açık kalır, kapatılmaz: AudioListener'daki `OnAudioFilterRead` bileşeni kapatılınca Unity son ses tamponunu tekrarlar (cızırtı).
     - Ağaç gövdeleri: `SakuraFar_25_TrunkCOL` taşınmış ağacına hizalandı (eski yeri N4 Nori yanında görünmez engeldi), `SakuraFar_25 (1)` için collider eklendi, ağacı olmayan `SakuraFar_27_TrunkCOL` kapatıldı, `P3_Weeping_05__CliffTop_COL` hizalandı; policy'de exclude. Kin-Temari ağacın içinden arkasına (67.7, 1.4, −73.8) taşındı. NavMesh yeniden bake edildi.
     - `BambooGrove_30` ve `_31` (gövde collider'larıyla) kullanıcı tarafından bilerek silindi; geri eklenmez, policy'de exclude.
+    - Hareket sesleri (yalnız arena, kullanıcı seçti): boost `Boost_Mochi`, dash `Dash_Poyon`, pirinç atışı `Rice_Throw_Onigiri` (kodla sentezlendi, telifsiz). Eski klipler duruyor; Level01 ve Level02 aynı.
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,

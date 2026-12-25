@@ -29,8 +29,8 @@ MonoBehaviour:
     effectLifetime: 3
   dash:
     clips:
-    - {fileID: 8300000, guid: bcd3d38e24fe740a0b89ae8f3e2c78fe, type: 3}
-    volume: 0.8
+    - {fileID: 8300000, guid: 1a55d83ff1fa1324daabf5cb761accc2, type: 3}
+    volume: 1
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
     minInterval: 0.05
@@ -39,8 +39,8 @@ MonoBehaviour:
     effectLifetime: 3
   boost:
     clips:
-    - {fileID: 8300000, guid: 0f5ba5dad740c4787856bb7d57fc6b8c, type: 3}
-    volume: 0.8
+    - {fileID: 8300000, guid: 1da85e595dcdc0544995378b7c6ef03e, type: 3}
+    volume: 1
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
     minInterval: 0.05
@@ -60,8 +60,8 @@ MonoBehaviour:
   landFullSpeed: 10
   riceThrow:
     clips:
-    - {fileID: 8300000, guid: 78790df4aa3c3473d89a6b7934b933b3, type: 3}
-    volume: 0.8
+    - {fileID: 8300000, guid: 5aa801c0a13a8424ea338e842e0e23a4, type: 3}
+    volume: 1
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
     minInterval: 0.05
