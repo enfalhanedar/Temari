@@ -12,4 +12,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ee3aed37ef2a5484eae2348050e5da5f, type: 3}
   m_Name: ArenaAmbience
   m_EditorClassIdentifier: 
-  loops: []
+  loops:
+  - label: Waterfall
+    clip: {fileID: 8300000, guid: f39a1df8124fa434d97dcbbd6b392ec1, type: 3}
+    volume: 0.7
+    spatial: 1
+    position: {x: 39, y: 8, z: -66.26}
+    minDistance: 5
+    maxDistance: 60
+  - label: Background
+    clip: {fileID: 8300000, guid: b709a74031a50467a8d5080243a01611, type: 3}
+    volume: 0.35
+    spatial: 0
+    position: {x: 0, y: 0, z: 0}
+    minDistance: 0
+    maxDistance: 0
