@@ -14,11 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   enabled: 1
   scenes:
-  - scenePath: Assets/Scenes/MainMenu.unity
-    rootName: Level01_Map
-    expectedRendererCount: 492
-    note: "Eski Momentum haritas\u0131 (Level01_Map.fbx), hareketsiz; P2 (2026-12-24).
-      G\xF6r\xFCnt\xFC 18 bak\u0131\u015Fta Medium ve Ultra'da ayn\u0131."
   - scenePath: Assets/Scenes/Level02_MomentumArena.unity
     rootName: Level01_Map
     expectedRendererCount: 492
