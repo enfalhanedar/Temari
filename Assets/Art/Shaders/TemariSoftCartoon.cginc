@@ -9,6 +9,7 @@ sampler2D _MainTex;
 fixed4 _Color;
 half _Glossiness, _Metallic;
 half4 _ShadeTint;      // rgb = gölge tarafının dolgu rengi, a = miktarı
+half4 _DamageTint;     // hasar kızarması: rgb = renk, a = miktar (0 = görünüm değişmez); ArenaPlayerVfx yazar
 half _RampCenter, _RampSoft, _Sheen, _Rim, _Split, _Scatter, _Richness, _Brightness, _MipBias;
 
 struct SurfaceOutputSoftCartoon
@@ -24,11 +25,16 @@ half3 SoftCartoonRichness(half3 a, half amount)
     return max(0, lerp(dot(a, half3(0.2126, 0.7152, 0.0722)).xxx, a, 1 + amount));
 }
 
+half3 SoftCartoonDamage(half3 a)
+{
+    return lerp(a, _DamageTint.rgb * (0.3 + 0.9 * dot(a, half3(0.2126, 0.7152, 0.0722))), _DamageTint.a);
+}
+
 // İnce doku gürültüsü mip kaydırmasıyla yumuşar, boyanmış renk kalır.
 half3 SoftCartoonAlbedo(float2 uv)
 {
     half3 a = tex2Dbias(_MainTex, float4(uv, 0, _MipBias)).rgb * _Color.rgb;
-    return SoftCartoonRichness(a, _Richness) * _Brightness;
+    return SoftCartoonDamage(SoftCartoonRichness(a, _Richness) * _Brightness);
 }
 
 // Dokuya boyalı yüz (wasabi): göz, kaş, ağız ve yanaklar doygun yeşil gövdeden ayrılır. 1 = yüz.

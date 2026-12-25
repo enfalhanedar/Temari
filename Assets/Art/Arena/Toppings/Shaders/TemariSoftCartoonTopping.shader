@@ -25,6 +25,7 @@ Shader "Temari/SoftCartoonTopping"
         _Richness ("Color Richness", Range(-1,1)) = 0.1
         _Brightness ("Brightness", Range(0.5,1.2)) = 0.94
         _MipBias ("Texture Softness (mip bias)", Range(0,4)) = 2.2
+        [HideInInspector] _DamageTint ("Damage Tint (A amount, runtime)", Color) = (0,0,0,0)
     }
     SubShader
     {

@@ -53,6 +53,8 @@ public class ArenaPlayer : MonoBehaviour
         GameSettings.ApplyDisplay();
         if (settings.gameplayEffects != null && !TryGetComponent(out GameplayEffectController _))
             gameObject.AddComponent<GameplayEffectController>().Bind(settings.gameplayEffects);
+        if (settings.playerVfx != null && !TryGetComponent(out ArenaPlayerVfx _))
+            gameObject.AddComponent<ArenaPlayerVfx>().Bind(settings.playerVfx);
     }
 
     void Start()

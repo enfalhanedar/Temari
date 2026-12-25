@@ -46,6 +46,10 @@ public class ArenaPlayerSettings : ScriptableObject
     [Tooltip("Geçici oynanış efektleri (GameplayEffectController). Boşsa efekt sistemi kapalıdır.")]
     public GameplayEffectSettings gameplayEffects;
 
+    [Header("Görsel efektler")]
+    [Tooltip("Pirinç saçılması, zehir kurukafaları, hasar kızarması ve toplama efekti (ArenaPlayerVfx). Boşsa hiçbiri yok.")]
+    public ArenaPlayerVfxSettings playerVfx;
+
     [Header("Nehir boyaması")]
     [Tooltip("Sakura nehri pirinç tanelerini pembeye boyar (yalnız görsel). Boşsa boyama yok.")]
     public RiverStainSettings riverStain;

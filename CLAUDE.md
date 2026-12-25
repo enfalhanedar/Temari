@@ -565,6 +565,9 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Ağaç gövdeleri: `SakuraFar_25_TrunkCOL` taşınmış ağacına hizalandı (eski yeri N4 Nori yanında görünmez engeldi), `SakuraFar_25 (1)` için collider eklendi, ağacı olmayan `SakuraFar_27_TrunkCOL` kapatıldı, `P3_Weeping_05__CliffTop_COL` hizalandı; policy'de exclude. Kin-Temari ağacın içinden arkasına (67.7, 1.4, −73.8) taşındı. NavMesh yeniden bake edildi.
     - `BambooGrove_30` ve `_31` (gövde collider'larıyla) kullanıcı tarafından bilerek silindi; geri eklenmez, policy'de exclude.
     - Hareket sesleri (yalnız arena, kullanıcı seçti): boost `Boost_Mochi`, dash `Dash_Poyon`, pirinç atışı `Rice_Throw_Onigiri` (kodla sentezlendi, telifsiz). Eski klipler duruyor; Level01 ve Level02 aynı.
+  - **2026-12-25 oyuncu efektleri (yalnız arena; değerler geçici, elle oyun testi bekliyor).** `ArenaPlayerVfx`, ayar `Settings/Arena/ArenaPlayerVfx.asset` (`ArenaPlayer.asset › playerVfx`; boşsa kapalı), görseller `Art/Arena/VFX`. Yalnız görünüm.
+    - Yere çarpınca pirinç taneleri; Dokukinoko zehrinde düz mor, göz boşlukları saydam kurukafa ve duman; vuruşta kızarma ve kırmızı kızgınlık işareti (düşmede çıkmaz); toplamada nadirlik renginde yalnız sade yıldız parıltıları (kullanıcı abartısız istedi, halkayı beğenmedi).
+    - Kızarma: Soft Cartoon shader'larında `_DamageTint` (varsayılan 0, görünüm aynı); yalnız property block ile yazılır.
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,

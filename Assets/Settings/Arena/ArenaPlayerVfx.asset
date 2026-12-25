@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44d2a5efc36020343963f861dd35c628, type: 3}
+  m_Name: ArenaPlayerVfx
+  m_EditorClassIdentifier: 
+  grainMaterial: {fileID: 2100000, guid: 6e3edd39f56f9d94cb37c733274db1be, type: 2}
+  grainMinFallSpeed: 3.5
+  grainFullFallSpeed: 13
+  grainCount: {x: 10, y: 34}
+  grainLength: {x: 0.13, y: 0.2}
+  grainThickness: 0.42
+  grainOutSpeed: {x: 2.2, y: 5}
+  grainUpSpeed: {x: 2.2, y: 4.6}
+  grainLifetime: {x: 0.8, y: 1.3}
+  poisonEffect: {fileID: 11400000, guid: c5eb496625836a540bc182ceb049a19a, type: 2}
+  skullMaterial: {fileID: 2100000, guid: 5c1e9ee8e776c6040b0a4d2b7b49b8be, type: 2}
+  smokeMaterial: {fileID: 2100000, guid: 45442e6c93ce9694e8bc097b41d14653, type: 2}
+  skullRate: 3
+  skullBurst: 3
+  skullSize: {x: 0.6, y: 0.9}
+  smokeRate: 14
+  smokeBurst: 8
+  smokeSize: {x: 0.5, y: 0.95}
+  smokeColor: {r: 0.62, g: 0.36, b: 0.86, a: 0.75}
+  poisonRise: {x: 1.1, y: 1.9}
+  poisonFollow: 0.75
+  angerMaterial: {fileID: 2100000, guid: c6d8385cc51faf04ca14f72537c58dc4, type: 2}
+  damageColor: {r: 0.95, g: 0.12, b: 0.08, a: 1}
+  damageTint: 0.5
+  damageTintTiming: {x: 0.35, y: 0.9}
+  angerSize: 1.05
+  angerOffset: {x: 1, y: 1.3}
+  angerSeconds: 1.3
+  starMaterial: {fileID: 2100000, guid: f2bde6cfe8295e247a4b47245eb05e94, type: 2}
+  rarityColors: {fileID: 11400000, guid: 41f5f6f636c7f1a419d40770a8d12867, type: 2}
+  collectColor: {r: 1, g: 0.78, b: 0.3, a: 1}
+  collectMinSaturation: 0.5
+  starCount: 10
+  starSize: {x: 0.28, y: 0.48}
+  starSpeed: {x: 2.2, y: 4}
