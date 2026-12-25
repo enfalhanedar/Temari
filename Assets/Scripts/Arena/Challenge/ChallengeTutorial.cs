@@ -124,6 +124,7 @@ public class ChallengeTutorial : MonoBehaviour
     {
         TutorialContent c = director.Content;
         if (challenge == null || challenge.Preset == null) return null;
+        if (IngredientTicketView.Replaces(challenge)) return null;      // sol üstte malzeme fişi var; teslim yazısı da orada
         bool scoreMet = challenge.ScoreGoalMet, recipeMet = challenge.RecipeGoalMet;
         string key = scoreMet && recipeMet ? "deliver" : scoreMet ? "order" : recipeMet ? "score" : "gather";
         string text = c.Objective(key) ?? c.Objective("gather");

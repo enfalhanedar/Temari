@@ -571,6 +571,7 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Kızarma: Soft Cartoon shader'larında `_DamageTint` (varsayılan 0, görünüm aynı); yalnız property block ile yazılır.
     - `ArenaSession.freeRoam` kapatıldı (2026-12-25): arena editörde doğrudan açılınca da hasar ve süre çalışır. Serbest gezinti için geçici olarak açılır.
   - **2026-12-25 sonuç kartı ortada, pul fotoğrafı (yalnız Challenge; değerler geçici).** Kazanma ve kaybetmede o anın fotoğrafı kartın solunda posta pulu olarak çıkar (`ResultPhotoStamp`, ayar `Settings/Arena/ResultPhoto.asset`, bağlantı `Challenge.asset › resultPhoto`; boşsa kapalı). Fotoğrafı oyun kamerası bir karede çeker; diske yazılmaz.
+  - **2026-12-25 malzeme fişi (kullanıcı kararı; yalnız Challenge; değerler geçici).** Sol üstte hedef kartı yerine toplanan malzemelerin ikon ve adetle göründüğü "YOUR SUSHI" fişi var (`IngredientTicketView`, ayar `Settings/Arena/IngredientTicket.asset`, bağlantı `Challenge.asset › ingredientTicket`). İlk malzemeyle iner, eksikleri göstermez; tabak açılınca altına teslim yazısı gelir. Tarif isteyen preset'te ya da alan boşken fiş yoktur, hedef kartı çalışır (`score` metni bilerek boş).
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,

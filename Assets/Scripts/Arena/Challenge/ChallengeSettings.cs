@@ -32,6 +32,10 @@ public class ChallengeSettings : ScriptableObject
     [Tooltip("Sonuç kartının yanındaki pul fotoğrafı. Boşsa fotoğraf yok.")]
     public ResultPhotoSettings resultPhoto;
 
+    [Header("HUD")]
+    [Tooltip("Sol üstte toplanan malzemelerin fişi (Settings/Arena/IngredientTicket.asset). Hedef kartının yerini alır. Boşsa fiş yok.")]
+    public IngredientTicketSettings ingredientTicket;
+
     [Header("Topping'ler (deneysel)")]
     [Tooltip("Akıllı küresel topping sistemi (Settings/Arena/ToppingLayout_Arena.asset). Atanmışsa malzemeler Temari'de bölgesel " +
              "kompozisyonlarla görünür ve tekrar toplanan malzeme de ingredientScore kadar puan verir. Boşsa eski yemek modeli davranışı.")]

@@ -92,6 +92,7 @@ public class ChallengeHUD : MonoBehaviour
         if (!challenge.Preset.requireRecipe) HideOrderSlip();
         else HideSlipSeal();
         BuildPlateLabel(root);
+        IngredientTicketView.Create(root, challenge);
         gameObject.AddComponent<ChallengePlateMarker>().Build(root, skin, theme, challenge);
 
         challenge.ScoreChanged += OnScoreChanged;

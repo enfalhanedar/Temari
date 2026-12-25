@@ -99,6 +99,7 @@ MonoBehaviour:
   tutorial: {fileID: 11400000, guid: 9143b2e2c8333454083d7055f0315c28, type: 2}
   difficultyScreen: {fileID: 8439783617937320392, guid: 076e78499ff07964982e4e986c22a1cb, type: 3}
   resultPhoto: {fileID: 11400000, guid: 9d920e9eb8ef8c24f8d299104726c770, type: 2}
+  ingredientTicket: {fileID: 11400000, guid: 7a9da45b13d1d284fa593dea4687c768, type: 2}
   toppingLayout: {fileID: 11400000, guid: c5bbe53b3122628409705afe6d0549f4, type: 2}
   overrideDifficultyInEditor: 0
   editorDifficulty: 1

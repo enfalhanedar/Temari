@@ -29,21 +29,19 @@ MonoBehaviour:
   - title: Serve
     text: Roll onto the castle plate\nbefore time runs out
     icon: {fileID: 21300000, guid: fbd4b439e5e9d784a94ea98cf1f84cd7, type: 3}
+  introShowsControls: 0
   showObjective: 1
   objectiveHeader: Objective
   objectives:
   - key: gather
-    text: "Gather ingredients for your sushi\n{left} more points \xB7 {order}
-      ingredients left"
+    text: "Gather ingredients for your sushi\n{left} more points \xB7 {order} ingredients
+      left"
   - key: order
     text: 'Score goal met!
 
       Find {order} more order ingredients'
   - key: score
-    text: 'Gather ingredients for your sushi
-
-      {left} more points to open the castle
-      plate'
+    text: 
   - key: deliver
     text: 'The castle plate is open!
 
@@ -192,8 +190,8 @@ MonoBehaviour:
   showHelp: 1
   skin: {fileID: 11400000, guid: c87f21055811f8b4da5f9a071c8ae42f, type: 2}
   helpTitle: Help
-  helpGoal: Gather ingredients to build your sushi and reach {target} points, then roll onto
-    the castle plate before time runs out.
+  helpGoal: Gather ingredients to build your sushi and reach {target} points, then
+    roll onto the castle plate before time runs out.
   helpHints:
   - treasure
   - ingredient
