@@ -72,8 +72,7 @@ MonoBehaviour:
     effect: {fileID: 0}
     effectLifetime: 3
   fullSet:
-    clips:
-    - {fileID: 0}
+    clips: []
     volume: 0.8
     pitch: {x: 0.95, y: 1.05}
     spatial: 0

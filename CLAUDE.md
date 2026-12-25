@@ -186,6 +186,7 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
 
 ## SE417 işbirliği (kalıcı kurallar)
 
+- **Tek sahip (2026-12-25, kullanıcı kararı):** takım arkadaşı projeden ayrıldı; `ArtKit`, ışık, ses ve VFX dahil bütün dosyalar kullanıcınındır. Aşağıdaki iki kişilik sahiplik ve haberleşme kuralları geçmiş kaydıdır; commit, pull ve teknik kurallar geçerlidir.
 - **Tek ortak dal (2026-12-16 kararı):** iki geliştirici de doğrudan `se417/arena`'ya commit eder. Kişisel, feature ya da ortam dalı ve SE417 içi pull request yoktur; `main` Level01/Level02 için stabil kalır.
   - **Önce pull:** çalışmaya başlamadan önce (Unity kapalıyken ya da yerel değişiklik yokken), her commit ve push'tan önce Fetch/Pull yapılır.
   - **Sık commit:** her küçük, çalışır adım ayrı commit olur. En az 1–2 saatte bir ve gün sonunda commit edilip kısa sürede push edilir.
@@ -548,6 +549,14 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - `V16_Live_20261221b.json` exclude listesine `.001` ve `.002` eklendi; Apply Blender Edits eskileri geri getirmez. Değişiklik Blender'a çekilince kaldırılır. Blender değişmedi, senkron çalıştırılmadı. Policy git dışındadır; yedek `../Blender/backups/SE417_policy_before_west_quay_20261225/`.
     - Kopyalar `West quay.003`'ün mesh'ini paylaşır: `.003`'ün Blender'daki geometrisi değişip senkronlanırsa kopyalar da değişir.
     - Arena NavMesh yeniden bake edildi (6113 üçgen); Validate EŞDEĞER, 18/18, 36 rota aynı.
+  - **2026-12-25 son düzeltmeler: ses, yapraklar, sis, collider (commit bekliyor; elle oyun testi bekliyor).** Yedek `../Blender/backups/Unity_before_final_fixes_20261225_181742/`.
+    - Menü müziği ve tıklama sesi ortak prefab'lardadır (`Prefabs/UI/MenuMusic`, `UI_ClickPlayer`); iki menü sahnesinde de var. Ses değişikliği prefab'da yapılır. MainMenu müziği Adventure'da pause'da da çalar.
+    - Yuvarlanma sesi neredeyse sessiz `roll.wav` yerine `Roll_Loop.wav`, üst düzey 0.35 (geçici, kulakla ayarlanacak).
+    - Arena yaprakları: 32 üçgenli `Leaf_Petal_*_Low` mesh'leri (yalnız arena, sahne override'ı) ve 21 çift `_LOD1` yayıcısı kapalı. Yaprak maliyeti Medium'da ~6 → ~0,5 ms (editör). Level01/Level02 mesh'leri aynı.
+      - **Temari > Setup Leaves arenada çalıştırılmaz:** aynı adlı ağaçları tek ağaç sayıp bütün haritayı kaplayan yayıcılar kurar.
+    - `FX_WaterfallMist` alt şelalenin dibine geri kondu (`SE417_ManualDressing` altında).
+    - Görseli olmayan 3 `BambooGrove_31_TrunkCOL*` collider'ı kapatıldı ve senkron policy'sinde exclude edildi. NavMesh yeniden bake edildi (6114 üçgen, EŞDEĞER, 18/18).
+    - `.DS_Store` repodan kaldırıldı ve `.gitignore`'a eklendi.
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,

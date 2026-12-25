@@ -77,3 +77,6 @@ crashlytics-build.properties
 # SE417: lighting baked in the art sandbox is a local preview only (the arena preview in it is never saved).
 /Assets/Scenes/SE417_ArtSandbox/
 /Assets/Scenes/SE417_ArtSandbox.meta
+
+# macOS folder metadata
+.DS_Store

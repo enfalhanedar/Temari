@@ -88,8 +88,8 @@ MonoBehaviour:
     effect: {fileID: 0}
     effectLifetime: 3
   roll:
-    clip: {fileID: 8300000, guid: c18b01c44f649410580257cdaa8c9446, type: 3}
-    volume: {x: 0, y: 30}
+    clip: {fileID: 8300000, guid: f3aabf433476c44abb04b3da7dee0776, type: 3}
+    volume: {x: 0, y: 0.35}
     pitch: {x: 1, y: 1.5}
     fullSpeed: 8
   chopstickHit:
@@ -154,8 +154,7 @@ MonoBehaviour:
     effect: {fileID: 7706602135733233825, guid: 14cad949043828f419785a8bcfe7c471, type: 3}
     effectLifetime: 2
   orderCompleted:
-    clips:
-    - {fileID: 0}
+    clips: []
     volume: 0.8
     pitch: {x: 0.95, y: 1.05}
     spatial: 0
