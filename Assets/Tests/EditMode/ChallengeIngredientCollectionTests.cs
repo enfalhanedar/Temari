@@ -91,7 +91,7 @@ namespace Temari.Tests
         {
             ("Avocado", CollectibleRarity.Common, 30), ("Nori", CollectibleRarity.Common, 30),
             ("Cucumber", CollectibleRarity.Common, 30), ("Tamago", CollectibleRarity.Common, 30),
-            ("Shrimp", CollectibleRarity.Uncommon, 45), ("Salmon", CollectibleRarity.Uncommon, 45),
+            ("Shrimp", CollectibleRarity.Rare, 75), ("Salmon", CollectibleRarity.Uncommon, 45),
             ("Narutomaki", CollectibleRarity.Uncommon, 45), ("Octopus", CollectibleRarity.Uncommon, 45),
             ("Maguro", CollectibleRarity.Rare, 75), ("Unagi", CollectibleRarity.Rare, 75),
             ("Ikura", CollectibleRarity.Rare, 75), ("Shiso", CollectibleRarity.Rare, 75),

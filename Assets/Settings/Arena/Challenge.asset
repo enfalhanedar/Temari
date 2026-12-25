@@ -18,7 +18,7 @@ MonoBehaviour:
     description: Plenty of time. Five slow, short-sighted wasabi guard the garden.
     timeLimit: 300
     hearts: 6
-    targetScore: 150
+    targetScore: 600
     requireRecipe: 0
     maxWasabi: 5
     wasabiSpeed: 0.85
@@ -38,7 +38,7 @@ MonoBehaviour:
     description: The intended challenge. Eight wasabi watch the routes.
     timeLimit: 240
     hearts: 5
-    targetScore: 300
+    targetScore: 1000
     requireRecipe: 0
     maxWasabi: 8
     wasabiSpeed: 1
@@ -58,7 +58,7 @@ MonoBehaviour:
     description: Less time. Twelve wasabi, and hunters join the chase.
     timeLimit: 200
     hearts: 4
-    targetScore: 500
+    targetScore: 1400
     requireRecipe: 0
     maxWasabi: 12
     wasabiSpeed: 1.2
@@ -78,7 +78,7 @@ MonoBehaviour:
     description: 'Every route, every second: eighteen wasabi, five hunters.'
     timeLimit: 160
     hearts: 3
-    targetScore: 750
+    targetScore: 1800
     requireRecipe: 0
     maxWasabi: 18
     wasabiSpeed: 1.35
@@ -88,7 +88,7 @@ MonoBehaviour:
     wasabiNoticeDelay: 0.5
     wasabiKnockback: 1.3
     wasabiSlowDuration: 1.5
-    invulnerableSeconds: 0.75
+    invulnerableSeconds: 1.5
     poisonMagnitude: 1.6
     scoreMultiplier: 1.5
     timeBonusPerSecond: 2
