@@ -538,6 +538,12 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Prefab kökündeki `ArenaEnvironment` (profilsiz) yalnız ortam ışığını kurar; kaldırılırsa oyundan dönünce menü karanlık kalır.
     - Alan derinliği Medium altında kapanır (`depthOfFieldMinQuality`).
     - Unity MCP (bot, elle değil): Challenge pause/kayıp/zafer, Level01/Level02 pause ve SE417 dönüşleri yeni menüye iner; 120/120 test. Build alınmadı.
+  - **2026-12-25 Soft Cartoon materyalleri (görünümü kullanıcı onayladı; elle oyun testi bekliyor).** Yedek `../Blender/backups/Unity_before_soft_cartoon_20261225_155431/`.
+    - Kapsam: oyuncu pirinci, topping'ler, soya/nehir kaplaması, canlı karides, Wasabi, malzeme pickup'ları, fırlatılan pirinç (`RiceSettings.riceMaterial` → `M_Rice_SoftCartoon`), arena mochi ve lotus platformları, Level01 `GP_Mochi_01/02`. Kin-Temari, süs lotusları, Nerikiri, çevre, kabarcıklar ve menü değişmedi.
+    - Shader'lar: `Temari/SoftCartoon`, `Temari/SoftCartoonRiceCoat` (`Art/Shaders`), `Temari/SoftCartoonTopping` (`Art/Arena/Toppings/Shaders`; köşe aşaması `Temari/ToppingDeform` ile birebir aynı kalmalıdır). Shader Lab'a referans yoktur.
+    - Değerler `Settings/SoftCartoonLook.asset`'te; **Temari > Materials > Apply Soft Cartoon** materyallere yazar. Paylaşılan materyallerin kopyaları `Art/Materials/SoftCartoon`'dadır, kaynaklar Standard kalır. Build Level mochi'leri yeniden kurarsa **Apply Soft Cartoon To Level01 Mochi** çalıştırılır.
+    - Işık bake edilmez: bu shader'lar lightmap okumaz, güneş Realtime kalır.
+    - Unity MCP (bot, elle değil): Shader Lab ile piksel piksel aynı; 120/120 test. Editör, Medium: kare süresi, draw call ve SetPass farkı gürültü içinde (hızlanma yok). Build alınmadı.
   - **2026-12-25 batı rıhtımı yol parçaları (kullanıcının elle değişikliği; yerel commit, push yok).** Arenada `RV.MOD-PATH-WOOD.01 West quay.001` ve `.002`, `West quay.003` kopyalarıyla değiştirildi: `West quay.003 (1)` ve `(2)`.
     - `V16_Live_20261221b.json` exclude listesine `.001` ve `.002` eklendi; Apply Blender Edits eskileri geri getirmez. Değişiklik Blender'a çekilince kaldırılır. Blender değişmedi, senkron çalıştırılmadı. Policy git dışındadır; yedek `../Blender/backups/SE417_policy_before_west_quay_20261225/`.
     - Kopyalar `West quay.003`'ün mesh'ini paylaşır: `.003`'ün Blender'daki geometrisi değişip senkronlanırsa kopyalar da değişir.
