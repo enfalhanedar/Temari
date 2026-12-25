@@ -21,6 +21,10 @@ public class RiceCling : MonoBehaviour
     [Min(0.1f)] [SerializeField] float sizeMultiplier = 1f;
     [Tooltip("Hacmi en büyük parçanın bu oranından küçük parçalar (bacak, anten, göz gibi ayrıntılar) yok sayılır.")]
     [Range(0f, 1f)] [SerializeField] float minPartVolume = 0.15f;
+    [Tooltip("Büyütülmüş kopyalar için (ör. arenadaki ×1.5 karides): model isabet trigger'ından büyük ve kaymışsa kütle " +
+             "gövdenin görünen yüzüne oturur. İsabet araması model ile trigger merkezi arasındaki farkla kaydırılır, " +
+             "tolerans parça ölçeğiyle büyür; ışında yüzey yoksa atışa bakan en yakın nokta seçilir. Kapalıyken eski davranış.")]
+    [SerializeField] bool fitEnlargedModel;
 
     const int MaxPointsPerMesh = 1500;
     const int EllipsoidPoints = 320;
@@ -29,6 +33,7 @@ public class RiceCling : MonoBehaviour
 
     readonly List<RiceCluster> clusters = new List<RiceCluster>();
     readonly List<MeshFilter> parts = new List<MeshFilter>();
+    MeshFilter mainPart;
 
     void Awake()
     {
@@ -50,6 +55,8 @@ public class RiceCling : MonoBehaviour
         }
         foreach (var c in candidates)
             if (c.volume >= largest * minPartVolume) parts.Add(c.filter);
+        foreach (var c in candidates)
+            if (c.volume >= largest && largest > 0f) mainPart = c.filter;
         if (parts.Count == 0) Debug.LogWarning("RiceCling: kütlenin tutunacağı bir gövde parçası bulunamadı.", this);
     }
 
@@ -75,9 +82,37 @@ public class RiceCling : MonoBehaviour
         Surface surface = Snapshot();
         if (surface.Count == 0) return;
         float size = settings.radius * settings.clingSize * sizeMultiplier;
-        if (!surface.Impact(point, direction, size * 0.12f, out int index)) return;
+        float tolerance = size * 0.12f;
+        if (fitEnlargedModel)
+        {
+            point += ModelOffset();
+            tolerance *= PartScale();
+        }
+        if (!surface.Impact(point, direction, tolerance, fitEnlargedModel, out int index)) return;
         clusters.Add(RiceCluster.Create(settings, surface, surface.Points[index], surface.Normals[index],
                                         surface.Owners[index], size, seconds));
+    }
+
+    /// <summary>Ana gövde parçasının görünen merkezi ile isabet trigger'ının merkezi arasındaki fark.</summary>
+    Vector3 ModelOffset()
+    {
+        Collider trigger = GetComponent<Collider>();
+        Renderer body = mainPart != null ? mainPart.GetComponent<Renderer>() : null;
+        if (trigger == null || body == null) return Vector3.zero;
+        return body.bounds.center - trigger.bounds.center;
+    }
+
+    /// <summary>Gövde parçalarının en büyük dünya ölçeği; en az 1.</summary>
+    float PartScale()
+    {
+        float scale = 1f;
+        foreach (MeshFilter mf in parts)
+        {
+            if (mf == null) continue;
+            Vector3 s = mf.transform.lossyScale;
+            scale = Mathf.Max(scale, Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z));
+        }
+        return scale;
     }
 
     /// <summary>Kütleler en az seconds daha kalsın (ör. karides yapışınca, Wasabi sersemleyince).</summary>
@@ -101,7 +136,12 @@ public class RiceCling : MonoBehaviour
         /// Topağın değdiği nokta: isabet noktasının gerisinden uçuş yönünde bir ışına tolerance kadar yakın,
         /// ışına bakan noktalardan ilki. Hiçbiri yoksa (sıyırma) isabet noktasına en yakın nokta.
         /// </summary>
-        public bool Impact(Vector3 hitPoint, Vector3 direction, float tolerance, out int index)
+        public bool Impact(Vector3 hitPoint, Vector3 direction, float tolerance, out int index) =>
+            Impact(hitPoint, direction, tolerance, false, out index);
+
+        /// <param name="facingFallback">Işında yüzey yoksa isabet noktasına en yakın nokta yerine atışa bakan,
+        /// ışına en yakın nokta seçilir (kütle gövdenin arkasına düşmez).</param>
+        public bool Impact(Vector3 hitPoint, Vector3 direction, float tolerance, bool facingFallback, out int index)
         {
             Vector3 dir = direction.sqrMagnitude > 1e-6f ? direction.normalized : Vector3.down;
             Vector3 origin = hitPoint - dir * 2f;
@@ -114,6 +154,19 @@ public class RiceCling : MonoBehaviour
                 float t = Vector3.Dot(v, dir);
                 if (t <= 0f || t >= bestT) continue;
                 if (v.sqrMagnitude - t * t <= tol2) { bestT = t; index = i; }
+            }
+            if (index < 0 && facingFallback)
+            {
+                float bestD = float.MaxValue;
+                for (int i = 0; i < Points.Count; i++)
+                {
+                    if (Vector3.Dot(Normals[i], dir) > 0f) continue;
+                    Vector3 v = Points[i] - origin;
+                    float t = Vector3.Dot(v, dir);
+                    if (t <= 0f) continue;
+                    float d = v.sqrMagnitude - t * t;
+                    if (d < bestD) { bestD = d; index = i; }
+                }
             }
             if (index < 0) index = Nearest(hitPoint);
             return index >= 0;
