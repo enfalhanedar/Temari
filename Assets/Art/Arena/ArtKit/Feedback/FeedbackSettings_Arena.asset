@@ -17,7 +17,8 @@ MonoBehaviour:
   voices: 16
   spatialDistance: {x: 3, y: 35}
   jump:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: b7bcc73f28b134eec9acfe35dd6b0c20, type: 3}
     volume: 0.8
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
@@ -25,7 +26,8 @@ MonoBehaviour:
     effect: {fileID: 0}
     effectLifetime: 3
   dash:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: bcd3d38e24fe740a0b89ae8f3e2c78fe, type: 3}
     volume: 0.8
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
@@ -33,7 +35,8 @@ MonoBehaviour:
     effect: {fileID: 0}
     effectLifetime: 3
   boost:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 0f5ba5dad740c4787856bb7d57fc6b8c, type: 3}
     volume: 0.8
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
@@ -51,7 +54,8 @@ MonoBehaviour:
   landMinSpeed: 3.5
   landFullSpeed: 10
   riceThrow:
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 78790df4aa3c3473d89a6b7934b933b3, type: 3}
     volume: 0.8
     pitch: {x: 0.95, y: 1.05}
     spatial: 1

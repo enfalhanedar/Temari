@@ -106,6 +106,15 @@ MonoBehaviour:
   riverExit:
     clips:
     - {fileID: 8300000, guid: 4613a628caaf4432f9a43740ff8f3e78, type: 3}
+    volume: 1
+    pitch: {x: 0.95, y: 1.05}
+    spatial: 1
+    minInterval: 0.05
+    effect: {fileID: 0}
+    effectLifetime: 1.5
+  riverExit:
+    clips:
+    - {fileID: 8300000, guid: 4613a628caaf4432f9a43740ff8f3e78, type: 3}
     volume: 0.8
     pitch: {x: 0.95, y: 1.05}
     spatial: 1
