@@ -48,10 +48,12 @@ MonoBehaviour:
   splashForward: 0.45
   splashSpread: 0.35
   splashSize: {x: 0.01, y: 0.024}
-  coatingShader: {fileID: 4800000, guid: b5d50b96f17e1224193dbddfacd1689d, type: 3}
+  coatingShader: {fileID: 4800000, guid: 450428cd60f597445b8e9df9fc67d4d4, type: 3}
   stainPerDip: 0.45
   stainPerSecond: 0.6
-  wetFadeSeconds: 7
+  coatingSeconds: 10
+  coatingFadeVariation: 0.4
+  wetFadeFraction: 0.55
   coatUpdateHz: 20
   stainColor: {r: 0.45, g: 0.22, b: 0.08, a: 1}
   stainStrength: 0.9

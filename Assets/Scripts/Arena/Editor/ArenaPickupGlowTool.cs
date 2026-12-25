@@ -201,7 +201,7 @@ public static class ArenaPickupGlowTool
         string path = $"{MaterialFolder}/{src.name}_Pickup.mat";
         var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (mat == null) { mat = new Material(src); AssetDatabase.CreateAsset(mat, path); }
-        else mat.CopyPropertiesFromMaterial(src);
+        else { mat.shader = src.shader; mat.CopyPropertiesFromMaterial(src); }
         mat.name = src.name + "_Pickup";
         if (mat.HasProperty(EmissionColor))
         {
@@ -222,6 +222,7 @@ public static class ArenaPickupGlowTool
             }
             mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
         }
+        SoftCartoonSetupTool.Convert(mat);
         EditorUtility.SetDirty(mat);
         copies[src] = mat;
         return mat;

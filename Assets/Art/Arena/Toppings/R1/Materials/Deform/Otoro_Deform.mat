@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Otoro_Deform
-  m_Shader: {fileID: 4800000, guid: a918007ef1c2be84e9e0f434babd984b, type: 3}
+  m_Shader: {fileID: 4800000, guid: f1918f5cbf8291e468bf4b834eb2d287, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
@@ -17,7 +17,7 @@ Material:
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: -1
+  m_CustomRenderQueue: 2000
   stringTagMap: {}
   disabledShaderPasses: []
   m_LockedProperties: 
@@ -62,6 +62,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Brightness: 0.94
     - _BumpScale: 1
     - _Cutoff: 0.5
     - _DetailNormalMapScale: 1
@@ -70,15 +71,25 @@ Material:
     - _Glossiness: 0.565
     - _GlossyReflections: 1
     - _Metallic: 0
+    - _MipBias: 2.2
     - _Mode: 0
     - _OcclusionStrength: 1
     - _Parallax: 0.02
+    - _RampCenter: 0.56
+    - _RampSoft: 0.34
+    - _ReliefScale: 0.15
+    - _Richness: 0.1
+    - _Rim: 0.26
+    - _Scatter: 0.1
+    - _Sheen: 0.1
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
+    - _Split: 0.45
     - _SrcBlend: 1
     - _UVSec: 0
     - _ZWrite: 1
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _ShadeTint: {r: 0.9408, g: 0.8624, b: 0.8848, a: 0.24}
   m_BuildTextureStacks: []

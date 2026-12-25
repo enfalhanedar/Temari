@@ -85,6 +85,11 @@ public sealed class RiceCoatingLayer
         }
     }
 
+    // Soft Cartoon pirincinin görünüm değerleri: iki shader da taşıyorsa kopyalanır, ilk temasta görünüm atlamaz.
+    static readonly int ShadeTint = Shader.PropertyToID("_ShadeTint");
+    static readonly int[] LookFloats = System.Array.ConvertAll(new[] { "_RampCenter", "_RampSoft", "_Sheen", "_Rim", "_Split", "_Scatter",
+        "_Richness", "_Brightness", "_MipBias" }, Shader.PropertyToID);
+
     /// <summary>
     /// Pirincin materyallerini kaplama shader'ına geçirir; orijinal renk, doku ve parlaklık korunur. Kopyalar renderer'a atanır
     /// ve döndürülür (kaynağı boş olan yuva boş kalır). Kaplama değerlerini (renk, güç, ıslaklık) çağıran yazar.
@@ -102,6 +107,8 @@ public sealed class RiceCoatingLayer
             if (src.HasProperty("_MainTex") && src.GetTexture("_MainTex") != null) m.SetTexture("_MainTex", src.GetTexture("_MainTex"));
             if (src.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", src.GetFloat("_Glossiness"));
             if (src.HasProperty("_Metallic")) m.SetFloat("_Metallic", src.GetFloat("_Metallic"));
+            foreach (int id in LookFloats) if (src.HasProperty(id) && m.HasProperty(id)) m.SetFloat(id, src.GetFloat(id));
+            if (src.HasProperty(ShadeTint) && m.HasProperty(ShadeTint)) m.SetColor(ShadeTint, src.GetColor(ShadeTint));
             mats[i] = m;
         }
         r.sharedMaterials = mats;

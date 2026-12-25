@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: RiverStain_Arena
   m_EditorClassIdentifier: 
   stainEnabled: 1
-  coatingShader: {fileID: 4800000, guid: b5d50b96f17e1224193dbddfacd1689d, type: 3}
+  coatingShader: {fileID: 4800000, guid: 450428cd60f597445b8e9df9fc67d4d4, type: 3}
   tint: {r: 0.96, g: 0.62, b: 0.72, a: 1}
   intensity: 0.55
   stainGloss: 0.3
@@ -26,3 +26,4 @@ MonoBehaviour:
   fadeVariation: 0.4
   contactDepth: 0.02
   updateHz: 20
+  waterGridCell: 1

@@ -126,6 +126,8 @@ MonoBehaviour:
   settings: {fileID: 11400000, guid: ba8ad28a432702f4bb920c6a2a39a6cf, type: 2}
   glowMaterial: {fileID: 2100000, guid: f5cc0c8f1ace0274f81263802f805fd5, type: 2}
   scaleModel: 0
+  showGroundRing: 1
+  showLight: 1
 --- !u!114 &1911342492159417136
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -155,6 +157,7 @@ MonoBehaviour:
   maxClusters: 3
   sizeMultiplier: 0.7
   minPartVolume: 0.15
+  fitEnlargedModel: 0
 --- !u!1001 &894685410375953687
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -163,6 +166,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 9146819582671077251}
     m_Modifications:
+    - target: {fileID: -8689928875884111790, guid: 908d2b802ceff964086c771c7a0d2226, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: c8c1d05c39975bb4fad18c9f9400e4b7, type: 2}
     - target: {fileID: -8679921383154817045, guid: 908d2b802ceff964086c771c7a0d2226, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0.0000000977029
@@ -203,10 +210,46 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: -180
       objectReference: {fileID: 0}
+    - target: {fileID: -8515648868555232444, guid: 908d2b802ceff964086c771c7a0d2226, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: c8c1d05c39975bb4fad18c9f9400e4b7, type: 2}
+    - target: {fileID: -4157524182732408741, guid: 908d2b802ceff964086c771c7a0d2226, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: c8c1d05c39975bb4fad18c9f9400e4b7, type: 2}
+    - target: {fileID: -4157524182732408741, guid: 908d2b802ceff964086c771c7a0d2226, type: 3}
+      propertyPath: m_Materials.Array.data[1]
+      value: 
+      objectReference: {fileID: 2100000, guid: 09d1d7ef0bc78614a99512255a46f1a6, type: 2}
+    - target: {fileID: 476571148724544023, guid: 908d2b802ceff964086c771c7a0d2226, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: c8c1d05c39975bb4fad18c9f9400e4b7, type: 2}
     - target: {fileID: 919132149155446097, guid: 908d2b802ceff964086c771c7a0d2226, type: 3}
       propertyPath: m_Name
       value: PickupShrimp
       objectReference: {fileID: 0}
+    - target: {fileID: 3424498387168731741, guid: 908d2b802ceff964086c771c7a0d2226, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: c8c1d05c39975bb4fad18c9f9400e4b7, type: 2}
+    - target: {fileID: 3965437487350011114, guid: 908d2b802ceff964086c771c7a0d2226, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: c8c1d05c39975bb4fad18c9f9400e4b7, type: 2}
+    - target: {fileID: 4348911015262483674, guid: 908d2b802ceff964086c771c7a0d2226, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: c8c1d05c39975bb4fad18c9f9400e4b7, type: 2}
+    - target: {fileID: 5176295059139869908, guid: 908d2b802ceff964086c771c7a0d2226, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: c8c1d05c39975bb4fad18c9f9400e4b7, type: 2}
+    - target: {fileID: 8315427249864137846, guid: 908d2b802ceff964086c771c7a0d2226, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: c8c1d05c39975bb4fad18c9f9400e4b7, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
