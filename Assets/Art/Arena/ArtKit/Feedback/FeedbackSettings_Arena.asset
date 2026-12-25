@@ -54,7 +54,7 @@ MonoBehaviour:
     spatial: 1
     minInterval: 0.05
     duck: 0
-    effect: {fileID: 7328826837180406467, guid: 34c44f1666419fe45b478bc6b35bd7da, type: 3}
+    effect: {fileID: 0}
     effectLifetime: 1.5
   landMinSpeed: 3.5
   landFullSpeed: 10
@@ -136,7 +136,7 @@ MonoBehaviour:
     spatial: 1
     minInterval: 0.05
     duck: 0
-    effect: {fileID: 7768303315032081677, guid: 49b5594281b8fe94e8e50551025c01dc, type: 3}
+    effect: {fileID: 7768303315032081677, guid: 4b21d7afa4bb2004f8a5c3eee683c3ad, type: 3}
     effectLifetime: 1.5
   shrimpHop:
     clips:
@@ -167,7 +167,7 @@ MonoBehaviour:
     spatial: 0
     minInterval: 0.05
     duck: 0.6
-    effect: {fileID: 7706602135733233825, guid: 14cad949043828f419785a8bcfe7c471, type: 3}
+    effect: {fileID: 0}
     effectLifetime: 2
   orderCompleted:
     clips: []

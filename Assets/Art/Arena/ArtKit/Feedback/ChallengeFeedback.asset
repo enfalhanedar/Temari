@@ -58,7 +58,7 @@ MonoBehaviour:
     spatial: 0
     minInterval: 0.05
     duck: 0.6
-    effect: {fileID: 6917671890170621980, guid: fde200a49fff84b77abf38c44822e469, type: 3}
+    effect: {fileID: 0}
     effectLifetime: 2
   firstFind:
     clips: []
