@@ -538,6 +538,10 @@ Unity 2022.3.49f1 ile alınan build'ler CVE-2025-59489'dan etkilenir. Oyun kamuy
     - Prefab kökündeki `ArenaEnvironment` (profilsiz) yalnız ortam ışığını kurar; kaldırılırsa oyundan dönünce menü karanlık kalır.
     - Alan derinliği Medium altında kapanır (`depthOfFieldMinQuality`).
     - Unity MCP (bot, elle değil): Challenge pause/kayıp/zafer, Level01/Level02 pause ve SE417 dönüşleri yeni menüye iner; 120/120 test. Build alınmadı.
+  - **2026-12-25 batı rıhtımı yol parçaları (kullanıcının elle değişikliği; yerel commit, push yok).** Arenada `RV.MOD-PATH-WOOD.01 West quay.001` ve `.002`, `West quay.003` kopyalarıyla değiştirildi: `West quay.003 (1)` ve `(2)`.
+    - `V16_Live_20261221b.json` exclude listesine `.001` ve `.002` eklendi; Apply Blender Edits eskileri geri getirmez. Değişiklik Blender'a çekilince kaldırılır. Blender değişmedi, senkron çalıştırılmadı. Policy git dışındadır; yedek `../Blender/backups/SE417_policy_before_west_quay_20261225/`.
+    - Kopyalar `West quay.003`'ün mesh'ini paylaşır: `.003`'ün Blender'daki geometrisi değişip senkronlanırsa kopyalar da değişir.
+    - Arena NavMesh yeniden bake edildi (6113 üçgen); Validate EŞDEĞER, 18/18, 36 rota aynı.
   - **Bekleyen hareket ayarları** (yalnız simüle girdiyle doğrulandı; değerler kullanıcının elle oyun testinden sonra ve isteğiyle değişir; liste `SE417_ARENA.md` "Steps" 4):
     - arcade zemin kontrolü,
     - zıplama yayı, çift zıplama ve hava dash zamanlaması,
