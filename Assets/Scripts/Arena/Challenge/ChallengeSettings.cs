@@ -29,6 +29,8 @@ public class ChallengeSettings : ScriptableObject
     [Header("Sonuç ekranı")]
     [Tooltip("Sonuç ekranındaki Change Difficulty için zorluk ekranı (Prefabs/Arena/UI/DifficultyScreen.prefab). Boşsa buton yok.")]
     public DifficultyScreenView difficultyScreen;
+    [Tooltip("Sonuç kartının yanındaki pul fotoğrafı. Boşsa fotoğraf yok.")]
+    public ResultPhotoSettings resultPhoto;
 
     [Header("Topping'ler (deneysel)")]
     [Tooltip("Akıllı küresel topping sistemi (Settings/Arena/ToppingLayout_Arena.asset). Atanmışsa malzemeler Temari'de bölgesel " +

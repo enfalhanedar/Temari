@@ -17,7 +17,7 @@ public class ChallengeResultsPanel : MonoBehaviour
 {
     // Yerleşim ve zamanlama (yalnız görsel).
     const float CardWidth = 660f;
-    const float CardRightMargin = 48f, DimAlpha = 0.18f;
+    const float DimAlpha = 0.45f;
     const float CountSeconds = 1.15f;
     const float CountDelay = 0.3f;
     const float ChipWidth = 106f;   // döküm kalemleri kartın iç genişliğine sığar
@@ -30,6 +30,7 @@ public class ChallengeResultsPanel : MonoBehaviour
     UiSkin skin;
     GameManager game;
     RectTransform card, root;
+    ResultPhotoStamp photo;
 
     TMP_Text scoreText, scoreCaption, bestText, goalLeft, goalRight;
     RectTransform barFill;
@@ -72,6 +73,7 @@ public class ChallengeResultsPanel : MonoBehaviour
         Fill(won, 0);
         yield return null;
         Fill(won, 0);
+        if (photo != null && photo.Capture(FindTemari(), challenge.Preset.displayName.ToUpperInvariant())) StartCoroutine(photo.Reveal());
         for (float t = 0f; t < CountDelay; t += Time.unscaledDeltaTime) yield return null;
         int target = challenge.Score;
         for (float t = 0f; t < CountSeconds; t += Time.unscaledDeltaTime)
@@ -160,13 +162,17 @@ public class ChallengeResultsPanel : MonoBehaviour
 
     // ------------------------------------------------------------------ yapı
 
+    static Transform FindTemari()
+    {
+        var temari = FindObjectOfType<TemariController>();
+        return temari != null ? temari.transform : null;
+    }
+
     void Build()
     {
         // Daha ferah kart (yalnız Challenge; Adventure sonuç kartı aynı prefab'dan ama bu bileşen orada yok).
         card.sizeDelta = new Vector2(CardWidth, card.sizeDelta.y);
-        // Kart sağa yaslanır ve arka karartma hafifler: ortadaki süslenmiş Temari sonuçların yanında görünür kalır.
-        card.anchorMin = card.anchorMax = card.pivot = new Vector2(1f, 0.5f);
-        card.anchoredPosition = new Vector2(-CardRightMargin, 0f);
+        // Kart prefab'daki gibi ortada durur; süslenmiş Temari, yanındaki pul fotoğrafında görünür (ResultPhotoStamp).
         if (card.parent != null && card.parent.TryGetComponent(out Image dim)) dim.color = new Color(dim.color.r, dim.color.g, dim.color.b, DimAlpha);
         // Kart yüksekliği ~%10 daha kısa: yalnız boşluklar (kart aralığı, alt boşluk, buton satır yüksekliği); yazı ve ikon boyutu aynı.
         if (card.TryGetComponent(out VerticalLayoutGroup cardLayout))
@@ -182,6 +188,7 @@ public class ChallengeResultsPanel : MonoBehaviour
         ReverieUi.Column(root.gameObject, new RectOffset(0, 0, 2, 0), 8f, TextAnchor.UpperCenter);
         Transform subtitle = card.Find("Subtitle");
         root.SetSiblingIndex(subtitle != null ? subtitle.GetSiblingIndex() + 1 : 2);
+        photo = ResultPhotoStamp.Create(challenge.Settings.resultPhoto, skin, card);
 
         // İleride tamamlanan suşi burada gösterilecek (yer ayrıldı; kapalıyken yer kaplamaz).
         RectTransform showcase = ReverieUi.Rect("ShowcaseSlot", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
